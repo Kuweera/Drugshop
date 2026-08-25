@@ -1,0 +1,2686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>DrugShop — Phase 1</title>
+<style>
+  :root{
+    --ink:#152420;
+    --ink-soft:#4b5f59;
+    --paper:#f4f7f5;
+    --card:#ffffff;
+    --line:#dbe4e0;
+    --teal:#0f6b5c;
+    --teal-dark:#0a4f44;
+    --teal-tint:#e4f2ee;
+    --amber:#c97a1f;
+    --amber-tint:#fbeedd;
+    --red:#b23b3b;
+    --red-tint:#fbe9e9;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:90px;
+  }
+  header.top{
+    position:sticky; top:0; z-index:20;
+    background:var(--teal-dark);
+    color:#fff;
+    padding:16px 18px 14px;
+  }
+  header.top h1{
+    margin:0; font-size:19px; letter-spacing:.2px; font-weight:700;
+  }
+  header.top p{margin:2px 0 0; font-size:12.5px; color:#bfe0d7;}
+
+  nav.tabs{
+    display:flex; overflow-x:auto; gap:6px;
+    padding:10px 12px; background:var(--teal-dark);
+    border-top:1px solid rgba(255,255,255,.12);
+  }
+  nav.tabs button{
+    flex:0 0 auto;
+    background:rgba(255,255,255,.08);
+    color:#e7f4ef;
+    border:1px solid rgba(255,255,255,.18);
+    padding:9px 14px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  nav.tabs button.active{
+    background:#fff; color:var(--teal-dark); border-color:#fff;
+  }
+
+  main{padding:16px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h2{margin:0 0 10px; font-size:15px; color:var(--teal-dark);}
+  .card h3{margin:0 0 4px; font-size:16px;}
+
+  .drug-card{
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .drug-card .row-top{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:8px;
+  }
+  .badge{
+    display:inline-block; font-size:11px; font-weight:700;
+    padding:3px 8px; border-radius:20px; letter-spacing:.3px;
+  }
+  .badge.ok{background:var(--teal-tint); color:var(--teal-dark);}
+  .badge.low{background:var(--amber-tint); color:var(--amber);}
+  .badge.class{background:#eef0ee; color:var(--ink-soft);}
+
+  .stock-line{
+    font-family:var(--mono);
+    font-size:13.5px;
+    background:var(--paper);
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:8px 10px;
+  }
+  .meta{font-size:12.5px; color:var(--ink-soft); line-height:1.5;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    background:var(--teal); color:#fff; border:none;
+    padding:12px 16px; border-radius:11px; font-size:14.5px; font-weight:700;
+    width:100%;
+  }
+  .btn.secondary{background:#fff; color:var(--teal-dark); border:1.5px solid var(--teal);}
+  .btn.small{width:auto; padding:8px 12px; font-size:13px;}
+  .btn.danger{background:var(--red);}
+  .btn-row{display:flex; gap:8px; margin-top:6px;}
+  .btn-row .btn{flex:1;}
+
+  input[type=text], input[type=number], input[type=date], select, textarea{
+    width:100%; padding:11px 12px; border-radius:10px;
+    border:1.5px solid var(--line); font-size:15px; background:#fff; color:var(--ink);
+    margin-top:4px;
+  }
+  label{font-size:12.5px; font-weight:700; color:var(--ink-soft); margin-top:12px; display:block;}
+  .field-hint{font-size:11.5px; color:var(--ink-soft); margin-top:3px;}
+  fieldset{border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:14px;}
+  fieldset legend{font-size:13px; font-weight:700; color:var(--teal-dark); padding:0 6px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+
+  .search-wrap{margin-bottom:12px;}
+
+  .test-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px;
+  }
+  .test-row:last-child{border-bottom:none;}
+  .test-row .name{color:var(--ink);}
+  .test-row .expr{font-family:var(--mono); font-size:12px; color:var(--ink-soft);}
+  .pass{color:var(--teal-dark); font-weight:800;}
+  .fail{color:var(--red); font-weight:800;}
+
+  .empty{
+    text-align:center; padding:30px 10px; color:var(--ink-soft); font-size:13.5px;
+  }
+
+  .toast{
+    position:fixed; left:16px; right:16px; bottom:20px;
+    background:var(--teal-dark); color:#fff; padding:12px 16px;
+    border-radius:12px; font-size:14px; text-align:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.2);
+    opacity:0; transform:translateY(10px); pointer-events:none;
+    transition:all .25s ease; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateY(0);}
+
+  .summary-strip{display:flex; gap:8px; margin-bottom:14px;}
+  .summary-strip .box{
+    flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:10px 8px; text-align:center;
+  }
+  .summary-strip .box .num{font-size:18px; font-weight:800; color:var(--teal-dark);}
+  .summary-strip .box .lbl{font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+
+  .search-result-item{
+    background:#fff; border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; margin-top:8px;
+  }
+  .search-result-item .name{font-weight:700; font-size:14px;}
+  .search-result-item .sub{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>DrugShop</h1>
+  <p>Phase 1 — Drug catalogue &amp; packaging engine</p>
+</header>
+
+<nav class="tabs">
+  <button data-view="list" class="active">Drug List</button>
+  <button data-view="sell">Sell Drug</button>
+  <button data-view="purchase">Purchase Drug</button>
+  <button data-view="whattobuy">What to Buy</button>
+  <button data-view="expiry">Expiring Drugs</button>
+  <button data-view="expenses">Expenses</button>
+  <button data-view="reports">Profit &amp; Reports</button>
+  <button data-view="users">Users</button>
+  <button data-view="settings">Settings</button>
+  <button data-view="form">Add / Edit Drug</button>
+  <button data-view="import">Bulk Import</button>
+  <button data-view="test">Packaging Test</button>
+</nav>
+
+<main>
+
+  <!-- ===================== DRUG LIST VIEW ===================== -->
+  <section id="view-list" class="view active">
+    <div class="summary-strip">
+      <div class="box"><div class="num" id="sumCount">0</div><div class="lbl">Medicines</div></div>
+      <div class="box"><div class="num" id="sumLow">0</div><div class="lbl">Low stock</div></div>
+      <div class="box"><div class="num" id="sumValue">0</div><div class="lbl">Stock value (UGX)</div></div>
+    </div>
+    <div class="summary-strip">
+      <div class="box"><div class="num" id="sumSalesToday">0</div><div class="lbl">Today's sales (UGX)</div></div>
+      <div class="box"><div class="num" id="sumProfitToday">0</div><div class="lbl">Today's profit (UGX)</div></div>
+      <div class="box"><div class="num" id="sumTxnsToday">0</div><div class="lbl">Sales today (count)</div></div>
+      <div class="box"><div class="num" id="sumToBuy">0</div><div class="lbl">To buy</div></div>
+    </div>
+    <div class="summary-strip">
+      <div class="box"><div class="num" id="sumExpired">0</div><div class="lbl">Expired batches</div></div>
+      <div class="box"><div class="num" id="sumExpiringSoon">0</div><div class="lbl">Expiring ≤30 days</div></div>
+    </div>
+
+    <div class="search-wrap">
+      <input type="text" id="searchBox" placeholder="Search by name, generic name, or class...">
+    </div>
+    <button class="btn secondary" id="exportBackupBtn" style="margin-bottom:12px;">Export Backup (JSON)</button>
+
+    <div id="drugListContainer"></div>
+  </section>
+
+  <!-- ===================== SELL DRUG VIEW ===================== -->
+  <section id="view-sell" class="view">
+    <div class="card">
+      <h2>Sell Drug</h2>
+      <p class="meta">Search the medicine, choose how it's being sold, and stock deducts automatically. You can never sell more than what's actually in stock.</p>
+
+      <label>Search medicine</label>
+      <input type="text" id="sellSearchBox" placeholder="Type a drug name...">
+      <div id="sellSearchResults"></div>
+    </div>
+
+    <div class="card" id="sellFormCard" style="display:none;">
+      <h2 id="sellDrugTitle">—</h2>
+      <div class="stock-line" id="sellCurrentStock">Current stock: —</div>
+
+      <label>Sell by</label>
+      <select id="s_unitLevel"></select>
+
+      <div class="grid2">
+        <div>
+          <label>Quantity</label>
+          <input type="number" id="s_qty" min="1" value="1">
+        </div>
+        <div>
+          <label id="s_priceLabel">Unit price (UGX)</label>
+          <input type="number" id="s_price" min="0">
+        </div>
+      </div>
+
+      <div class="stock-line" id="saleTotalPreview" style="margin-top:12px;">Line total: UGX 0</div>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="addToSellCartBtn">Add to Receipt</button>
+      </div>
+    </div>
+
+    <div class="card" id="sellCartCard" style="display:none;">
+      <h2>Current Receipt</h2>
+      <div id="sellCartItems"></div>
+      <div class="stock-line" id="sellCartTotal" style="margin-top:10px;">Grand total: UGX 0</div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="completeSaleBtn">Complete Sale</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary small" id="clearSellCartBtn">Clear receipt</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Receipts</h2>
+      <div id="recentSales"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PURCHASE DRUG VIEW ===================== -->
+  <section id="view-purchase" class="view">
+    <div class="card">
+      <h2>Purchase Drug</h2>
+      <p class="meta">Search for the medicine, enter what arrived, and stock updates automatically — converted into base units using that drug's own packaging config.</p>
+
+      <label>Search medicine</label>
+      <input type="text" id="purchaseSearchBox" placeholder="Type a drug name...">
+      <div id="purchaseSearchResults"></div>
+    </div>
+
+    <div class="card" id="purchaseFormCard" style="display:none;">
+      <h2 id="purchaseDrugTitle">—</h2>
+      <div class="stock-line" id="purchaseCurrentStock">Current stock: —</div>
+
+      <fieldset>
+        <legend>Quantity received</legend>
+        <div class="grid2">
+          <div>
+            <label id="purchaseStockUnitLabel">Complete stock units</label>
+            <input type="number" id="p_qtyStock" min="0" value="0">
+          </div>
+          <div id="purchaseInterField">
+            <label id="purchaseInterUnitLabel">Extra intermediate units</label>
+            <input type="number" id="p_qtyInter" min="0" value="0">
+          </div>
+        </div>
+        <label id="purchaseBaseUnitLabel">Extra loose base units</label>
+        <input type="number" id="p_qtyBase" min="0" value="0">
+        <div class="stock-line" id="purchaseAddPreview" style="margin-top:10px;">Adding 0 base units</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cost &amp; batch</legend>
+        <label id="purchaseCostLabel">Cost per stock unit (UGX)</label>
+        <input type="number" id="p_cost" min="0">
+
+        <label>Supplier</label>
+        <input type="text" id="p_supplier" list="supplierList" placeholder="e.g. White Star Pharmacy">
+        <datalist id="supplierList"></datalist>
+
+        <div class="grid2">
+          <div>
+            <label>Batch number</label>
+            <input type="text" id="p_batch" list="batchNumberList" placeholder="optional">
+            <datalist id="batchNumberList"></datalist>
+          </div>
+          <div>
+            <label>Expiry date</label>
+            <input type="date" id="p_expiry">
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="addToPurchaseCartBtn">Add to Order</button>
+      </div>
+    </div>
+
+    <div class="card" id="purchaseCartCard" style="display:none;">
+      <h2>Current Purchase Order</h2>
+      <div id="purchaseCartItems"></div>
+      <div class="stock-line" id="purchaseCartTotal" style="margin-top:10px;">Grand total cost: UGX 0</div>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="completePurchaseBtn">Complete Purchase</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary small" id="clearPurchaseCartBtn">Clear order</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recent Purchases</h2>
+      <div id="recentPurchases"></div>
+    </div>
+  </section>
+
+  <!-- ===================== WHAT TO BUY VIEW ===================== -->
+  <section id="view-whattobuy" class="view">
+    <div class="card">
+      <h2>What to Buy</h2>
+      <p class="meta">Generated automatically from each drug's reorder level — nothing here is added by hand. A drug drops off this list the moment a purchase brings it back above its threshold.</p>
+    </div>
+    <div id="whatToBuyContainer"></div>
+    <div class="card" id="unconfiguredCard" style="display:none;">
+      <h2>Not yet configured</h2>
+      <p class="meta" id="unconfiguredText"></p>
+    </div>
+  </section>
+
+  <!-- ===================== EXPIRING DRUGS VIEW ===================== -->
+  <section id="view-expiry" class="view">
+    <div class="card">
+      <h2>Expiring Drugs</h2>
+      <p class="meta">Built from your actual purchase batches. Sales automatically use the earliest-expiring batch first (FEFO), and expired stock is blocked from normal sales.</p>
+      <fieldset>
+        <legend>Warning windows (days)</legend>
+        <div class="grid2">
+          <div>
+            <label>Critical</label>
+            <input type="number" id="warnDays1" min="1" value="30">
+          </div>
+          <div>
+            <label>Warning</label>
+            <input type="number" id="warnDays2" min="1" value="60">
+          </div>
+        </div>
+        <label>Watch</label>
+        <input type="number" id="warnDays3" min="1" value="90">
+      </fieldset>
+    </div>
+    <div id="expiredContainer"></div>
+    <div id="expiringContainer"></div>
+  </section>
+
+  <!-- ===================== EXPENSES VIEW ===================== -->
+  <section id="view-expenses" class="view">
+    <div class="card">
+      <h2>Record Expense</h2>
+      <label>Category</label>
+      <select id="e_category"></select>
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <input type="text" id="e_newCategory" placeholder="New category name...">
+        </div>
+        <div>
+          <button class="btn secondary small" id="addExpenseCategoryBtn" style="width:100%;">+ Add category</button>
+        </div>
+      </div>
+      <label>Amount (UGX)</label>
+      <input type="number" id="e_amount" min="0">
+      <label>Date</label>
+      <input type="date" id="e_date">
+      <label>Note</label>
+      <input type="text" id="e_note" placeholder="optional">
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="saveExpenseBtn">Save Expense</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Recent Expenses</h2>
+      <div id="recentExpenses"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PROFIT & REPORTS VIEW ===================== -->
+  <section id="view-reports" class="view">
+    <div class="card">
+      <h2>Period</h2>
+      <select id="r_period">
+        <option value="today">Today</option>
+        <option value="week">This week</option>
+        <option value="month">This month</option>
+        <option value="custom">Custom range</option>
+      </select>
+      <div id="r_customRange" style="display:none;">
+        <div class="grid2">
+          <div><label>From</label><input type="date" id="r_from"></div>
+          <div><label>To</label><input type="date" id="r_to"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Profit Summary</h2>
+      <div class="stock-line" id="profitSummary">—</div>
+      <p class="meta" id="legacyCostNote" style="display:none;">Some older sales predate exact cost tracking and use an estimated cost (current wholesale price) instead of the real historical cost.</p>
+    </div>
+
+    <div class="card">
+      <h2>Best Selling (by quantity)</h2>
+      <div id="bestSelling"></div>
+    </div>
+
+    <div class="card">
+      <h2>Highest Profit (by medicine)</h2>
+      <div id="highestProfit"></div>
+    </div>
+
+    <div class="card">
+      <h2>Profit by Class</h2>
+      <div id="profitByClass"></div>
+    </div>
+  </section>
+
+  <!-- ===================== USERS VIEW ===================== -->
+  <section id="view-users" class="view">
+    <div class="card">
+      <h2>Who's using the app right now?</h2>
+      <p class="meta">This attaches a name to every sale, purchase, and adjustment for your own records — it is <b>not</b> a secure login. Anyone with this file has full access regardless of who's "active," since there's no server to enforce a password. Use this for accountability among staff you trust, not as a security barrier.</p>
+      <label>Active user</label>
+      <select id="activeUserSelect"></select>
+    </div>
+
+    <div class="card">
+      <h2>Add / Edit Staff</h2>
+      <input type="hidden" id="u_editId">
+      <label>Name</label>
+      <input type="text" id="u_name" placeholder="e.g. Arnest">
+      <label>Role</label>
+      <select id="u_role">
+        <option>Admin</option>
+        <option>Staff</option>
+        <option>Cashier</option>
+      </select>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn" id="saveUserBtn">Save</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>All Staff</h2>
+      <div id="userListContainer"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS VIEW ===================== -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <h2>Shop Details</h2>
+      <label>Shop name</label>
+      <input type="text" id="set_shopName" placeholder="e.g. Arnest Drug Shop">
+      <label>Phone</label>
+      <input type="text" id="set_phone" placeholder="e.g. 07XXXXXXXX">
+      <label>Address</label>
+      <input type="text" id="set_address" placeholder="e.g. Main Street, Kampala">
+      <label>Currency label</label>
+      <input type="text" id="set_currency" placeholder="UGX">
+      <p class="meta">Changing the currency label updates it here and on future receipts, but existing screens that already say "UGX" throughout the app won't relabel automatically — that would need a bigger rebuild. Since you're in Uganda, UGX everywhere is almost certainly right as-is.</p>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn" id="saveShopSettingsBtn">Save Shop Details</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Defaults</h2>
+      <label>Default reorder warning (days of stock before alerting) — informational only for now</label>
+      <input type="number" id="set_reorderDefault" min="0">
+      <p class="meta">Expiry warning windows (30/60/90 days) are set on the "Expiring Drugs" screen itself — they're saved automatically there.</p>
+    </div>
+
+    <div class="card">
+      <h2>Backup &amp; Restore</h2>
+      <p class="meta">Export downloads everything as one JSON file. Restore loads a previously exported file back in — this <b>replaces</b> all current data, so only do it if you mean to.</p>
+      <div class="btn-row">
+        <button class="btn secondary" id="settingsExportBtn">Export Backup (JSON)</button>
+      </div>
+      <label style="margin-top:16px;">Restore from file</label>
+      <input type="file" id="restoreFileInput" accept="application/json,.json">
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn danger" id="restoreBackupBtn">Restore Backup (replaces everything)</button>
+      </div>
+      <div id="restoreStatus" style="margin-top:10px;"></div>
+    </div>
+  </section>
+
+  <!-- ===================== ADD / EDIT DRUG VIEW ===================== -->
+  <section id="view-form" class="view">
+    <div class="card">
+      <h2 id="formTitle">Add New Drug</h2>
+      <input type="hidden" id="editId">
+
+      <label>Drug name *</label>
+      <input type="text" id="f_name" placeholder="e.g. Paracetamol 500mg">
+
+      <label>Generic name</label>
+      <input type="text" id="f_generic" placeholder="e.g. Paracetamol">
+
+      <div class="grid2">
+        <div>
+          <label>Drug class</label>
+          <select id="f_class"></select>
+        </div>
+        <div>
+          <label>Dosage form</label>
+          <select id="f_form"></select>
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:8px;">
+        <div>
+          <input type="text" id="f_newClass" placeholder="New class name...">
+          <button class="btn secondary small" id="addClassBtn" style="width:100%; margin-top:6px;">+ Add class</button>
+        </div>
+        <div>
+          <input type="text" id="f_newForm" placeholder="New dosage form...">
+          <button class="btn secondary small" id="addFormBtn" style="width:100%; margin-top:6px;">+ Add form</button>
+        </div>
+      </div>
+
+      <label>Manufacturer / Supplier</label>
+      <input type="text" id="f_supplier" list="supplierListForm" placeholder="e.g. ABC Suppliers">
+      <datalist id="supplierListForm"></datalist>
+
+      <fieldset>
+        <legend>Packaging structure</legend>
+        <div class="field-hint">Define exactly how this medicine is packaged. Nothing here is assumed — you set every number.</div>
+
+        <div class="grid2">
+          <div>
+            <label>Stock unit (what you buy/store)</label>
+            <input type="text" id="f_stockUnit" placeholder="e.g. Packet">
+          </div>
+          <div>
+            <label>Base unit (smallest unit sold)</label>
+            <input type="text" id="f_baseUnit" placeholder="e.g. Tablet">
+          </div>
+        </div>
+
+        <label style="margin-top:14px;">
+          <input type="checkbox" id="f_hasIntermediate" checked style="width:auto; margin-right:6px;">
+          This medicine has a middle packaging level (e.g. strip, blister)
+        </label>
+
+        <div id="intermediateBlock">
+          <label>Intermediate unit</label>
+          <input type="text" id="f_intermediateUnit" placeholder="e.g. Strip">
+
+          <div class="grid2">
+            <div>
+              <label id="lbl_intermediatePerStock">Intermediate units per stock unit</label>
+              <input type="number" id="f_intermediatePerStock" min="1" placeholder="e.g. 10">
+            </div>
+            <div>
+              <label id="lbl_basePerIntermediate">Base units per intermediate unit</label>
+              <input type="number" id="f_basePerIntermediate" min="1" placeholder="e.g. 10">
+            </div>
+          </div>
+        </div>
+
+        <div id="noIntermediateBlock" style="display:none;">
+          <label id="lbl_basePerStockDirect">Base units per stock unit</label>
+          <input type="number" id="f_basePerStockDirect" min="1" placeholder="e.g. 100 (mL per bottle)">
+          <div class="field-hint">If you sell this only as a whole unit with no subdivision (e.g. a full bottle, never by the mL), set this to 1 and make the base unit the same as the stock unit (e.g. "Bottle").</div>
+        </div>
+
+        <div class="stock-line" id="calcPreview" style="margin-top:12px;">1 stock unit = — base units</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pricing (UGX)</legend>
+        <label>Wholesale cost — per stock unit</label>
+        <input type="number" id="f_wholesale" min="0" placeholder="e.g. 1500">
+
+        <div class="grid2">
+          <div>
+            <label>Retail — per stock unit</label>
+            <input type="number" id="f_retailStock" min="0">
+          </div>
+          <div>
+            <label>Retail — per intermediate unit</label>
+            <input type="number" id="f_retailIntermediate" min="0">
+          </div>
+        </div>
+        <label>Retail — per base unit</label>
+        <input type="number" id="f_retailBase" min="0">
+      </fieldset>
+
+      <fieldset>
+        <legend>Reorder settings</legend>
+        <div class="grid2">
+          <div>
+            <label>Reorder level (in stock units)</label>
+            <input type="number" id="f_reorderLevel" min="0" placeholder="e.g. 5">
+          </div>
+          <div>
+            <label>Suggested reorder qty (stock units)</label>
+            <input type="number" id="f_reorderQty" min="0" placeholder="e.g. 20">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Opening stock</legend>
+        <div class="field-hint">Enter what's physically in the shop right now. Supports opened packages.</div>
+        <div class="grid2">
+          <div>
+            <label>Complete stock units</label>
+            <input type="number" id="f_openStock" min="0" value="0">
+          </div>
+          <div>
+            <label>Opened: intermediate units</label>
+            <input type="number" id="f_openIntermediate" min="0" value="0">
+          </div>
+        </div>
+        <label>Opened: loose base units</label>
+        <input type="number" id="f_openBase" min="0" value="0">
+        <div class="stock-line" id="openingPreview" style="margin-top:10px;">Total opening stock = — base units</div>
+      </fieldset>
+
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn" id="saveDrugBtn">Save Drug</button>
+      </div>
+      <div class="btn-row" id="deleteRow" style="display:none;">
+        <button class="btn danger" id="deactivateBtn">Deactivate Drug</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== BULK IMPORT VIEW ===================== -->
+  <section id="view-import" class="view">
+    <div class="card">
+      <h2>Bulk Import Drugs</h2>
+      <p class="meta">Paste a JSON list below (works for shorter lists), <b>or</b> use "Choose File" to load a .json file directly — this avoids Android's clipboard limit on large pastes. Every drug runs through the same packaging validation as the manual form — nothing gets created with broken packaging.</p>
+      <label style="margin-top:0;">Load from file (recommended for long lists)</label>
+      <input type="file" id="importFileInput" accept="application/json,.json,.txt">
+      <label>Or paste JSON directly</label>
+      <textarea id="importJsonBox" rows="8" placeholder='[{"name":"Paracetamol 500mg tabs", "stockUnit":"Packet", "hasIntermediate":true, "intermediateUnit":"Strip", "intermediatePerStock":10, "baseUnit":"Tablet", "basePerIntermediate":10, "wholesale":1500, "retailStock":2000, "openStock":10, "openIntermediate":0, "openBase":0, "drugClass":"Analgesics", "dosageForm":"Tablet"}]' style="font-family:var(--mono); font-size:12px;"></textarea>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn" id="runImportBtn">Import</button>
+      </div>
+      <div id="importResults" style="margin-top:14px;"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PACKAGING TEST VIEW ===================== -->
+  <section id="view-test" class="view">
+    <div class="card">
+      <h2>Packaging Engine Self-Test</h2>
+      <p class="meta">These tests run the exact scenarios from the spec, using nothing but the packaging config numbers — no hard-coded results. If the engine is correct, everything below shows PASS.</p>
+      <button class="btn secondary" id="runTestsBtn" style="margin-bottom:8px;">Re-run tests</button>
+      <div id="testResults"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   PACKAGING / INVENTORY ENGINE
+   Pure functions — no DB, no UI. This is the foundation everything else
+   (sales, purchases, restock, reports) will build on in later phases.
+   ========================================================================= */
+
+const PackagingEngine = {
+  // Given the two conversion numbers the user enters, compute how many
+  // base units live inside ONE stock unit. Nothing here is hard-coded.
+  baseUnitsPerStock(intermediatePerStock, basePerIntermediate){
+    const i = Number(intermediatePerStock) || 0;
+    const b = Number(basePerIntermediate) || 0;
+    return i * b;
+  },
+
+  // Convert a quantity expressed in stock units into base units.
+  stockToBase(stockQty, baseUnitsPerStock){
+    return Number(stockQty) * Number(baseUnitsPerStock);
+  },
+
+  // Convert an arbitrary base-unit quantity into a human-friendly
+  // breakdown of stock units + intermediate units + loose base units.
+  // Handles opened packages correctly.
+  baseToBreakdown(baseQty, baseUnitsPerStock, basePerIntermediate){
+    baseQty = Math.max(0, Math.floor(Number(baseQty) || 0));
+    baseUnitsPerStock = Number(baseUnitsPerStock) || 0;
+    basePerIntermediate = Number(basePerIntermediate) || 0;
+
+    let stockUnits = 0, remainder = baseQty;
+    if (baseUnitsPerStock > 0){
+      stockUnits = Math.floor(baseQty / baseUnitsPerStock);
+      remainder = baseQty - stockUnits * baseUnitsPerStock;
+    }
+
+    let intermediateUnits = 0, looseBase = remainder;
+    if (basePerIntermediate > 0){
+      intermediateUnits = Math.floor(remainder / basePerIntermediate);
+      looseBase = remainder - intermediateUnits * basePerIntermediate;
+    }
+
+    return { stockUnits, intermediateUnits, looseBase };
+  },
+
+  // Total opening stock in base units, from complete stock units +
+  // an opened package's leftover intermediate units + loose base units.
+  openingStockToBase(completeStockUnits, baseUnitsPerStock, openedIntermediateUnits, basePerIntermediate, openedLooseBase){
+    const fromComplete = Number(completeStockUnits) * Number(baseUnitsPerStock);
+    const fromOpenedIntermediate = Number(openedIntermediateUnits) * Number(basePerIntermediate);
+    const fromLoose = Number(openedLooseBase);
+    return fromComplete + fromOpenedIntermediate + fromLoose;
+  },
+
+  // Convert a quantity entered at any packaging level (stock/intermediate/base)
+  // into base units. Used by both Purchase and Sell so the conversion logic
+  // lives in exactly one place.
+  unitQuantityToBase(qty, unitLevel, baseUnitsPerStock, basePerIntermediate){
+    qty = Number(qty) || 0;
+    if (unitLevel === 'stock') return qty * (Number(baseUnitsPerStock) || 0);
+    if (unitLevel === 'intermediate') return qty * (Number(basePerIntermediate) || 0);
+    return qty; // 'base'
+  },
+
+  // Given a cost entered per unit at any packaging level, return the
+  // equivalent cost per stock unit (so the drug's headline wholesale cost
+  // can be kept in sync with the latest purchase, regardless of what unit
+  // that purchase was made in).
+  costPerUnitToPerStock(costPerUnitEntered, unitLevel, baseUnitsPerStock, basePerIntermediate){
+    const unitsInLevelAsBase = unitLevel === 'stock' ? (Number(baseUnitsPerStock) || 1)
+                              : unitLevel === 'intermediate' ? (Number(basePerIntermediate) || 1)
+                              : 1;
+    const costPerBase = Number(costPerUnitEntered) / unitsInLevelAsBase;
+    return costPerBase * (Number(baseUnitsPerStock) || 0);
+  }
+};
+
+/* =========================================================================
+   DATABASE LAYER (IndexedDB)
+   ========================================================================= */
+
+const DB_NAME = 'drugshop_db';
+const DB_VERSION = 8;
+let dbInstance = null;
+
+function openDatabase(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+
+      if (!db.objectStoreNames.contains('drugs')){
+        const drugs = db.createObjectStore('drugs', { keyPath: 'id', autoIncrement: true });
+        drugs.createIndex('name', 'name', { unique: false });
+        drugs.createIndex('active', 'active', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains('stock_transactions')){
+        const tx = db.createObjectStore('stock_transactions', { keyPath: 'id', autoIncrement: true });
+        tx.createIndex('drugId', 'drugId', { unique: false });
+        tx.createIndex('date', 'date', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains('drug_classes')){
+        db.createObjectStore('drug_classes', { keyPath: 'name' });
+      }
+
+      if (!db.objectStoreNames.contains('dosage_forms')){
+        db.createObjectStore('dosage_forms', { keyPath: 'name' });
+      }
+
+      // Phase 2 additions
+      if (!db.objectStoreNames.contains('batches')){
+        const batches = db.createObjectStore('batches', { keyPath: 'id', autoIncrement: true });
+        batches.createIndex('drugId', 'drugId', { unique: false });
+        batches.createIndex('expiryDate', 'expiryDate', { unique: false });
+      }
+
+      if (!db.objectStoreNames.contains('suppliers')){
+        db.createObjectStore('suppliers', { keyPath: 'name' });
+      }
+
+      // Phase 3 addition
+      if (!db.objectStoreNames.contains('sales')){
+        const sales = db.createObjectStore('sales', { keyPath: 'id', autoIncrement: true });
+        sales.createIndex('drugId', 'drugId', { unique: false });
+        sales.createIndex('date', 'date', { unique: false });
+      }
+
+      // Phase 5 addition
+      if (!db.objectStoreNames.contains('settings')){
+        db.createObjectStore('settings', { keyPath: 'key' });
+      }
+
+      // Phase 6 addition
+      if (!db.objectStoreNames.contains('expenses')){
+        const expenses = db.createObjectStore('expenses', { keyPath: 'id', autoIncrement: true });
+        expenses.createIndex('date', 'date', { unique: false });
+      }
+
+      // Phase 6.1 addition — multi-item receipts
+      if (!db.objectStoreNames.contains('receipts')){
+        const receipts = db.createObjectStore('receipts', { keyPath: 'id', autoIncrement: true });
+        receipts.createIndex('date', 'date', { unique: false });
+        receipts.createIndex('type', 'type', { unique: false });
+      }
+
+      // Phase 7 addition — users (attribution/audit trail, not secure login)
+      if (!db.objectStoreNames.contains('users')){
+        db.createObjectStore('users', { keyPath: 'id', autoIncrement: true });
+      }
+
+      // Autocomplete/memory improvement — editable expense categories
+      if (!db.objectStoreNames.contains('expense_categories')){
+        db.createObjectStore('expense_categories', { keyPath: 'name' });
+      }
+    };
+
+    req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+    req.onerror = (e) => reject(e.target.error);
+    req.onblocked = () => {
+      reject(new Error(
+        "Another open tab is holding this database open (often an older DrugShop tab still in your browser's tab list). " +
+        "Close every other DrugShop tab, fully close Chrome from your recent-apps list, then reopen this file as the only tab. " +
+        "Your data is safe — this is just a connection conflict, not data loss."
+      ));
+    };
+  });
+}
+
+function tx(storeName, mode='readonly'){
+  return dbInstance.transaction(storeName, mode).objectStore(storeName);
+}
+
+function addRecord(storeName, record){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName, 'readwrite').add(record);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function putRecord(storeName, record){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName, 'readwrite').put(record);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function getAllRecords(storeName){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function getRecord(storeName, id){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+function getRecordsByIndex(storeName, indexName, value){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName).index(indexName).getAll(value);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+/* =========================================================================
+   STARTER REFERENCE DATA (editable, not permanent)
+   ========================================================================= */
+
+const STARTER_CLASSES = ["Analgesics","Antipyretics","Antibiotics","Antimalarials","Antifungals",
+  "Antihistamines","Antacids","Anti-ulcer","Antidiarrhoeals","ORS/Rehydration","Antiemetics",
+  "Antispasmodics","Anthelmintics","Antiseptics","Dermatological","Respiratory","Cough & Cold",
+  "Vitamins & Minerals","Haematinics","Cardiovascular","Antidiabetics","Eye preparations",
+  "Ear preparations","Family planning","Topical","Other"];
+
+const STARTER_FORMS = ["Tablet","Capsule","Syrup","Suspension","Solution","Injection","Suppository",
+  "Cream","Ointment","Gel","Lotion","Drops","Eye drops","Ear drops","Nasal drops","Powder",
+  "Sachet","Granules","Inhaler","Spray","Vaginal tablet","Pessary","Other"];
+
+const STARTER_EXPENSE_CATEGORIES = ["Rent","Electricity","Transport","Salaries","Airtime","Internet","Packaging","Cleaning","Other"];
+
+async function seedReferenceData(){
+  const existingClasses = await getAllRecords('drug_classes');
+  if (existingClasses.length === 0){
+    for (const c of STARTER_CLASSES) await addRecordSafe('drug_classes', { name: c });
+  }
+  const existingForms = await getAllRecords('dosage_forms');
+  if (existingForms.length === 0){
+    for (const f of STARTER_FORMS) await addRecordSafe('dosage_forms', { name: f });
+  }
+  const existingExpenseCats = await getAllRecords('expense_categories');
+  if (existingExpenseCats.length === 0){
+    for (const c of STARTER_EXPENSE_CATEGORIES) await addRecordSafe('expense_categories', { name: c });
+  }
+}
+
+function addRecordSafe(store, record){
+  return new Promise((resolve) => {
+    const req = tx(store, 'readwrite').add(record);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => resolve(false); // ignore duplicates
+  });
+}
+
+async function seedStarterDrugs(){
+  const drugs = await getAllRecords('drugs');
+  if (drugs.length > 0) return; // don't reseed once user has real data
+
+  const starters = [
+    {
+      name: "Paracetamol 500mg", generic: "Paracetamol", drugClass: "Analgesics", dosageForm: "Tablet",
+      supplier: "ABC Suppliers",
+      stockUnit: "Packet", hasIntermediate: true, intermediateUnit: "Strip", baseUnit: "Tablet",
+      intermediatePerStock: 10, basePerIntermediate: 10,
+      wholesale: 1500, retailStock: 2000, retailIntermediate: 200, retailBase: 20,
+      reorderLevel: 5, reorderQty: 20,
+      openStock: 10, openIntermediate: 0, openBase: 0
+    },
+    {
+      name: "Fluconazole 150mg", generic: "Fluconazole", drugClass: "Antifungals", dosageForm: "Capsule",
+      supplier: "ABC Suppliers",
+      stockUnit: "Packet", hasIntermediate: true, intermediateUnit: "Strip", baseUnit: "Capsule",
+      intermediatePerStock: 5, basePerIntermediate: 4,
+      wholesale: 8000, retailStock: 12000, retailIntermediate: 2600, retailBase: 700,
+      reorderLevel: 3, reorderQty: 10,
+      openStock: 10, openIntermediate: 0, openBase: 0
+    },
+    {
+      name: "Flurid", generic: "Flurid", drugClass: "Antifungals", dosageForm: "Tablet",
+      supplier: "XYZ Pharma",
+      stockUnit: "Packet", hasIntermediate: true, intermediateUnit: "Strip", baseUnit: "Tablet",
+      intermediatePerStock: 50, basePerIntermediate: 4,
+      wholesale: 60000, retailStock: 90000, retailIntermediate: 2000, retailBase: 500,
+      reorderLevel: 2, reorderQty: 10,
+      openStock: 10, openIntermediate: 0, openBase: 0
+    }
+  ];
+
+  for (const s of starters){
+    const baseUnitsPerStock = PackagingEngine.baseUnitsPerStock(s.intermediatePerStock, s.basePerIntermediate);
+    const openingBase = PackagingEngine.openingStockToBase(s.openStock, baseUnitsPerStock, s.openIntermediate, s.basePerIntermediate, s.openBase);
+
+    const drugRecord = {
+      name: s.name, generic: s.generic, drugClass: s.drugClass, dosageForm: s.dosageForm,
+      supplier: s.supplier, active: true,
+      stockUnit: s.stockUnit, hasIntermediate: s.hasIntermediate, intermediateUnit: s.intermediateUnit, baseUnit: s.baseUnit,
+      intermediatePerStock: s.intermediatePerStock, basePerIntermediate: s.basePerIntermediate,
+      baseUnitsPerStock,
+      wholesale: s.wholesale, retailStock: s.retailStock, retailIntermediate: s.retailIntermediate, retailBase: s.retailBase,
+      reorderLevel: s.reorderLevel, reorderQty: s.reorderQty,
+      currentStockBase: openingBase,
+      createdAt: new Date().toISOString()
+    };
+
+    const drugId = await addRecord('drugs', drugRecord);
+    await addRecord('stock_transactions', {
+      drugId, type: 'OPENING_STOCK', baseUnitsChange: openingBase,
+      note: 'Opening stock (Phase 1 seed)', date: new Date().toISOString()
+    });
+  }
+}
+
+/* =========================================================================
+   UI — TABS
+   ========================================================================= */
+
+document.querySelectorAll('nav.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    if (btn.dataset.view === 'list') renderDrugList();
+    if (btn.dataset.view === 'purchase') { renderRecentPurchases(); populateSupplierList(); populateBatchNumberList(); }
+    if (btn.dataset.view === 'form' && !document.getElementById('editId').value) { resetForm(); populateSupplierList(); }
+    if (btn.dataset.view === 'sell') renderRecentSales();
+    if (btn.dataset.view === 'whattobuy') renderWhatToBuy();
+    if (btn.dataset.view === 'expiry') renderExpiringDrugs();
+    if (btn.dataset.view === 'expenses') { renderRecentExpenses(); populateExpenseCategories(); }
+    if (btn.dataset.view === 'reports') renderReports();
+    if (btn.dataset.view === 'users') { renderUserList(); populateActiveUserSelect(); }
+    if (btn.dataset.view === 'settings') loadSettingsView();
+  });
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* =========================================================================
+   UI — DRUG LIST
+   ========================================================================= */
+
+async function renderDrugList(filterText=''){
+  const container = document.getElementById('drugListContainer');
+  let drugs = await getAllRecords('drugs');
+  drugs = drugs.filter(d => d.active !== false);
+
+  if (filterText){
+    const f = filterText.toLowerCase();
+    drugs = drugs.filter(d =>
+      d.name.toLowerCase().includes(f) ||
+      (d.generic || '').toLowerCase().includes(f) ||
+      (d.drugClass || '').toLowerCase().includes(f)
+    );
+  }
+
+  document.getElementById('sumCount').textContent = drugs.length;
+
+  let lowCount = 0, stockValue = 0;
+  drugs.forEach(d => {
+    const reorderThresholdBase = d.reorderLevel * d.baseUnitsPerStock;
+    if (d.currentStockBase < reorderThresholdBase) lowCount++;
+    const stockUnitsEquivalent = d.currentStockBase / d.baseUnitsPerStock;
+    stockValue += stockUnitsEquivalent * (d.wholesale || 0);
+  });
+  document.getElementById('sumLow').textContent = lowCount;
+  document.getElementById('sumValue').textContent = Math.round(stockValue).toLocaleString();
+
+  const allSales = await getAllRecords('sales');
+  const todayStr = new Date().toDateString();
+  const todaySales = allSales.filter(s => new Date(s.date).toDateString() === todayStr);
+  const todayRevenue = todaySales.reduce((sum, s) => sum + (s.total || 0), 0);
+  document.getElementById('sumSalesToday').textContent = Math.round(todayRevenue).toLocaleString();
+  document.getElementById('sumTxnsToday').textContent = todaySales.length;
+
+  let todayCogs = 0;
+  for (const s of todaySales){
+    const { cost } = await estimateSaleCost(s);
+    todayCogs += cost;
+  }
+  const todayExpenses = (await getAllRecords('expenses')).filter(e => new Date(e.date).toDateString() === todayStr)
+    .reduce((sum,e) => sum + (e.amount||0), 0);
+  const todayProfit = (todayRevenue - todayCogs) - todayExpenses;
+  document.getElementById('sumProfitToday').textContent = Math.round(todayProfit).toLocaleString();
+
+  const toBuyCount = drugs.filter(d => d.reorderLevel > 0 && d.currentStockBase < (d.reorderLevel * d.baseUnitsPerStock)).length;
+  document.getElementById('sumToBuy').textContent = toBuyCount;
+
+  const allBatchesForDash = await getAllRecords('batches');
+  let expiredCount = 0, expiringSoonCount = 0;
+  for (const b of allBatchesForDash){
+    if (!(b.remainingBase > 0) || !b.expiryDate) continue;
+    const days = daysUntil(b.expiryDate);
+    if (days < 0) expiredCount++;
+    else if (days <= 30) expiringSoonCount++;
+  }
+  document.getElementById('sumExpired').textContent = expiredCount;
+  document.getElementById('sumExpiringSoon').textContent = expiringSoonCount;
+
+  if (drugs.length === 0){
+    container.innerHTML = `<div class="empty">No medicines yet. Go to "Add / Edit Drug" to create one.</div>`;
+    return;
+  }
+
+  container.innerHTML = drugs.map(d => {
+    const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
+    const reorderThresholdBase = d.reorderLevel * d.baseUnitsPerStock;
+    const isLow = d.currentStockBase < reorderThresholdBase;
+
+    const breakdownLine = d.hasIntermediate
+      ? `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.intermediateUnits} ${d.intermediateUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`
+      : `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`;
+
+    return `
+      <div class="card drug-card">
+        <div class="row-top">
+          <div>
+            <h3>${escapeHtml(d.name)}</h3>
+            <div class="meta">${escapeHtml(d.generic || '—')}</div>
+          </div>
+          <span class="badge ${isLow ? 'low' : 'ok'}">${isLow ? 'LOW STOCK' : 'OK'}</span>
+        </div>
+        <div>
+          <span class="badge class">${escapeHtml(d.drugClass || 'Other')}</span>
+          <span class="badge class">${escapeHtml(d.dosageForm || '')}</span>
+        </div>
+        <div class="stock-line">
+          Stock: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)<br>
+          = ${breakdownLine}
+        </div>
+        <div class="meta">
+          1 ${d.stockUnit} = ${d.baseUnitsPerStock} ${d.baseUnit}(s)${d.hasIntermediate ? ` (${d.intermediatePerStock} ${d.intermediateUnit} × ${d.basePerIntermediate} ${d.baseUnit})` : ''}<br>
+          Wholesale: UGX ${Number(d.wholesale||0).toLocaleString()} / ${d.stockUnit} &nbsp;·&nbsp; Retail: UGX ${Number(d.retailStock||0).toLocaleString()} / ${d.stockUnit}<br>
+          Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) · Supplier: ${escapeHtml(d.supplier || '—')}
+        </div>
+        <div class="btn-row">
+          <button class="btn secondary small" onclick="editDrug(${d.id})">Edit</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+document.getElementById('searchBox').addEventListener('input', (e) => renderDrugList(e.target.value));
+document.getElementById('searchBox').addEventListener('focus', (e) => e.target.select());
+
+document.getElementById('exportBackupBtn').addEventListener('click', async () => {
+  try {
+    const backup = {
+      exportedAt: new Date().toISOString(),
+      drugs: await getAllRecords('drugs'),
+      stock_transactions: await getAllRecords('stock_transactions'),
+      batches: await getAllRecords('batches'),
+      suppliers: await getAllRecords('suppliers'),
+      sales: await getAllRecords('sales'),
+      settings: await getAllRecords('settings'),
+      expenses: await getAllRecords('expenses'),
+      receipts: await getAllRecords('receipts'),
+      users: await getAllRecords('users'),
+      expense_categories: await getAllRecords('expense_categories'),
+      drug_classes: await getAllRecords('drug_classes'),
+      dosage_forms: await getAllRecords('dosage_forms')
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    a.href = url;
+    a.download = `drugshop-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Backup downloaded');
+  } catch (err){
+    alert('Backup failed: ' + err.message);
+  }
+});
+
+/* =========================================================================
+   UI — ADD / EDIT DRUG FORM
+   ========================================================================= */
+
+async function populateSelects(){
+  const classes = await getAllRecords('drug_classes');
+  const forms = await getAllRecords('dosage_forms');
+  const classSel = document.getElementById('f_class');
+  const formSel = document.getElementById('f_form');
+  classSel.innerHTML = classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+  formSel.innerHTML = forms.map(f => `<option value="${escapeHtml(f.name)}">${escapeHtml(f.name)}</option>`).join('');
+}
+
+document.getElementById('addClassBtn').addEventListener('click', async () => {
+  const name = document.getElementById('f_newClass').value.trim();
+  if (!name){ showToast('Type a class name first'); return; }
+  await addRecordSafe('drug_classes', { name });
+  document.getElementById('f_newClass').value = '';
+  await populateSelects();
+  document.getElementById('f_class').value = name;
+  showToast(`Added class "${name}"`);
+});
+
+document.getElementById('addFormBtn').addEventListener('click', async () => {
+  const name = document.getElementById('f_newForm').value.trim();
+  if (!name){ showToast('Type a dosage form name first'); return; }
+  await addRecordSafe('dosage_forms', { name });
+  document.getElementById('f_newForm').value = '';
+  await populateSelects();
+  document.getElementById('f_form').value = name;
+  showToast(`Added dosage form "${name}"`);
+});
+
+function resetForm(){
+  document.getElementById('formTitle').textContent = 'Add New Drug';
+  document.getElementById('editId').value = '';
+  document.getElementById('deleteRow').style.display = 'none';
+  ['f_name','f_generic','f_supplier','f_stockUnit','f_intermediateUnit','f_baseUnit',
+   'f_intermediatePerStock','f_basePerIntermediate','f_basePerStockDirect',
+   'f_wholesale','f_retailStock','f_retailIntermediate','f_retailBase',
+   'f_reorderLevel','f_reorderQty','f_openStock','f_openIntermediate','f_openBase'
+  ].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f_hasIntermediate').checked = true;
+  toggleIntermediateBlock();
+  updateCalcPreview();
+}
+
+function toggleIntermediateBlock(){
+  const has = document.getElementById('f_hasIntermediate').checked;
+  document.getElementById('intermediateBlock').style.display = has ? 'block' : 'none';
+  document.getElementById('noIntermediateBlock').style.display = has ? 'none' : 'block';
+  updateCalcPreview();
+}
+document.getElementById('f_hasIntermediate').addEventListener('change', toggleIntermediateBlock);
+
+// Returns the RAW values the user has typed — no placeholder text is ever
+// substituted here, so a blank field stays blank. This is what gets
+// validated and saved. Display-only fallback text lives in updateCalcPreview.
+function currentPackagingInputs(){
+  const has = document.getElementById('f_hasIntermediate').checked;
+  const stockUnit = document.getElementById('f_stockUnit').value.trim();
+  const baseUnit = document.getElementById('f_baseUnit').value.trim();
+  const intermediateUnit = document.getElementById('f_intermediateUnit').value.trim();
+
+  let intermediatePerStock, basePerIntermediate, baseUnitsPerStock;
+  if (has){
+    intermediatePerStock = Number(document.getElementById('f_intermediatePerStock').value) || 0;
+    basePerIntermediate = Number(document.getElementById('f_basePerIntermediate').value) || 0;
+    baseUnitsPerStock = PackagingEngine.baseUnitsPerStock(intermediatePerStock, basePerIntermediate);
+  } else {
+    intermediatePerStock = 1;
+    basePerIntermediate = Number(document.getElementById('f_basePerStockDirect').value) || 0;
+    baseUnitsPerStock = PackagingEngine.baseUnitsPerStock(intermediatePerStock, basePerIntermediate);
+  }
+  return { has, stockUnit, baseUnit, intermediateUnit, intermediatePerStock, basePerIntermediate, baseUnitsPerStock };
+}
+
+// Checks the raw inputs are complete and sane. Returns an error string,
+// or null if everything is valid. Called before saving — never silently
+// substitutes a guess for missing data.
+function validatePackagingInputs(p){
+  if (!p.stockUnit) return 'Enter a stock unit name (e.g. Packet, Bottle, Box).';
+  if (!p.baseUnit) return 'Enter a base unit name (e.g. Tablet, mL, Vial).';
+  if (p.has){
+    if (!p.intermediateUnit) return 'You checked "has a middle packaging level" but didn\'t name it. Enter an intermediate unit name (e.g. Strip), or uncheck the box if this medicine doesn\'t have one.';
+    if (p.intermediatePerStock <= 0) return 'Enter how many ' + p.intermediateUnit + '(s) are in one ' + p.stockUnit + '.';
+    if (p.basePerIntermediate <= 0) return 'Enter how many ' + p.baseUnit + '(s) are in one ' + p.intermediateUnit + '.';
+  } else {
+    if (p.basePerIntermediate <= 0) return 'Enter how many ' + p.baseUnit + '(s) are in one ' + p.stockUnit + '.';
+  }
+  return null;
+}
+
+function updateCalcPreview(){
+  const p = currentPackagingInputs();
+  const stockUnitDisp = p.stockUnit || '(stock unit)';
+  const baseUnitDisp = p.baseUnit || '(base unit)';
+  const intermediateUnitDisp = p.intermediateUnit || '(intermediate unit — name it below)';
+  document.getElementById('calcPreview').textContent =
+    `1 ${stockUnitDisp} = ${p.baseUnitsPerStock || '—'} ${baseUnitDisp}(s)` +
+    (p.has ? `  (${p.intermediatePerStock || '—'} ${intermediateUnitDisp} × ${p.basePerIntermediate || '—'} ${baseUnitDisp})` : '');
+  updateOpeningPreview();
+}
+
+function updateOpeningPreview(){
+  const p = currentPackagingInputs();
+  const openStock = Number(document.getElementById('f_openStock').value) || 0;
+  const openIntermediate = Number(document.getElementById('f_openIntermediate').value) || 0;
+  const openBase = Number(document.getElementById('f_openBase').value) || 0;
+
+  const total = PackagingEngine.openingStockToBase(openStock, p.baseUnitsPerStock, openIntermediate, p.basePerIntermediate, openBase);
+  document.getElementById('openingPreview').textContent =
+    `Total opening stock = ${total.toLocaleString()} ${p.baseUnit}(s)`;
+}
+
+['f_stockUnit','f_baseUnit','f_intermediateUnit','f_intermediatePerStock','f_basePerIntermediate','f_basePerStockDirect']
+  .forEach(id => document.getElementById(id).addEventListener('input', updateCalcPreview));
+['f_openStock','f_openIntermediate','f_openBase']
+  .forEach(id => document.getElementById(id).addEventListener('input', updateOpeningPreview));
+
+async function editDrug(id){
+  const d = await getRecord('drugs', id);
+  if (!d) return;
+
+  document.getElementById('searchBox').value = '';
+
+  document.getElementById('formTitle').textContent = 'Edit: ' + d.name;
+  document.getElementById('editId').value = d.id;
+  document.getElementById('deleteRow').style.display = 'flex';
+
+  document.getElementById('f_name').value = d.name;
+  document.getElementById('f_generic').value = d.generic || '';
+  document.getElementById('f_supplier').value = d.supplier || '';
+  document.getElementById('f_stockUnit').value = d.stockUnit;
+  document.getElementById('f_baseUnit').value = d.baseUnit;
+  document.getElementById('f_hasIntermediate').checked = d.hasIntermediate;
+  document.getElementById('f_intermediateUnit').value = d.intermediateUnit || '';
+  document.getElementById('f_intermediatePerStock').value = d.hasIntermediate ? d.intermediatePerStock : '';
+  document.getElementById('f_basePerIntermediate').value = d.hasIntermediate ? d.basePerIntermediate : '';
+  document.getElementById('f_basePerStockDirect').value = !d.hasIntermediate ? d.basePerIntermediate : '';
+  document.getElementById('f_wholesale').value = d.wholesale || 0;
+  document.getElementById('f_retailStock').value = d.retailStock || 0;
+  document.getElementById('f_retailIntermediate').value = d.retailIntermediate || 0;
+  document.getElementById('f_retailBase').value = d.retailBase || 0;
+  document.getElementById('f_reorderLevel').value = d.reorderLevel || 0;
+  document.getElementById('f_reorderQty').value = d.reorderQty || 0;
+
+  // For editing, show current stock as complete stock units + remainder (read-only-ish re-entry)
+  const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
+  document.getElementById('f_openStock').value = breakdown.stockUnits;
+  document.getElementById('f_openIntermediate').value = breakdown.intermediateUnits;
+  document.getElementById('f_openBase').value = breakdown.looseBase;
+
+  await populateSelects();
+  await populateSupplierList();
+  document.getElementById('f_class').value = d.drugClass;
+  document.getElementById('f_form').value = d.dosageForm;
+
+  toggleIntermediateBlock();
+  updateCalcPreview();
+
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('[data-view="form"]').classList.add('active');
+  document.getElementById('view-form').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+document.getElementById('saveDrugBtn').addEventListener('click', async () => {
+  const name = document.getElementById('f_name').value.trim();
+  if (!name){ showToast('Drug name is required'); return; }
+
+  const p = currentPackagingInputs();
+  const validationError = validatePackagingInputs(p);
+  if (validationError){ alert(validationError); return; }
+
+  const editId = document.getElementById('editId').value;
+
+  const openStock = Number(document.getElementById('f_openStock').value) || 0;
+  const openIntermediate = Number(document.getElementById('f_openIntermediate').value) || 0;
+  const openBase = Number(document.getElementById('f_openBase').value) || 0;
+  const currentStockBase = PackagingEngine.openingStockToBase(openStock, p.baseUnitsPerStock, openIntermediate, p.basePerIntermediate, openBase);
+
+  const record = {
+    name,
+    generic: document.getElementById('f_generic').value.trim(),
+    drugClass: document.getElementById('f_class').value,
+    dosageForm: document.getElementById('f_form').value,
+    supplier: document.getElementById('f_supplier').value.trim(),
+    active: true,
+    stockUnit: p.stockUnit,
+    hasIntermediate: p.has,
+    intermediateUnit: p.has ? p.intermediateUnit : null,
+    baseUnit: p.baseUnit,
+    intermediatePerStock: p.intermediatePerStock,
+    basePerIntermediate: p.basePerIntermediate,
+    baseUnitsPerStock: p.baseUnitsPerStock,
+    wholesale: Number(document.getElementById('f_wholesale').value) || 0,
+    retailStock: Number(document.getElementById('f_retailStock').value) || 0,
+    retailIntermediate: Number(document.getElementById('f_retailIntermediate').value) || 0,
+    retailBase: Number(document.getElementById('f_retailBase').value) || 0,
+    reorderLevel: Number(document.getElementById('f_reorderLevel').value) || 0,
+    reorderQty: Number(document.getElementById('f_reorderQty').value) || 0,
+    currentStockBase,
+    createdAt: new Date().toISOString()
+  };
+
+  if (editId){
+    record.id = Number(editId);
+    await putRecord('drugs', record);
+    await addRecord('stock_transactions', {
+      drugId: record.id, type: 'EDIT_RESYNC', baseUnitsChange: null,
+      note: 'Drug edited; stock re-synced to entered breakdown', date: new Date().toISOString()
+    });
+    showToast('Drug updated');
+  } else {
+    const newId = await addRecord('drugs', record);
+    await addRecord('stock_transactions', {
+      drugId: newId, type: 'OPENING_STOCK', baseUnitsChange: currentStockBase,
+      note: 'Opening stock', date: new Date().toISOString()
+    });
+    showToast('Drug added');
+  }
+
+  resetForm();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('[data-view="list"]').classList.add('active');
+  document.getElementById('view-list').classList.add('active');
+  renderDrugList();
+});
+
+document.getElementById('deactivateBtn').addEventListener('click', async () => {
+  const editId = document.getElementById('editId').value;
+  if (!editId) return;
+  if (!confirm('Deactivate this drug? It will be hidden from the active catalogue but its history is kept.')) return;
+  const d = await getRecord('drugs', Number(editId));
+  d.active = false;
+  await putRecord('drugs', d);
+  showToast('Drug deactivated');
+  resetForm();
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('[data-view="list"]').classList.add('active');
+  document.getElementById('view-list').classList.add('active');
+  renderDrugList();
+});
+
+/* =========================================================================
+   SELL DRUG (Phase 3)
+   Reuses PackagingEngine.unitQuantityToBase (built in Phase 2) so a sale
+   entered at ANY packaging level converts to base units the same way a
+   purchase does. Stock can never go negative — every sale is checked
+   against currentStockBase before anything is written.
+   ========================================================================= */
+
+let selectedSellDrug = null;
+let sellCart = []; // { drugId, drugName, level, unitLabel, qty, price, baseQty, total }
+
+document.getElementById('sellSearchBox').addEventListener('input', async (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const resultsBox = document.getElementById('sellSearchResults');
+  if (!q){ resultsBox.innerHTML = ''; return; }
+
+  let drugs = await getAllRecords('drugs');
+  drugs = drugs.filter(d => d.active !== false && (
+    d.name.toLowerCase().includes(q) || (d.generic||'').toLowerCase().includes(q)
+  )).slice(0, 15);
+
+  resultsBox.innerHTML = drugs.map(d => `
+    <div class="search-result-item" onclick="selectSellDrug(${d.id})">
+      <div class="name">${escapeHtml(d.name)}</div>
+      <div class="sub">${escapeHtml(d.drugClass||'')} · Stock: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)</div>
+    </div>
+  `).join('');
+});
+// tapping into the search box selects all existing text, so typing immediately
+// replaces the previous drug name instead of needing a manual clear first
+document.getElementById('sellSearchBox').addEventListener('focus', (e) => e.target.select());
+
+async function selectSellDrug(id){
+  const d = await getRecord('drugs', id);
+  if (!d) return;
+  selectedSellDrug = d;
+
+  document.getElementById('sellSearchBox').value = '';
+  document.getElementById('sellSearchResults').innerHTML = '';
+  document.getElementById('sellFormCard').style.display = 'block';
+  document.getElementById('sellDrugTitle').textContent = d.name;
+
+  const alreadyInCartBase = sellCart.filter(x => x.drugId === d.id).reduce((s,x) => s + x.baseQty, 0);
+  const availableForDisplay = d.currentStockBase - alreadyInCartBase;
+  const breakdown = PackagingEngine.baseToBreakdown(Math.max(0,availableForDisplay), d.baseUnitsPerStock, d.basePerIntermediate);
+  const breakdownLine = d.hasIntermediate
+    ? `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.intermediateUnits} ${d.intermediateUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`
+    : `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`;
+  document.getElementById('sellCurrentStock').textContent =
+    `Available: ${Math.max(0,availableForDisplay).toLocaleString()} ${d.baseUnit}(s) = ${breakdownLine}` +
+    (alreadyInCartBase > 0 ? ` (${alreadyInCartBase.toLocaleString()} ${d.baseUnit}(s) already on this receipt)` : '');
+
+  // Build the "sell by" options from THIS drug's own packaging — never assumed
+  const unitLevelSel = document.getElementById('s_unitLevel');
+  const options = [];
+  options.push({ value: 'stock', label: d.stockUnit });
+  if (d.hasIntermediate) options.push({ value: 'intermediate', label: d.intermediateUnit });
+  options.push({ value: 'base', label: d.baseUnit });
+  unitLevelSel.innerHTML = options.map(o => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
+  // default to the smallest sellable unit, since that's the most common single sale
+  unitLevelSel.value = 'base';
+
+  document.getElementById('s_qty').value = 1;
+  updateSellUnitPrice();
+}
+
+function priceForLevel(d, level){
+  if (level === 'stock') return d.retailStock || 0;
+  if (level === 'intermediate') return d.retailIntermediate || 0;
+  return d.retailBase || 0;
+}
+
+function updateSellUnitPrice(){
+  if (!selectedSellDrug) return;
+  const d = selectedSellDrug;
+  const level = document.getElementById('s_unitLevel').value;
+  const unitLabel = level === 'stock' ? d.stockUnit : level === 'intermediate' ? d.intermediateUnit : d.baseUnit;
+  document.getElementById('s_priceLabel').textContent = `Price per ${unitLabel} (UGX)`;
+  document.getElementById('s_price').value = priceForLevel(d, level);
+  updateSaleTotal();
+}
+
+function updateSaleTotal(){
+  if (!selectedSellDrug) return;
+  const qty = Number(document.getElementById('s_qty').value) || 0;
+  const price = Number(document.getElementById('s_price').value) || 0;
+  document.getElementById('saleTotalPreview').textContent = `Line total: UGX ${(qty*price).toLocaleString()}`;
+}
+
+document.getElementById('s_unitLevel').addEventListener('change', updateSellUnitPrice);
+document.getElementById('s_qty').addEventListener('input', updateSaleTotal);
+document.getElementById('s_price').addEventListener('input', updateSaleTotal);
+
+async function depleteBatchesFEFO(drugId, baseQtyToDeplete, drug){
+  const batches = (await getRecordsByIndex('batches', 'drugId', drugId))
+    .filter(b => (b.remainingBase || 0) > 0)
+    .filter(b => !(b.expiryDate && daysUntil(b.expiryDate) < 0)) // never auto-deplete an expired batch
+    .sort((a,b) => {
+      // no expiry date sorts last — sell dated stock first when it exists
+      if (!a.expiryDate && !b.expiryDate) return 0;
+      if (!a.expiryDate) return 1;
+      if (!b.expiryDate) return -1;
+      return new Date(a.expiryDate) - new Date(b.expiryDate);
+    });
+
+  let remaining = baseQtyToDeplete;
+  let costOfGoods = 0;
+  for (const batch of batches){
+    if (remaining <= 0) break;
+    const take = Math.min(batch.remainingBase, remaining);
+    // this batch's OWN purchase cost, converted to a per-base-unit cost —
+    // this is what makes profit accurate for stock bought at different prices over time
+    const costPerBase = drug.baseUnitsPerStock > 0 ? (batch.purchasePricePerStockUnit || 0) / drug.baseUnitsPerStock : 0;
+    costOfGoods += take * costPerBase;
+    batch.remainingBase -= take;
+    remaining -= take;
+    await putRecord('batches', batch);
+  }
+  if (remaining > 0){
+    // this portion predates batch tracking (e.g. original bulk-imported opening stock) —
+    // no historical cost exists for it, so the drug's current wholesale is the best available estimate
+    const costPerBase = drug.baseUnitsPerStock > 0 ? (drug.wholesale || 0) / drug.baseUnitsPerStock : 0;
+    costOfGoods += remaining * costPerBase;
+  }
+  return costOfGoods;
+}
+
+document.getElementById('addToSellCartBtn').addEventListener('click', async () => {
+  if (!selectedSellDrug){ showToast('Select a medicine first'); return; }
+  const d = await getRecord('drugs', selectedSellDrug.id); // fresh copy, avoid stale stock reads
+
+  const level = document.getElementById('s_unitLevel').value;
+  const qty = Number(document.getElementById('s_qty').value) || 0;
+  const price = Number(document.getElementById('s_price').value) || 0;
+
+  if (qty <= 0){ showToast('Enter a quantity greater than zero'); return; }
+
+  const baseQty = PackagingEngine.unitQuantityToBase(qty, level, d.baseUnitsPerStock, d.basePerIntermediate);
+  const alreadyInCartBase = sellCart.filter(x => x.drugId === d.id).reduce((s,x) => s + x.baseQty, 0);
+
+  if (alreadyInCartBase + baseQty > d.currentStockBase){
+    const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase - alreadyInCartBase, d.baseUnitsPerStock, d.basePerIntermediate);
+    alert(`Not enough stock. Only ${Math.max(0,d.currentStockBase - alreadyInCartBase).toLocaleString()} ${d.baseUnit}(s) still available ` +
+          `(${breakdown.stockUnits} ${d.stockUnit}(s) + ${d.hasIntermediate ? breakdown.intermediateUnits + ' ' + d.intermediateUnit + '(s) + ' : ''}${breakdown.looseBase} ${d.baseUnit}(s)) after what's already on this receipt.`);
+    return;
+  }
+
+  const sellableBase = await getSellableBaseUnits(d);
+  if (alreadyInCartBase + baseQty > sellableBase){
+    alert(`Only ${Math.max(0,sellableBase-alreadyInCartBase).toLocaleString()} ${d.baseUnit}(s) of ${d.name} are sellable — the rest is in expired batches and is blocked from normal sale. ` +
+          `Go to "Expiring Drugs" to dispose of the expired batch first if you need to write it off.`);
+    return;
+  }
+
+  const total = qty * price;
+  const unitLabel = level === 'stock' ? d.stockUnit : level === 'intermediate' ? d.intermediateUnit : d.baseUnit;
+
+  if (price <= 0){
+    const proceedAnyway = confirm(
+      `No retail price is set for ${unitLabel} of ${d.name} — this line would total UGX 0.\n\n` +
+      `Go to "Add / Edit Drug" to set a real price for future sales.\n\n` +
+      `Add to receipt at UGX 0 anyway?`
+    );
+    if (!proceedAnyway) return;
+  }
+
+  sellCart.push({ drugId: d.id, drugName: d.name, drugClass: d.drugClass, level, unitLabel, qty, price, baseQty, total });
+  showToast(`Added ${qty} ${unitLabel}(s) of ${d.name}`);
+
+  document.getElementById('sellFormCard').style.display = 'none';
+  selectedSellDrug = null;
+  renderSellCart();
+});
+
+function renderSellCart(){
+  const card = document.getElementById('sellCartCard');
+  const container = document.getElementById('sellCartItems');
+  if (sellCart.length === 0){
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  container.innerHTML = sellCart.map((item, idx) => `
+    <div class="stock-line" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+      <span>${escapeHtml(item.drugName)}<br>${item.qty} ${escapeHtml(item.unitLabel)}(s) × UGX ${item.price.toLocaleString()} = UGX ${item.total.toLocaleString()}</span>
+      <button class="btn danger small" onclick="removeSellCartItem(${idx})" style="margin-left:8px;">✕</button>
+    </div>
+  `).join('');
+  const grandTotal = sellCart.reduce((s,i) => s + i.total, 0);
+  document.getElementById('sellCartTotal').textContent = `Grand total: UGX ${grandTotal.toLocaleString()} (${sellCart.length} item(s))`;
+}
+
+function removeSellCartItem(idx){
+  sellCart.splice(idx, 1);
+  renderSellCart();
+}
+
+document.getElementById('clearSellCartBtn').addEventListener('click', () => {
+  if (sellCart.length === 0) return;
+  if (!confirm('Clear this whole receipt without selling anything?')) return;
+  sellCart = [];
+  renderSellCart();
+});
+
+document.getElementById('completeSaleBtn').addEventListener('click', async () => {
+  if (sellCart.length === 0) return;
+  const grandTotal = sellCart.reduce((s,i) => s + i.total, 0);
+  const itemsList = sellCart.map(i => `${i.qty} ${i.unitLabel}(s) of ${i.drugName}`).join('\n');
+  if (!confirm(`Complete this sale?\n\n${itemsList}\n\nGrand total: UGX ${grandTotal.toLocaleString()}`)) return;
+
+  const receiptId = await addRecord('receipts', {
+    type: 'SALE', date: new Date().toISOString(), cashier: activeUserName,
+    itemCount: sellCart.length, totalAmount: grandTotal,
+    items: sellCart.map(i => ({ drugName: i.drugName, qty: i.qty, unitLabel: i.unitLabel, price: i.price, total: i.total }))
+  });
+
+  for (const item of sellCart){
+    const d = await getRecord('drugs', item.drugId); // fresh each time — stock changes as we process the loop
+    d.currentStockBase -= item.baseQty;
+    await putRecord('drugs', d);
+
+    const costOfGoods = await depleteBatchesFEFO(d.id, item.baseQty, d);
+
+    await addRecord('stock_transactions', {
+      drugId: d.id, type: 'SALE', baseUnitsChange: -item.baseQty,
+      note: `Sale — ${item.qty} ${item.unitLabel}(s) (receipt #${receiptId})`, date: new Date().toISOString(), receiptId, user: activeUserName
+    });
+
+    await addRecord('sales', {
+      drugId: d.id, drugName: d.name, drugClass: d.drugClass,
+      quantity: item.qty, unitLevel: item.level, unitLabel: item.unitLabel,
+      baseQty: item.baseQty, unitPrice: item.price, total: item.total, costOfGoods,
+      date: new Date().toISOString(), receiptId, cashier: activeUserName
+    });
+  }
+
+  showToast(`Sale complete — receipt #${receiptId}, UGX ${grandTotal.toLocaleString()}`);
+  sellCart = [];
+  renderSellCart();
+  renderRecentSales();
+});
+
+async function renderRecentSales(){
+  const container = document.getElementById('recentSales');
+  const allReceipts = (await getAllRecords('receipts')).filter(r => r.type === 'SALE');
+  const recent = allReceipts.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+
+  if (recent.length === 0){
+    container.innerHTML = `<div class="empty">No sales recorded yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = recent.map(r => {
+    const when = new Date(r.date);
+    const lines = r.items.map(i => `${i.qty} ${escapeHtml(i.unitLabel)}(s) ${escapeHtml(i.drugName)} — UGX ${i.total.toLocaleString()}`).join('<br>');
+    return `
+      <div class="stock-line" style="margin-bottom:8px;">
+        <b>Receipt #${r.id}</b> · ${when.toLocaleDateString()} ${when.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}<br>
+        ${lines}<br>
+        <b>Total: UGX ${r.totalAmount.toLocaleString()}</b>${r.cashier ? ' · ' + escapeHtml(r.cashier) : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================================
+   WHAT TO BUY (Phase 4)
+   Purely computed from each drug's own reorderLevel — nothing is ever
+   manually added to this list, and nothing is stored separately from the
+   live drug records, so it's always in sync with the current stock.
+   ========================================================================= */
+
+async function renderWhatToBuy(){
+  const container = document.getElementById('whatToBuyContainer');
+  let drugs = await getAllRecords('drugs');
+  drugs = drugs.filter(d => d.active !== false);
+
+  const configured = drugs.filter(d => d.reorderLevel > 0);
+  const unconfiguredCount = drugs.length - configured.length;
+
+  const needsRestock = configured
+    .map(d => {
+      const thresholdBase = d.reorderLevel * d.baseUnitsPerStock;
+      const deficitBase = thresholdBase - d.currentStockBase;
+      return { d, thresholdBase, deficitBase };
+    })
+    .filter(x => x.deficitBase > 0)
+    // most depleted (as a fraction of its own threshold) first
+    .sort((a,b) => (b.deficitBase / b.thresholdBase) - (a.deficitBase / a.thresholdBase));
+
+  if (needsRestock.length === 0){
+    container.innerHTML = `<div class="card"><div class="empty">Nothing needs restocking right now — every configured medicine is above its reorder level.</div></div>`;
+  } else {
+    container.innerHTML = needsRestock.map(({d, thresholdBase}) => {
+      const currentBreakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
+      const currentLine = d.hasIntermediate
+        ? `${currentBreakdown.stockUnits} ${d.stockUnit}(s) + ${currentBreakdown.intermediateUnits} ${d.intermediateUnit}(s) + ${currentBreakdown.looseBase} ${d.baseUnit}(s)`
+        : `${currentBreakdown.stockUnits} ${d.stockUnit}(s) + ${currentBreakdown.looseBase} ${d.baseUnit}(s)`;
+      const outOfStock = d.currentStockBase <= 0;
+      const suggestedQty = d.reorderQty > 0 ? d.reorderQty : d.reorderLevel;
+
+      return `
+        <div class="card drug-card">
+          <div class="row-top">
+            <div>
+              <h3>${escapeHtml(d.name)}</h3>
+              <div class="meta">${escapeHtml(d.drugClass||'')}</div>
+            </div>
+            <span class="badge ${outOfStock ? 'low' : 'low'}">${outOfStock ? 'OUT OF STOCK' : 'LOW'}</span>
+          </div>
+          <div class="stock-line">
+            Current: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)<br>
+            = ${currentLine}<br>
+            Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) (${thresholdBase.toLocaleString()} ${d.baseUnit}(s))
+          </div>
+          <div class="meta">
+            Suggested purchase: <b>${suggestedQty} ${d.stockUnit}(s)</b>
+            ${d.supplier ? ' · Supplier: ' + escapeHtml(d.supplier) : ' · No supplier on file'}
+          </div>
+          <div class="btn-row">
+            <button class="btn small" onclick="jumpToPurchase(${d.id})">Purchase now</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const unconfiguredCard = document.getElementById('unconfiguredCard');
+  if (unconfiguredCount > 0){
+    unconfiguredCard.style.display = 'block';
+    document.getElementById('unconfiguredText').textContent =
+      `${unconfiguredCount} medicine(s) have no reorder level set yet, so they'll never appear here automatically. ` +
+      `Set a reorder level (in "Add / Edit Drug") for anything you want this list to watch.`;
+  } else {
+    unconfiguredCard.style.display = 'none';
+  }
+}
+
+async function jumpToPurchase(drugId){
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('[data-view="purchase"]').classList.add('active');
+  document.getElementById('view-purchase').classList.add('active');
+  await renderRecentPurchases();
+  await populateSupplierList();
+  await populateBatchNumberList();
+  await selectPurchaseDrug(drugId);
+  window.scrollTo(0,0);
+}
+
+/* =========================================================================
+   EXPIRING DRUGS (Phase 5)
+   Reads the real batch records created by every purchase since Phase 2 —
+   nothing here is synthetic. Warning windows are configurable and saved,
+   per the original spec requirement.
+   ========================================================================= */
+
+function daysUntil(dateStr){
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const exp = new Date(dateStr); exp.setHours(0,0,0,0);
+  return Math.round((exp - today) / 86400000);
+}
+
+async function loadExpiryWarningDays(){
+  let s1, s2, s3;
+  try { s1 = await getRecord('settings', 'expiryWarnDays1'); } catch(e){}
+  try { s2 = await getRecord('settings', 'expiryWarnDays2'); } catch(e){}
+  try { s3 = await getRecord('settings', 'expiryWarnDays3'); } catch(e){}
+  document.getElementById('warnDays1').value = s1 ? s1.value : 30;
+  document.getElementById('warnDays2').value = s2 ? s2.value : 60;
+  document.getElementById('warnDays3').value = s3 ? s3.value : 90;
+}
+
+async function saveExpiryWarningDays(){
+  await putRecord('settings', { key: 'expiryWarnDays1', value: Number(document.getElementById('warnDays1').value) || 30 });
+  await putRecord('settings', { key: 'expiryWarnDays2', value: Number(document.getElementById('warnDays2').value) || 60 });
+  await putRecord('settings', { key: 'expiryWarnDays3', value: Number(document.getElementById('warnDays3').value) || 90 });
+}
+
+['warnDays1','warnDays2','warnDays3'].forEach(id => {
+  document.getElementById(id).addEventListener('change', async () => {
+    await saveExpiryWarningDays();
+    renderExpiringDrugs();
+  });
+});
+
+async function renderExpiringDrugs(){
+  await loadExpiryWarningDays();
+  const d1 = Number(document.getElementById('warnDays1').value) || 30;
+  const d2 = Number(document.getElementById('warnDays2').value) || 60;
+  const d3 = Number(document.getElementById('warnDays3').value) || 90;
+
+  const allBatches = await getAllRecords('batches');
+  const liveBatches = allBatches.filter(b => (b.remainingBase || 0) > 0 && b.expiryDate);
+
+  const expired = [], critical = [], warning = [], watch = [];
+  for (const b of liveBatches){
+    const days = daysUntil(b.expiryDate);
+    if (days < 0) expired.push({b, days});
+    else if (days <= d1) critical.push({b, days});
+    else if (days <= d2) warning.push({b, days});
+    else if (days <= d3) watch.push({b, days});
+  }
+  [expired, critical, warning, watch].forEach(list => list.sort((a,b) => a.days - b.days));
+
+  const drugCache = {};
+  async function drugFor(id){
+    if (!drugCache[id]) drugCache[id] = await getRecord('drugs', id);
+    return drugCache[id];
+  }
+
+  async function renderGroup(list, label, badgeClass, allowDispose){
+    if (list.length === 0) return '';
+    let rows = '';
+    for (const { b, days } of list){
+      const drug = await drugFor(b.drugId);
+      if (!drug) continue;
+      const dayLabel = days < 0 ? `Expired ${Math.abs(days)} day(s) ago` : `${days} day(s) left`;
+      rows += `
+        <div class="drug-card card" style="margin-bottom:10px;">
+          <div class="row-top">
+            <div>
+              <h3>${escapeHtml(drug.name)}</h3>
+              <div class="meta">${b.batchNumber ? 'Batch ' + escapeHtml(b.batchNumber) : 'No batch number'} · exp ${escapeHtml(b.expiryDate)}</div>
+            </div>
+            <span class="badge ${badgeClass}">${dayLabel}</span>
+          </div>
+          <div class="stock-line">Remaining in this batch: ${b.remainingBase.toLocaleString()} ${drug.baseUnit}(s)${b.supplier ? ' · ' + escapeHtml(b.supplier) : ''}</div>
+          ${allowDispose ? `<div class="btn-row"><button class="btn danger small" onclick="disposeBatch(${b.id})">Dispose as expired</button></div>` : ''}
+        </div>
+      `;
+    }
+    return `<div class="card"><h2>${label}</h2>${rows}</div>`;
+  }
+
+  document.getElementById('expiredContainer').innerHTML = expired.length
+    ? await renderGroup(expired, `Expired (${expired.length})`, 'low', true)
+    : '';
+
+  const restHtml =
+    (await renderGroup(critical, `Expiring within ${d1} days (${critical.length})`, 'low', false)) +
+    (await renderGroup(warning, `Expiring within ${d2} days (${warning.length})`, 'class', false)) +
+    (await renderGroup(watch, `Expiring within ${d3} days (${watch.length})`, 'class', false));
+
+  document.getElementById('expiringContainer').innerHTML = restHtml ||
+    (expired.length === 0 ? `<div class="card"><div class="empty">No batches with a recorded expiry date are expiring soon. (Only purchases made since Phase 2 carry expiry data — older opening stock has none.)</div></div>` : '');
+}
+
+async function disposeBatch(batchId){
+  const batch = await getRecord('batches', batchId);
+  if (!batch) return;
+  const drug = await getRecord('drugs', batch.drugId);
+  if (!drug) return;
+
+  if (!confirm(`Write off ${batch.remainingBase.toLocaleString()} ${drug.baseUnit}(s) of ${drug.name} (batch ${batch.batchNumber || 'unnumbered'}) as expired? This removes it from sellable stock permanently.`)) return;
+
+  const amount = batch.remainingBase;
+  drug.currentStockBase = Math.max(0, drug.currentStockBase - amount);
+  await putRecord('drugs', drug);
+
+  batch.remainingBase = 0;
+  await putRecord('batches', batch);
+
+  await addRecord('stock_transactions', {
+    drugId: drug.id, type: 'EXPIRED', baseUnitsChange: -amount,
+    note: `Disposed expired batch ${batch.batchNumber || ''}`.trim(), date: new Date().toISOString()
+  });
+
+  showToast('Batch disposed — stock updated');
+  renderExpiringDrugs();
+}
+
+// Returns how many base units of a drug are safe to sell right now —
+// total stock minus whatever sits in already-expired batches. Any stock
+// with no batch record (older opening stock) is assumed non-expired.
+async function getSellableBaseUnits(drug){
+  const batches = await getRecordsByIndex('batches', 'drugId', drug.id);
+  let expiredBase = 0;
+  for (const b of batches){
+    if (b.expiryDate && daysUntil(b.expiryDate) < 0){
+      expiredBase += (b.remainingBase || 0);
+    }
+  }
+  return Math.max(0, drug.currentStockBase - expiredBase);
+}
+
+/* =========================================================================
+   EXPENSES (Phase 6)
+   ========================================================================= */
+
+document.getElementById('e_date').valueAsDate = new Date();
+
+async function populateExpenseCategories(){
+  const cats = await getAllRecords('expense_categories');
+  document.getElementById('e_category').innerHTML = cats.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+}
+
+document.getElementById('addExpenseCategoryBtn').addEventListener('click', async () => {
+  const name = document.getElementById('e_newCategory').value.trim();
+  if (!name){ showToast('Type a category name first'); return; }
+  await addRecordSafe('expense_categories', { name });
+  document.getElementById('e_newCategory').value = '';
+  await populateExpenseCategories();
+  document.getElementById('e_category').value = name;
+  showToast(`Added category "${name}"`);
+});
+
+document.getElementById('saveExpenseBtn').addEventListener('click', async () => {
+  const category = document.getElementById('e_category').value;
+  const amount = Number(document.getElementById('e_amount').value) || 0;
+  const date = document.getElementById('e_date').value || new Date().toISOString().slice(0,10);
+  const note = document.getElementById('e_note').value.trim();
+
+  if (amount <= 0){ showToast('Enter an amount greater than zero'); return; }
+
+  await addRecord('expenses', { category, amount, date, note, createdAt: new Date().toISOString() });
+  showToast('Expense saved');
+  document.getElementById('e_amount').value = '';
+  document.getElementById('e_note').value = '';
+  renderRecentExpenses();
+});
+
+async function renderRecentExpenses(){
+  const container = document.getElementById('recentExpenses');
+  const all = await getAllRecords('expenses');
+  const recent = all.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 15);
+
+  if (recent.length === 0){
+    container.innerHTML = `<div class="empty">No expenses recorded yet.</div>`;
+    return;
+  }
+  container.innerHTML = recent.map(e => `
+    <div class="stock-line" style="margin-bottom:8px;">
+      ${escapeHtml(e.category)} — UGX ${e.amount.toLocaleString()}<br>
+      ${escapeHtml(e.date)}${e.note ? ' · ' + escapeHtml(e.note) : ''}
+    </div>
+  `).join('');
+}
+
+/* =========================================================================
+   PROFIT & REPORTS (Phase 6)
+   Gross profit = revenue − cost of goods sold (real historical batch cost
+   where available, per-sale — see depleteBatchesFEFO). Net profit further
+   subtracts expenses recorded for the same period.
+   ========================================================================= */
+
+document.getElementById('r_period').addEventListener('change', (e) => {
+  document.getElementById('r_customRange').style.display = e.target.value === 'custom' ? 'block' : 'none';
+  renderReports();
+});
+document.getElementById('r_from').addEventListener('change', renderReports);
+document.getElementById('r_to').addEventListener('change', renderReports);
+
+function periodRange(){
+  const period = document.getElementById('r_period').value;
+  const now = new Date();
+  let from, to;
+  if (period === 'today'){
+    from = new Date(now); from.setHours(0,0,0,0);
+    to = new Date(now); to.setHours(23,59,59,999);
+  } else if (period === 'week'){
+    from = new Date(now); from.setDate(now.getDate() - now.getDay()); from.setHours(0,0,0,0);
+    to = new Date(now); to.setHours(23,59,59,999);
+  } else if (period === 'month'){
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+    to = new Date(now); to.setHours(23,59,59,999);
+  } else {
+    const fromVal = document.getElementById('r_from').value;
+    const toVal = document.getElementById('r_to').value;
+    from = fromVal ? new Date(fromVal + 'T00:00:00') : new Date(0);
+    to = toVal ? new Date(toVal + 'T23:59:59') : new Date();
+  }
+  return { from, to };
+}
+
+async function estimateSaleCost(sale){
+  if (typeof sale.costOfGoods === 'number') return { cost: sale.costOfGoods, estimated: false };
+  const drug = await getRecord('drugs', sale.drugId);
+  if (!drug || !drug.baseUnitsPerStock) return { cost: 0, estimated: true };
+  const costPerBase = (drug.wholesale || 0) / drug.baseUnitsPerStock;
+  return { cost: sale.baseQty * costPerBase, estimated: true };
+}
+
+async function renderReports(){
+  const { from, to } = periodRange();
+  const allSales = await getAllRecords('sales');
+  const periodSales = allSales.filter(s => { const d = new Date(s.date); return d >= from && d <= to; });
+
+  const allExpenses = await getAllRecords('expenses');
+  const periodExpenses = allExpenses.filter(e => { const d = new Date(e.date); return d >= from && d <= to; });
+
+  let revenue = 0, cogs = 0, anyEstimated = false;
+  const perDrug = {}; // drugId -> {name, class, qtyBase, revenue, cogs}
+  for (const s of periodSales){
+    const { cost, estimated } = await estimateSaleCost(s);
+    if (estimated) anyEstimated = true;
+    revenue += s.total || 0;
+    cogs += cost;
+    if (!perDrug[s.drugId]) perDrug[s.drugId] = { name: s.drugName, cls: s.drugClass || 'Other', qtyBase: 0, revenue: 0, cogs: 0 };
+    perDrug[s.drugId].qtyBase += s.baseQty || 0;
+    perDrug[s.drugId].revenue += s.total || 0;
+    perDrug[s.drugId].cogs += cost;
+  }
+
+  const grossProfit = revenue - cogs;
+  const expensesTotal = periodExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+  const netProfit = grossProfit - expensesTotal;
+
+  document.getElementById('profitSummary').innerHTML =
+    `Revenue: UGX ${Math.round(revenue).toLocaleString()}<br>` +
+    `Cost of goods sold: UGX ${Math.round(cogs).toLocaleString()}<br>` +
+    `Gross profit: UGX ${Math.round(grossProfit).toLocaleString()}<br>` +
+    `Expenses: UGX ${Math.round(expensesTotal).toLocaleString()}<br>` +
+    `<b>Net profit: UGX ${Math.round(netProfit).toLocaleString()}</b>`;
+  document.getElementById('legacyCostNote').style.display = anyEstimated ? 'block' : 'none';
+
+  const perDrugArr = Object.values(perDrug);
+
+  const bySales = [...perDrugArr].sort((a,b) => b.qtyBase - a.qtyBase).slice(0, 10);
+  document.getElementById('bestSelling').innerHTML = bySales.length ? bySales.map(x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>${x.qtyBase.toLocaleString()} base units sold · UGX ${Math.round(x.revenue).toLocaleString()} revenue</div>
+  `).join('') : `<div class="empty">No sales in this period.</div>`;
+
+  const byProfit = [...perDrugArr].map(x => ({...x, profit: x.revenue - x.cogs})).sort((a,b) => b.profit - a.profit).slice(0, 10);
+  document.getElementById('highestProfit').innerHTML = byProfit.length ? byProfit.map(x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()} (revenue UGX ${Math.round(x.revenue).toLocaleString()} − cost UGX ${Math.round(x.cogs).toLocaleString()})</div>
+  `).join('') : `<div class="empty">No sales in this period.</div>`;
+
+  const classTotals = {};
+  for (const x of perDrugArr){
+    if (!classTotals[x.cls]) classTotals[x.cls] = { revenue: 0, cogs: 0 };
+    classTotals[x.cls].revenue += x.revenue;
+    classTotals[x.cls].cogs += x.cogs;
+  }
+  const classArr = Object.entries(classTotals).map(([cls, v]) => ({ cls, profit: v.revenue - v.cogs, revenue: v.revenue }))
+    .sort((a,b) => b.profit - a.profit);
+  document.getElementById('profitByClass').innerHTML = classArr.length ? classArr.map(x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.cls)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()}</div>
+  `).join('') : `<div class="empty">No sales in this period.</div>`;
+}
+
+
+/* =========================================================================
+   PURCHASE DRUG (Phase 2)
+   Reuses the exact same PackagingEngine functions as opening stock and
+   the self-test panel — a purchase is just "add base units", computed the
+   same way regardless of which screen triggered it.
+   ========================================================================= */
+
+let selectedPurchaseDrug = null;
+let purchaseCart = []; // { drugId, drugName, addedBase, cost, supplier, batchNumber, expiryDate }
+
+document.getElementById('purchaseSearchBox').addEventListener('input', async (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const resultsBox = document.getElementById('purchaseSearchResults');
+  if (!q){ resultsBox.innerHTML = ''; return; }
+
+  let drugs = await getAllRecords('drugs');
+  drugs = drugs.filter(d => d.active !== false && (
+    d.name.toLowerCase().includes(q) || (d.generic||'').toLowerCase().includes(q)
+  )).slice(0, 15);
+
+  resultsBox.innerHTML = drugs.map(d => `
+    <div class="search-result-item" onclick="selectPurchaseDrug(${d.id})">
+      <div class="name">${escapeHtml(d.name)}</div>
+      <div class="sub">${escapeHtml(d.drugClass||'')} · Stock: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)</div>
+    </div>
+  `).join('');
+});
+document.getElementById('purchaseSearchBox').addEventListener('focus', (e) => e.target.select());
+
+async function selectPurchaseDrug(id){
+  const d = await getRecord('drugs', id);
+  if (!d) return;
+  selectedPurchaseDrug = d;
+
+  document.getElementById('purchaseSearchBox').value = '';
+  document.getElementById('purchaseSearchResults').innerHTML = '';
+  document.getElementById('purchaseFormCard').style.display = 'block';
+  document.getElementById('purchaseDrugTitle').textContent = d.name;
+
+  const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
+  const breakdownLine = d.hasIntermediate
+    ? `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.intermediateUnits} ${d.intermediateUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`
+    : `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`;
+  document.getElementById('purchaseCurrentStock').textContent =
+    `Current stock: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s) = ${breakdownLine}`;
+
+  document.getElementById('purchaseStockUnitLabel').textContent = `Complete ${d.stockUnit}(s)`;
+  document.getElementById('purchaseInterField').style.display = d.hasIntermediate ? 'block' : 'none';
+  document.getElementById('purchaseInterUnitLabel').textContent = `Extra ${d.intermediateUnit || 'intermediate unit'}(s)`;
+  document.getElementById('purchaseBaseUnitLabel').textContent = `Extra loose ${d.baseUnit}(s)`;
+  document.getElementById('purchaseCostLabel').textContent = `Cost per ${d.stockUnit} (UGX)`;
+
+  document.getElementById('p_qtyStock').value = 0;
+  document.getElementById('p_qtyInter').value = 0;
+  document.getElementById('p_qtyBase').value = 0;
+  document.getElementById('p_cost').value = d.wholesale || 0;
+  document.getElementById('p_supplier').value = d.supplier || '';
+  document.getElementById('p_batch').value = '';
+  document.getElementById('p_expiry').value = '';
+
+  updatePurchasePreview();
+}
+
+function updatePurchasePreview(){
+  if (!selectedPurchaseDrug) return;
+  const d = selectedPurchaseDrug;
+  const qtyStock = Number(document.getElementById('p_qtyStock').value) || 0;
+  const qtyInter = Number(document.getElementById('p_qtyInter').value) || 0;
+  const qtyBase = Number(document.getElementById('p_qtyBase').value) || 0;
+
+  const addedBase = PackagingEngine.openingStockToBase(qtyStock, d.baseUnitsPerStock, qtyInter, d.basePerIntermediate, qtyBase);
+  const newTotal = d.currentStockBase + addedBase;
+
+  document.getElementById('purchaseAddPreview').textContent =
+    `Adding ${addedBase.toLocaleString()} ${d.baseUnit}(s) → new stock will be ${newTotal.toLocaleString()} ${d.baseUnit}(s)`;
+}
+
+['p_qtyStock','p_qtyInter','p_qtyBase'].forEach(id =>
+  document.getElementById(id).addEventListener('input', updatePurchasePreview)
+);
+
+async function populateSupplierList(){
+  const suppliers = await getAllRecords('suppliers');
+  const options = suppliers.map(s => `<option value="${escapeHtml(s.name)}">`).join('');
+  document.getElementById('supplierList').innerHTML = options;
+  const formList = document.getElementById('supplierListForm');
+  if (formList) formList.innerHTML = options;
+}
+
+async function populateBatchNumberList(){
+  const batches = await getAllRecords('batches');
+  const distinctBatchNumbers = [...new Set(batches.map(b => b.batchNumber).filter(Boolean))];
+  document.getElementById('batchNumberList').innerHTML =
+    distinctBatchNumbers.map(bn => `<option value="${escapeHtml(bn)}">`).join('');
+}
+
+document.getElementById('addToPurchaseCartBtn').addEventListener('click', async () => {
+  if (!selectedPurchaseDrug){ showToast('Select a medicine first'); return; }
+  const d = selectedPurchaseDrug;
+
+  const qtyStock = Number(document.getElementById('p_qtyStock').value) || 0;
+  const qtyInter = Number(document.getElementById('p_qtyInter').value) || 0;
+  const qtyBase = Number(document.getElementById('p_qtyBase').value) || 0;
+  const addedBase = PackagingEngine.openingStockToBase(qtyStock, d.baseUnitsPerStock, qtyInter, d.basePerIntermediate, qtyBase);
+
+  if (addedBase <= 0){ showToast('Enter a quantity greater than zero'); return; }
+
+  const cost = Number(document.getElementById('p_cost').value) || 0;
+  if (cost <= 0){
+    const proceedAnyway = confirm(`No cost entered for this line — it will record UGX 0, which will throw off profit calculations later. Add anyway with UGX 0?`);
+    if (!proceedAnyway) return;
+  }
+  const supplier = document.getElementById('p_supplier').value.trim();
+  const batchNumber = document.getElementById('p_batch').value.trim();
+  const expiryDate = document.getElementById('p_expiry').value;
+
+  // "cost" entered above is per STOCK UNIT (e.g. per packet) — the amount actually
+  // paid for this line must scale with how much was really purchased, including
+  // fractional stock units (e.g. 1 packet + 5 loose strips = 1.5 packets worth)
+  const quantityInStockUnits = d.baseUnitsPerStock > 0 ? (addedBase / d.baseUnitsPerStock) : 0;
+  const lineTotalCost = cost * quantityInStockUnits;
+
+  purchaseCart.push({ drugId: d.id, drugName: d.name, baseUnit: d.baseUnit, addedBase, costPerStockUnit: cost, lineTotalCost, quantityInStockUnits, stockUnit: d.stockUnit, supplier, batchNumber, expiryDate });
+  showToast(`Added ${addedBase.toLocaleString()} ${d.baseUnit}(s) of ${d.name} — UGX ${Math.round(lineTotalCost).toLocaleString()}`);
+
+  document.getElementById('purchaseFormCard').style.display = 'none';
+  selectedPurchaseDrug = null;
+  renderPurchaseCart();
+});
+
+function renderPurchaseCart(){
+  const card = document.getElementById('purchaseCartCard');
+  const container = document.getElementById('purchaseCartItems');
+  if (purchaseCart.length === 0){
+    card.style.display = 'none';
+    return;
+  }
+  card.style.display = 'block';
+  container.innerHTML = purchaseCart.map((item, idx) => `
+    <div class="stock-line" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+      <span>${escapeHtml(item.drugName)}<br>+${item.addedBase.toLocaleString()} ${escapeHtml(item.baseUnit)}(s) (${item.quantityInStockUnits.toLocaleString()} ${escapeHtml(item.stockUnit)}(s))<br>
+      UGX ${item.costPerStockUnit.toLocaleString()} per ${escapeHtml(item.stockUnit)} → <b>total UGX ${Math.round(item.lineTotalCost).toLocaleString()}</b>
+      ${item.batchNumber ? ' · batch ' + escapeHtml(item.batchNumber) : ''}${item.expiryDate ? ' · exp ' + escapeHtml(item.expiryDate) : ''}
+      ${item.supplier ? ' · ' + escapeHtml(item.supplier) : ''}</span>
+      <button class="btn danger small" onclick="removePurchaseCartItem(${idx})" style="margin-left:8px;">✕</button>
+    </div>
+  `).join('');
+  const grandCost = purchaseCart.reduce((s,i) => s + i.lineTotalCost, 0);
+  document.getElementById('purchaseCartTotal').textContent = `Grand total cost: UGX ${Math.round(grandCost).toLocaleString()} (${purchaseCart.length} item(s))`;
+}
+
+function removePurchaseCartItem(idx){
+  purchaseCart.splice(idx, 1);
+  renderPurchaseCart();
+}
+
+document.getElementById('clearPurchaseCartBtn').addEventListener('click', () => {
+  if (purchaseCart.length === 0) return;
+  if (!confirm('Clear this whole purchase order without saving anything?')) return;
+  purchaseCart = [];
+  renderPurchaseCart();
+});
+
+document.getElementById('completePurchaseBtn').addEventListener('click', async () => {
+  if (purchaseCart.length === 0) return;
+  const grandCost = purchaseCart.reduce((s,i) => s + i.lineTotalCost, 0);
+  const itemsList = purchaseCart.map(i => `${i.addedBase} ${i.baseUnit}(s) of ${i.drugName} — UGX ${Math.round(i.lineTotalCost).toLocaleString()}`).join('\n');
+  if (!confirm(`Complete this purchase?\n\n${itemsList}\n\nGrand total cost: UGX ${Math.round(grandCost).toLocaleString()}`)) return;
+
+  const receiptId = await addRecord('receipts', {
+    type: 'PURCHASE', date: new Date().toISOString(), cashier: activeUserName,
+    itemCount: purchaseCart.length, totalAmount: grandCost,
+    items: purchaseCart.map(i => ({ drugName: i.drugName, addedBase: i.addedBase, baseUnit: i.baseUnit, costPerStockUnit: i.costPerStockUnit, lineTotalCost: i.lineTotalCost, supplier: i.supplier, batchNumber: i.batchNumber, expiryDate: i.expiryDate }))
+  });
+
+  for (const item of purchaseCart){
+    const freshDrug = await getRecord('drugs', item.drugId);
+    freshDrug.currentStockBase = freshDrug.currentStockBase + item.addedBase;
+    freshDrug.wholesale = item.costPerStockUnit || freshDrug.wholesale;
+    if (item.supplier) freshDrug.supplier = item.supplier;
+    await putRecord('drugs', freshDrug);
+
+    const batchId = await addRecord('batches', {
+      drugId: item.drugId, batchNumber: item.batchNumber, expiryDate: item.expiryDate,
+      quantityBase: item.addedBase, remainingBase: item.addedBase,
+      purchasePricePerStockUnit: item.costPerStockUnit, supplier: item.supplier,
+      purchaseDate: new Date().toISOString()
+    });
+
+    await addRecord('stock_transactions', {
+      drugId: item.drugId, type: 'PURCHASE', baseUnitsChange: item.addedBase,
+      note: `Purchase${item.batchNumber ? ' — batch ' + item.batchNumber : ''}${item.supplier ? ' from ' + item.supplier : ''} (receipt #${receiptId})`,
+      batchId, date: new Date().toISOString(), receiptId, user: activeUserName
+    });
+
+    if (item.supplier){
+      await putRecord('suppliers', { name: item.supplier });
+    }
+  }
+
+  showToast(`Purchase complete — receipt #${receiptId}, UGX ${Math.round(grandCost).toLocaleString()}`);
+  purchaseCart = [];
+  renderPurchaseCart();
+  renderRecentPurchases();
+  populateSupplierList();
+});
+
+async function renderRecentPurchases(){
+  const container = document.getElementById('recentPurchases');
+  const allReceipts = (await getAllRecords('receipts')).filter(r => r.type === 'PURCHASE');
+  const recent = allReceipts.sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 10);
+
+  if (recent.length === 0){
+    container.innerHTML = `<div class="empty">No purchases recorded yet.</div>`;
+    return;
+  }
+
+  container.innerHTML = recent.map(r => {
+    const when = new Date(r.date);
+    const lines = r.items.map(i => `+${i.addedBase.toLocaleString()} ${escapeHtml(i.baseUnit)}(s) ${escapeHtml(i.drugName)} — UGX ${Math.round(i.lineTotalCost || 0).toLocaleString()}${i.expiryDate ? ' · exp ' + escapeHtml(i.expiryDate) : ''}`).join('<br>');
+    return `
+      <div class="stock-line" style="margin-bottom:8px;">
+        <b>Receipt #${r.id}</b> · ${when.toLocaleDateString()} ${when.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}<br>
+        ${lines}<br>
+        <b>Total cost: UGX ${r.totalAmount.toLocaleString()}</b>
+      </div>
+    `;
+  }).join('');
+}
+
+/* =========================================================================
+   SELF-TEST PANEL
+   All assertions run purely against PackagingEngine — the same functions
+   the real app uses. Nothing here is hard-coded to "pass".
+   ========================================================================= */
+
+function runPackagingTests(){
+  const results = [];
+
+  function assertEqual(name, expr, actual, expected){
+    results.push({ name, expr, actual, expected, pass: actual === expected });
+  }
+
+  // TEST 1-3: base units per stock unit, computed from raw config
+  const para = PackagingEngine.baseUnitsPerStock(10, 10);
+  assertEqual('Paracetamol: 10 strips × 10 tablets', 'baseUnitsPerStock(10,10)', para, 100);
+
+  const flucon = PackagingEngine.baseUnitsPerStock(5, 4);
+  assertEqual('Fluconazole: 5 strips × 4 capsules', 'baseUnitsPerStock(5,4)', flucon, 20);
+
+  const flurid = PackagingEngine.baseUnitsPerStock(50, 4);
+  assertEqual('Flurid: 50 strips × 4 tablets', 'baseUnitsPerStock(50,4)', flurid, 200);
+
+  // TEST 4-6: purchasing 10 packets converts correctly
+  assertEqual('10 packets Paracetamol → tablets', 'stockToBase(10,100)', PackagingEngine.stockToBase(10, para), 1000);
+  assertEqual('10 packets Fluconazole → capsules', 'stockToBase(10,20)', PackagingEngine.stockToBase(10, flucon), 200);
+  assertEqual('10 packets Flurid → tablets', 'stockToBase(10,200)', PackagingEngine.stockToBase(10, flurid), 2000);
+
+  // TEST 7: opening stock 10 packets Paracetamol = 1000 tablets
+  const openingBase = PackagingEngine.openingStockToBase(10, para, 0, 10, 0);
+  assertEqual('Opening stock: 10 packets Paracetamol', 'openingStockToBase(10,100,0,10,0)', openingBase, 1000);
+
+  // TEST 8: sell 2 packets (200 tablets) → 800 remaining
+  const afterSell1 = openingBase - PackagingEngine.stockToBase(2, para);
+  assertEqual('Sell 2 packets Paracetamol → remaining', '1000 - stockToBase(2,100)', afterSell1, 800);
+
+  // TEST 9: sell 3 loose tablets → 797 remaining
+  const afterSell2 = afterSell1 - 3;
+  assertEqual('Sell 3 loose tablets → remaining', '800 - 3', afterSell2, 797);
+
+  // TEST 10: breakdown of 797 tablets into packets/strips/tablets
+  const bd = PackagingEngine.baseToBreakdown(afterSell2, para, 10);
+  const bdStr = `${bd.stockUnits}p ${bd.intermediateUnits}s ${bd.looseBase}t`;
+  assertEqual('Breakdown of 797 tablets', 'baseToBreakdown(797,100,10)', bdStr, '7p 9s 7t');
+
+  // TEST 11: opened package example — 7 packets + 23 loose tablets = 723
+  const openedExample = PackagingEngine.openingStockToBase(7, para, 0, 10, 23);
+  assertEqual('7 packets + 23 loose tablets', 'openingStockToBase(7,100,0,10,23)', openedExample, 723);
+
+  // TEST 12: reorder threshold — 5 packets Paracetamol = 500 tablets
+  const reorderThreshold = PackagingEngine.stockToBase(5, para);
+  assertEqual('Reorder level 5 packets → threshold', 'stockToBase(5,100)', reorderThreshold, 500);
+
+  // TEST 13: a drug with NO intermediate level (e.g. Syrup bottle → mL)
+  const syrupBaseUnitsPerStock = PackagingEngine.baseUnitsPerStock(1, 100);
+  assertEqual('Syrup: 1 bottle = 100 mL (no strip level)', 'baseUnitsPerStock(1,100)', syrupBaseUnitsPerStock, 100);
+
+  return results;
+}
+
+function renderTestResults(){
+  const results = runPackagingTests();
+  const container = document.getElementById('testResults');
+  const allPass = results.every(r => r.pass);
+
+  container.innerHTML =
+    `<div class="badge ${allPass ? 'ok' : 'low'}" style="margin-bottom:10px;">${allPass ? 'ALL TESTS PASSING' : 'SOME TESTS FAILED'}</div>` +
+    results.map(r => `
+      <div class="test-row">
+        <div>
+          <div class="name">${escapeHtml(r.name)}</div>
+          <div class="expr">${escapeHtml(r.expr)} → expected ${JSON.stringify(r.expected)}, got ${JSON.stringify(r.actual)}</div>
+        </div>
+        <div class="${r.pass ? 'pass' : 'fail'}">${r.pass ? 'PASS' : 'FAIL'}</div>
+      </div>
+    `).join('');
+}
+
+document.getElementById('runTestsBtn').addEventListener('click', renderTestResults);
+
+/* =========================================================================
+   BULK IMPORT
+   Every record runs through the SAME packaging validation and the SAME
+   PackagingEngine calculations as the manual Add/Edit form — a bulk
+   import can never create a drug with broken packaging math.
+   ========================================================================= */
+
+document.getElementById('importFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById('importJsonBox').value = ev.target.result;
+    showToast(`Loaded ${file.name} (${ev.target.result.length.toLocaleString()} characters)`);
+  };
+  reader.onerror = () => showToast('Could not read that file');
+  reader.readAsText(file);
+});
+
+document.getElementById('runImportBtn').addEventListener('click', async () => {
+  const raw = document.getElementById('importJsonBox').value.trim();
+  const resultsBox = document.getElementById('importResults');
+  if (!raw){ showToast('Paste a JSON list first'); return; }
+
+  let list;
+  try {
+    list = JSON.parse(raw);
+    if (!Array.isArray(list)) throw new Error('JSON must be an array of drug objects');
+  } catch (e){
+    resultsBox.innerHTML = `<div class="test-row"><div class="name fail">Could not parse JSON: ${escapeHtml(e.message)}</div></div>`;
+    return;
+  }
+
+  const log = [];
+  let created = 0, failed = 0;
+
+  for (const raw of list){
+    const name = (raw.name || '').trim();
+    if (!name){ log.push({name:'(missing name)', ok:false, msg:'No name given'}); failed++; continue; }
+
+    const has = !!raw.hasIntermediate;
+    const stockUnit = (raw.stockUnit || '').trim();
+    const baseUnit = (raw.baseUnit || '').trim();
+    const intermediateUnit = (raw.intermediateUnit || '').trim();
+    const intermediatePerStock = has ? (Number(raw.intermediatePerStock) || 0) : 1;
+    const basePerIntermediate = Number(raw.basePerIntermediate) || 0;
+
+    const p = { has, stockUnit, baseUnit, intermediateUnit, intermediatePerStock, basePerIntermediate,
+                baseUnitsPerStock: PackagingEngine.baseUnitsPerStock(intermediatePerStock, basePerIntermediate) };
+
+    const validationError = validatePackagingInputs(p);
+    if (validationError){ log.push({name, ok:false, msg: validationError}); failed++; continue; }
+
+    const openStock = Number(raw.openStock) || 0;
+    const openIntermediate = Number(raw.openIntermediate) || 0;
+    const openBase = Number(raw.openBase) || 0;
+    const currentStockBase = PackagingEngine.openingStockToBase(openStock, p.baseUnitsPerStock, openIntermediate, p.basePerIntermediate, openBase);
+
+    const record = {
+      name,
+      generic: (raw.generic || '').trim(),
+      drugClass: raw.drugClass || 'Other',
+      dosageForm: raw.dosageForm || 'Other',
+      supplier: (raw.supplier || '').trim(),
+      active: true,
+      stockUnit: p.stockUnit,
+      hasIntermediate: p.has,
+      intermediateUnit: p.has ? p.intermediateUnit : null,
+      baseUnit: p.baseUnit,
+      intermediatePerStock: p.intermediatePerStock,
+      basePerIntermediate: p.basePerIntermediate,
+      baseUnitsPerStock: p.baseUnitsPerStock,
+      wholesale: Number(raw.wholesale) || 0,
+      retailStock: Number(raw.retailStock) || 0,
+      retailIntermediate: Number(raw.retailIntermediate) || 0,
+      retailBase: Number(raw.retailBase) || 0,
+      reorderLevel: Number(raw.reorderLevel) || 0,
+      reorderQty: Number(raw.reorderQty) || 0,
+      currentStockBase,
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      const newId = await addRecord('drugs', record);
+      await addRecord('stock_transactions', {
+        drugId: newId, type: 'OPENING_STOCK', baseUnitsChange: currentStockBase,
+        note: 'Opening stock (bulk import)', date: new Date().toISOString()
+      });
+      log.push({name, ok:true, msg: `Created — ${currentStockBase} ${baseUnit}(s) opening stock`});
+      created++;
+    } catch (e){
+      log.push({name, ok:false, msg: 'Database error: ' + e.message});
+      failed++;
+    }
+  }
+
+  resultsBox.innerHTML =
+    `<div class="badge ${failed === 0 ? 'ok' : 'low'}" style="margin-bottom:10px;">${created} created, ${failed} failed</div>` +
+    log.map(r => `
+      <div class="test-row">
+        <div>
+          <div class="name">${escapeHtml(r.name)}</div>
+          <div class="expr">${escapeHtml(r.msg)}</div>
+        </div>
+        <div class="${r.ok ? 'pass' : 'fail'}">${r.ok ? 'OK' : 'SKIPPED'}</div>
+      </div>
+    `).join('');
+
+  if (created > 0) showToast(`Imported ${created} drugs`);
+});
+
+/* =========================================================================
+   BOOT
+   ========================================================================= */
+
+/* =========================================================================
+   USERS (Phase 7)
+   Attribution/audit-trail only — see the on-screen disclaimer. There is
+   no meaningful client-side security possible in a static offline HTML
+   file, so this intentionally does not pretend to be a login system.
+   ========================================================================= */
+
+let activeUserName = 'Owner';
+
+async function seedDefaultUser(){
+  const users = await getAllRecords('users');
+  if (users.length === 0){
+    await addRecord('users', { name: 'Owner', role: 'Admin', active: true });
+  }
+}
+
+async function populateActiveUserSelect(){
+  const users = (await getAllRecords('users')).filter(u => u.active !== false);
+  const sel = document.getElementById('activeUserSelect');
+  sel.innerHTML = users.map(u => `<option value="${escapeHtml(u.name)}">${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`).join('');
+  if (users.some(u => u.name === activeUserName)){
+    sel.value = activeUserName;
+  } else if (users.length > 0){
+    activeUserName = users[0].name;
+    sel.value = activeUserName;
+  }
+}
+
+document.getElementById('activeUserSelect').addEventListener('change', (e) => {
+  activeUserName = e.target.value;
+  showToast(`Now acting as ${activeUserName}`);
+});
+
+document.getElementById('saveUserBtn').addEventListener('click', async () => {
+  const name = document.getElementById('u_name').value.trim();
+  const role = document.getElementById('u_role').value;
+  if (!name){ showToast('Enter a name'); return; }
+
+  const editId = document.getElementById('u_editId').value;
+  if (editId){
+    await putRecord('users', { id: Number(editId), name, role, active: true });
+    showToast('Staff updated');
+  } else {
+    await addRecord('users', { name, role, active: true });
+    showToast('Staff added');
+  }
+  document.getElementById('u_editId').value = '';
+  document.getElementById('u_name').value = '';
+  document.getElementById('u_role').value = 'Staff';
+  renderUserList();
+  populateActiveUserSelect();
+});
+
+async function renderUserList(){
+  const users = await getAllRecords('users');
+  const container = document.getElementById('userListContainer');
+  const activeUsers = users.filter(u => u.active !== false);
+  if (activeUsers.length === 0){
+    container.innerHTML = `<div class="empty">No staff added yet.</div>`;
+    return;
+  }
+  container.innerHTML = activeUsers.map(u => `
+    <div class="drug-card card" style="margin-bottom:10px;">
+      <div class="row-top">
+        <div><h3>${escapeHtml(u.name)}</h3><div class="meta">${escapeHtml(u.role)}</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary small" onclick="editUser(${u.id})">Edit</button>
+        <button class="btn danger small" onclick="deactivateUser(${u.id})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function editUser(id){
+  const u = await getRecord('users', id);
+  if (!u) return;
+  document.getElementById('u_editId').value = u.id;
+  document.getElementById('u_name').value = u.name;
+  document.getElementById('u_role').value = u.role;
+  window.scrollTo(0,0);
+}
+
+async function deactivateUser(id){
+  const u = await getRecord('users', id);
+  if (!u) return;
+  if (!confirm(`Remove ${u.name} from the staff list?`)) return;
+  u.active = false;
+  await putRecord('users', u);
+  renderUserList();
+  populateActiveUserSelect();
+}
+
+/* =========================================================================
+   SETTINGS (Phase 7)
+   ========================================================================= */
+
+async function loadSettingsView(){
+  const keys = ['shopName','phone','address','currency','reorderDefault'];
+  for (const key of keys){
+    let rec;
+    try { rec = await getRecord('settings', 'shop_' + key); } catch(e){}
+    const el = document.getElementById('set_' + key);
+    if (el) el.value = rec ? rec.value : (key === 'currency' ? 'UGX' : '');
+  }
+}
+
+document.getElementById('saveShopSettingsBtn').addEventListener('click', async () => {
+  const keys = ['shopName','phone','address','currency'];
+  for (const key of keys){
+    await putRecord('settings', { key: 'shop_' + key, value: document.getElementById('set_' + key).value.trim() });
+  }
+  await putRecord('settings', { key: 'shop_reorderDefault', value: Number(document.getElementById('set_reorderDefault').value) || 0 });
+  showToast('Shop settings saved');
+});
+
+document.getElementById('settingsExportBtn').addEventListener('click', () => {
+  document.getElementById('exportBackupBtn').click();
+});
+
+/* =========================================================================
+   RESTORE BACKUP (Phase 7)
+   Loaded via file input (same reasoning as Bulk Import — avoids Android's
+   clipboard size limit). This REPLACES every store's contents entirely;
+   it does not merge, so the confirmation is deliberately blunt.
+   ========================================================================= */
+
+function clearStore(storeName){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName, 'readwrite').clear();
+    req.onsuccess = () => resolve();
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+document.getElementById('restoreBackupBtn').addEventListener('click', async () => {
+  const fileInput = document.getElementById('restoreFileInput');
+  const statusBox = document.getElementById('restoreStatus');
+  const file = fileInput.files[0];
+  if (!file){ showToast('Choose a backup file first'); return; }
+
+  const sure = confirm(
+    'This will ERASE everything currently in the app (drugs, sales, purchases, batches, everything) ' +
+    'and replace it with the contents of this backup file. This cannot be undone.\n\n' +
+    'Make sure you picked the right file. Continue?'
+  );
+  if (!sure) return;
+
+  try {
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    const storeNames = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories'];
+
+    for (const storeName of storeNames){
+      if (!Array.isArray(backup[storeName])) continue;
+      await clearStore(storeName);
+      for (const record of backup[storeName]){
+        await tx(storeName, 'readwrite').put(record);
+      }
+    }
+
+    statusBox.innerHTML = `<div class="badge ok">Restore complete</div>`;
+    showToast('Backup restored — reloading...');
+    setTimeout(() => location.reload(), 1200);
+  } catch (err){
+    statusBox.innerHTML = `<div class="badge low">Restore failed: ${escapeHtml(err.message)}</div>`;
+  }
+});
+
+async function boot(){
+  try {
+    await openDatabase();
+    await seedReferenceData();
+    await seedStarterDrugs();
+    await seedDefaultUser();
+    await populateSelects();
+    renderDrugList();
+    renderTestResults();
+  } catch (err){
+    console.error(err);
+    alert('Database error on startup: ' + err.message + '\n\nIMPORTANT: Do NOT clear site data unless you have a backup — that would erase your real drug list. First try closing every other tab with this app open, fully closing Chrome from recent apps, and reopening this file as the only tab.');
+  }
+}
+boot();
+</script>
+</body>
+</html>
