@@ -1,8 +1,8 @@
 {
-  "name": "drugshop",
+  "name": "medistock-pro",
   "version": "1.0.0",
   "private": true,
-  "description": "DrugShop offline-first drug shop management app, packaged as an Android app via Capacitor.",
+  "description": "MediStock Pro - offline-first drug shop management app, packaged as an Android app via Capacitor.",
   "scripts": {
     "build": "echo 'No build step needed - www/index.html is the finished app already'"
   },
