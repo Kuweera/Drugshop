@@ -1,6 +1,6 @@
 {
   "appId": "com.arnest.drugshop",
-  "appName": "DrugShop",
+  "appName": "MediStock Pro",
   "webDir": "www",
   "bundledWebRuntime": false,
   "android": {
