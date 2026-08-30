@@ -3241,6 +3241,18 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
     const backup = JSON.parse(text);
     const storeNames = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log'];
 
+    // Safety check FIRST, before touching any existing data. A Bulk Import
+    // drug list is a plain array — restoring one here used to silently wipe
+    // every store and then insert nothing, while still claiming success.
+    if (Array.isArray(backup)){
+      statusBox.innerHTML = `<div class="badge low">This looks like a Bulk Import drug list, not a full backup — nothing was changed. Use the "Bulk Import" screen instead to load a drug list like this one.</div>`;
+      return;
+    }
+    if (!backup || typeof backup !== 'object' || !Array.isArray(backup.drugs)){
+      statusBox.innerHTML = `<div class="badge low">This doesn't look like a MediStock Pro backup file — nothing was changed. Restore only works with a file previously created by "Export Backup" or "Share / Save Backup" in this app.</div>`;
+      return;
+    }
+
     for (const storeName of storeNames){
       await clearStore(storeName);
       if (!Array.isArray(backup[storeName])) continue;
