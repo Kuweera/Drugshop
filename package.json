@@ -1,0 +1,19 @@
+{
+  "name": "medistock-pro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MediStock Pro - offline-first drug shop management app, packaged as an Android app via Capacitor.",
+  "scripts": {
+    "build": "echo 'No build step needed - www/index.html is the finished app already'"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
