@@ -1,4 +1,4 @@
-name: Build DrugShop APK
+name: Build MediStock Pro APK
 
 on:
   push:
@@ -29,6 +29,19 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Apply custom app icon
+        run: |
+          cp resources/icon-mdpi.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+          cp resources/icon-mdpi.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
+          cp resources/icon-hdpi.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+          cp resources/icon-hdpi.png android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
+          cp resources/icon-xhdpi.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          cp resources/icon-xhdpi.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
+          cp resources/icon-xxhdpi.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          cp resources/icon-xxhdpi.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
+          cp resources/icon-xxxhdpi.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp resources/icon-xxxhdpi.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
       - name: Copy web assets into Android project
         run: npx cap sync android
 
@@ -41,5 +54,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DrugShop-apk
+          name: MediStockPro-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
