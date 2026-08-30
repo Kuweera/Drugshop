@@ -31,6 +31,8 @@ jobs:
 
       - name: Apply custom app icon
         run: |
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           cp resources/icon-mdpi.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
           cp resources/icon-mdpi.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
           cp resources/icon-hdpi.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
