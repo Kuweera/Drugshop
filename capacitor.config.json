@@ -1,0 +1,19 @@
+{
+  "appId": "com.arnest.drugshop",
+  "appName": "MediStock Pro",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "BackgroundRunner": {
+      "label": "com.arnest.drugshop.checker",
+      "src": "background-runner.js",
+      "event": "checkAlerts",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
+  }
+}
