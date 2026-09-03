@@ -29,6 +29,49 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Fix Background Runner flatDir Gradle bug
+        run: |
+          python3 - <<'EOF'
+          import re
+
+          path = "android/app/build.gradle"
+          with open(path) as f:
+              content = f.read()
+
+          needle = "background-runner/android/src/main/libs"
+          if needle in content:
+              print("Already patched — nothing to do.")
+          else:
+              addition_line = "        dirs '../../node_modules/@capacitor/background-runner/android/src/main/libs', 'libs'\n"
+              flatdir_match = re.search(r'(flatDir\s*\{)', content)
+              if flatdir_match:
+                  insert_at = flatdir_match.end()
+                  content = content[:insert_at] + "\n" + addition_line.rstrip('\n') + content[insert_at:]
+                  print("Patched existing flatDir block.")
+              else:
+                  dep_match = re.search(r'\ndependencies\s*\{', content)
+                  if not dep_match:
+                      raise SystemExit("Could not find a safe insertion point in build.gradle — manual fix needed.")
+                  insert_at = dep_match.start()
+                  new_block = (
+                      "\n\nrepositories {\n"
+                      "    flatDir {\n"
+                      + addition_line +
+                      "    }\n"
+                      "}\n"
+                  )
+                  content = content[:insert_at] + new_block + content[insert_at:]
+                  print("No flatDir block existed — inserted a new repositories/flatDir block.")
+
+              with open(path, "w") as f:
+                  f.write(content)
+
+          print("----- Relevant section of build.gradle after patch -----")
+          for line in content.splitlines():
+              if 'flatDir' in line or 'dirs' in line or 'repositories' in line:
+                  print(line)
+          EOF
+
       - name: Apply custom app icon
         run: |
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
