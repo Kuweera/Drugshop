@@ -111,6 +111,17 @@
   .badge.low{background:var(--amber-tint); color:var(--amber);}
   .badge.class{background:var(--line); color:var(--ink-soft);}
 
+  .switch-row{display:flex; justify-content:space-between; align-items:center; margin-top:10px;}
+  .switch{position:relative; display:inline-block; width:46px; height:26px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .slider{position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:var(--line); transition:.2s; border-radius:26px;}
+  .switch .slider:before{position:absolute; content:""; height:20px; width:20px; left:3px; bottom:3px; background:#fff; transition:.2s; border-radius:50%;}
+  .switch input:checked + .slider{background:var(--teal);}
+  .switch input:checked + .slider:before{transform:translateX(20px);}
+  .switch input:disabled + .slider{opacity:.5; cursor:default;}
+
+  .troubleshoot-toggle{cursor:pointer; color:var(--teal-dark); font-size:13px; margin-top:12px; display:inline-block;}
+
   .stock-line{
     font-family:var(--mono);
     font-size:13.5px;
@@ -730,18 +741,25 @@
       </div>
       <div class="card">
         <h2>Notification Settings</h2>
-        <label><input type="checkbox" id="notifyLowStock" checked> Low stock</label>
-        <label><input type="checkbox" id="notifyExpired" checked> Expired medicines</label>
-        <label><input type="checkbox" id="notifySoon" checked> Expiring within 30 days</label>
-        <label><input type="checkbox" id="notifyCredit" checked> Outstanding credit</label>
-        <label>Reminder time</label><input type="time" id="notifyTime" value="08:00">
-        <button class="btn secondary" id="saveNotificationSettingsBtn" type="button" style="margin-top:10px;">Save Notification Settings</button>
-        <div class="meta" style="margin-top:8px">Every time you open the app, it checks the categories above against your current data and schedules one reminder notification for your chosen time (today if that time hasn't passed yet, otherwise tomorrow) — summarizing everything that needs attention. It fires even if the app is closed by then. Nothing to report that day means no notification.</div>
-        <button class="btn secondary" id="enableBackgroundAlertsBtn" type="button" style="margin-top:10px;">Enable Notifications</button>
+        <div class="switch-row">
+          <span>Enable Notifications</span>
+          <label class="switch"><input type="checkbox" id="enableBackgroundAlertsBtn"><span class="slider"></span></label>
+        </div>
         <div class="meta" id="backgroundAlertsStatus" style="margin-top:6px"></div>
-        <button class="btn secondary" id="testBackgroundNotifBtn" type="button" style="margin-top:10px;">Send Test Notification Now</button>
-        <div class="meta" id="testBackgroundNotifStatus" style="margin-top:6px"></div>
-        <div class="meta" style="margin-top:8px">This is a phone-side daily reminder, not a live internet push — it needs you to open the app at least once to stay accurate. Some phones (Xiaomi, Samsung, and others) may delay reminders under aggressive battery-saving. If a reminder feels late, exclude MediStock Pro from battery optimization in your phone's Settings → Apps → MediStock Pro → Battery.</div>
+        <div style="margin-top:14px; padding-top:10px; border-top:1px dashed var(--line);">
+          <label><input type="checkbox" id="notifyLowStock" checked> Low stock</label>
+          <label><input type="checkbox" id="notifyExpired" checked> Expired medicines</label>
+          <label><input type="checkbox" id="notifySoon" checked> Expiring within 30 days</label>
+          <label><input type="checkbox" id="notifyCredit" checked> Outstanding credit</label>
+          <button class="btn secondary" id="saveNotificationSettingsBtn" type="button" style="margin-top:10px;">Save Notification Settings</button>
+        </div>
+        <div class="meta" style="margin-top:10px">Low stock notifies you the moment it happens, since it only ever changes while you're using the app. Expiry and overdue-credit dates are known in advance, so each one is scheduled for its exact date — not a daily check — and fires even if the app is closed by then.</div>
+        <span class="troubleshoot-toggle" onclick="toggleNotifTroubleshoot(this)">Troubleshooting &#9662;</span>
+        <div id="notifTroubleshootBlock" style="display:none; margin-top:8px;">
+          <button class="btn secondary small" id="testBackgroundNotifBtn" type="button">Send Test Notification Now</button>
+          <div class="meta" id="testBackgroundNotifStatus" style="margin-top:6px"></div>
+          <div class="meta" style="margin-top:8px">This is phone-side scheduling, not a live internet push. Some phones (Xiaomi, Samsung, and others) may delay these under aggressive battery-saving. If a notification feels late, exclude MediStock Pro from battery optimization in your phone's Settings → Apps → MediStock Pro → Battery.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -831,7 +849,7 @@
 
     <div class="card"><h2>10. Contact the Developer</h2><p>Found a bug, or have an idea to make the app better? Reach out directly:</p><p><b>WhatsApp:</b> <a href="https://wa.me/256742068639" target="_blank" rel="noopener">+256 742 068639</a> (@Arnestk)</p><p><b>Email:</b> <a href="mailto:kuweeraa@gmail.com">kuweeraa@gmail.com</a></p></div>
 
-    <div class="card"><h2>11. Notification Reminders</h2><p>MediStock Pro can remind you — on your phone's actual notification bar — about low stock, expired medicines, medicines expiring within 30 days, and overdue credit customers.</p><p><b>One-time setup:</b> Settings → Notification Settings → tick the categories you want → set your preferred reminder time → "Enable Notifications."</p><p><b>How it actually works:</b> every time you open the app, it checks your current data against the categories you ticked, and schedules one reminder for your chosen time (today, or tomorrow if that time already passed) — summarizing everything that needs attention in one notification. It fires even if the app is closed by then, using your phone's own alarm system. If there's nothing to report, no notification is sent.</p><p>This is a phone-side reminder, not a live internet push — it needs you to open the app at least once a day to stay accurate. Use "Send Test Notification Now" any time to confirm notifications are working at all, without waiting for the scheduled time.</p><p><b>If a reminder feels late:</b> some phone brands aggressively restrict background apps to save battery. Go to your phone's Settings → Apps → MediStock Pro → Battery, and exclude it from battery optimization.</p></div>
+    <div class="card"><h2>11. Notifications</h2><p>MediStock Pro can alert you — on your phone's actual notification bar — for low stock, expired medicines, medicines expiring within 30 days, and overdue credit customers.</p><p><b>One-time setup:</b> Settings → Notification Settings → flip "Enable Notifications" on → allow the permission if Android asks (on Android 12 and below, it's granted automatically with no prompt) → tick whichever categories you want below it.</p><p><b>How each category actually behaves:</b></p><p><b>Low stock</b> notifies you immediately — the moment a sale, purchase, or reorder-level change causes a medicine to cross into low stock, since that can only happen while you're actively using the app anyway.</p><p><b>Expiring soon, Expired, and Overdue credit</b> are scheduled ahead of time for their exact date — the day a batch crosses into "30 days to expiry," the exact day it expires, and the day after a customer's due date — instead of waiting for a daily check. These fire on their own even if the app has been closed for weeks, as long as notifications were enabled the last time you had the app open.</p><p>Turning "Enable Notifications" off immediately cancels every scheduled notification. Use "Troubleshooting → Send Test Notification Now" any time to confirm notifications are working at all, without waiting for a real one.</p><p><b>If a notification feels late:</b> some phone brands aggressively restrict background apps to save battery. Go to your phone's Settings → Apps → MediStock Pro → Battery, and exclude it from battery optimization.</p></div>
 
     <div class="card"><h2>Starter packaging examples</h2><p>Paracetamol 500mg tablets: 1 packet = 10 strips × 10 tablets.</p><p>Fluconazole capsules: example 1 packet = 5 strips × 4 capsules.</p><p>Flurid tablets: example 1 packet = 50 strips × 4 tablets.</p><p class="meta">These are packaging examples only. Always enter the actual packaging printed on the medicine you stock.</p></div>
   </section>
@@ -3321,8 +3339,9 @@ async function loadSettingsView(){
   const startingCashRec = await getRecord('settings','shop_startingCash').catch(()=>null);
   if (document.getElementById('set_startingCash')) document.getElementById('set_startingCash').value = startingCashRec ? startingCashRec.value : 0;
   const qrec=await getRecord('settings','security_question').catch(()=>null);if(document.getElementById('securityQuestion'))document.getElementById('securityQuestion').value=qrec?.value||'';
-  const notifDefaults={notifyLowStock:true,notifyExpired:true,notifySoon:true,notifyCredit:true,notifyTime:'08:00'};
+  const notifDefaults={notifyLowStock:true,notifyExpired:true,notifySoon:true,notifyCredit:true};
   for(const [key,def] of Object.entries(notifDefaults)){const rec=await getRecord('settings','notification_'+key).catch(()=>null);const el=document.getElementById(key);if(el){if(el.type==='checkbox')el.checked=rec?!!rec.value:def;else el.value=rec?.value||def;}}
+  refreshNotificationSwitchState();
 }
 
 document.getElementById('saveShopSettingsBtn').addEventListener('click', async () => {
@@ -3339,7 +3358,7 @@ document.getElementById('saveStartingCashBtn')?.addEventListener('click', async 
   showToast('Starting cash balance saved');
   refreshDashboard();
 });
-document.getElementById('saveNotificationSettingsBtn')?.addEventListener('click',async()=>{for(const id of ['notifyLowStock','notifyExpired','notifySoon','notifyCredit','notifyTime']){const el=document.getElementById(id);await putRecord('settings',{key:'notification_'+id,value:el.type==='checkbox'?el.checked:el.value});}showToast('Notification settings saved');refreshDashboard();});
+document.getElementById('saveNotificationSettingsBtn')?.addEventListener('click',async()=>{for(const id of ['notifyLowStock','notifyExpired','notifySoon','notifyCredit']){const el=document.getElementById(id);await putRecord('settings',{key:'notification_'+id,value:el.type==='checkbox'?el.checked:el.value});}showToast('Notification settings saved');refreshDashboard();});
 
 function withTimeout(promise, ms){
   return Promise.race([
@@ -3348,29 +3367,71 @@ function withTimeout(promise, ms){
   ]);
 }
 
-document.getElementById('enableBackgroundAlertsBtn')?.addEventListener('click',async()=>{
+document.getElementById('enableBackgroundAlertsBtn')?.addEventListener('change',async(e)=>{
+  const checkbox=e.target;
   const status=document.getElementById('backgroundAlertsStatus');
-  status.textContent='Requesting…';
   if(!isNativeApp() || !window.Capacitor?.Plugins?.LocalNotifications){
+    checkbox.checked=false;
     status.textContent='Notifications only work in the installed app, not this browser preview.';
     return;
   }
-  try{
-    const result=await withTimeout(window.Capacitor.Plugins.LocalNotifications.requestPermissions(), 8000);
-    if(result.display==='granted'){
-      status.textContent='Notifications enabled. Keep opening the app normally — reminders are scheduled automatically.';
-    }else{
-      status.textContent='Permission not granted ('+result.display+'). Check your phone Settings → Apps → MediStock Pro → Notifications.';
+  const LN=window.Capacitor.Plugins.LocalNotifications;
+  if(checkbox.checked){
+    status.textContent='Requesting…';
+    try{
+      const result=await withTimeout(LN.requestPermissions(), 8000);
+      if(result.display==='granted'){
+        await putRecord('settings',{key:'notifications_master_enabled', value:true});
+        status.textContent='Notifications enabled.';
+        refreshDashboard();
+      }else{
+        checkbox.checked=false;
+        status.textContent='Permission not granted. Check your phone Settings → Apps → MediStock Pro → Notifications.';
+      }
+    }catch(err){
+      checkbox.checked=false;
+      status.textContent=err.message==='TIMEOUT' ? 'Timed out waiting for a response.' : 'Could not enable notifications: '+(err.message||err);
     }
-    refreshDashboard();
-  }catch(e){
-    if(e.message==='TIMEOUT'){
-      status.textContent='Timed out waiting for a response.';
-    }else{
-      status.textContent='Could not enable notifications: '+(e.message||e);
-    }
+  }else{
+    await putRecord('settings',{key:'notifications_master_enabled', value:false});
+    try{
+      const pending=await LN.getPending();
+      if(pending?.notifications?.length) await LN.cancel({notifications:pending.notifications});
+    }catch(err){}
+    status.textContent='Notifications disabled — all scheduled reminders cancelled.';
   }
 });
+
+function toggleNotifTroubleshoot(el){
+  const block=document.getElementById('notifTroubleshootBlock');
+  const isOpen=block.style.display!=='none';
+  block.style.display=isOpen?'none':'block';
+  el.innerHTML=isOpen?'Troubleshooting &#9662;':'Troubleshooting &#9652;';
+}
+
+async function notificationsMasterEnabled(){
+  const rec = await getRecord('settings','notifications_master_enabled').catch(()=>null);
+  return rec ? !!rec.value : false;
+}
+
+async function refreshNotificationSwitchState(){
+  const checkbox=document.getElementById('enableBackgroundAlertsBtn');
+  const status=document.getElementById('backgroundAlertsStatus');
+  if(!checkbox) return;
+  if(!isNativeApp() || !window.Capacitor?.Plugins?.LocalNotifications){
+    checkbox.checked=false; checkbox.disabled=true;
+    if(status) status.textContent='Notifications only work in the installed app, not this browser preview.';
+    return;
+  }
+  try{
+    const perm=await window.Capacitor.Plugins.LocalNotifications.checkPermissions();
+    const masterOn=await notificationsMasterEnabled();
+    checkbox.checked = masterOn && perm.display==='granted';
+    if(masterOn && perm.display!=='granted' && status){
+      status.textContent='Permission was revoked in phone Settings — toggle back on to re-enable.';
+    }
+  }catch(e){}
+}
 
 document.getElementById('testBackgroundNotifBtn')?.addEventListener('click',async()=>{
   const status=document.getElementById('testBackgroundNotifStatus');
@@ -3822,51 +3883,124 @@ async function refreshDashboard(){
  document.getElementById('sumCreditOutstanding').closest('.metric-card')?.classList.toggle('alert',outstanding>0);
  const cashPos = await computeCashPosition();
  document.getElementById('sumRealCash').textContent = money(cashPos.realCash);
- scheduleLocalReminder({lowStockCount:low, expiredCount:expired.length, expiringSoonCount:soon.length, creditOverdueCount:overdueCount});
+ checkLowStockImmediate(drugs);
+ scheduleExpiryMilestones(batches, drugs);
+ scheduleCreditDueMilestones(cs);
 }
 
-async function scheduleLocalReminder(counts){
+// Low stock only ever becomes true as a result of something happening while
+// the app is open (a sale, a purchase, an edited reorder level) — so instead
+// of waiting for a scheduled check, we notify the moment it happens. We only
+// notify about items that are NEWLY low since the last check, so reopening
+// the app repeatedly doesn't repeat the same alert.
+async function checkLowStockImmediate(drugs){
   if (!isNativeApp() || !window.Capacitor?.Plugins?.LocalNotifications) return;
+  if (!(await notificationsMasterEnabled())) return;
   try {
-    const LN = window.Capacitor.Plugins.LocalNotifications;
-    const REMINDER_ID = 1;
+    const prefRec = await getRecord('settings','notification_notifyLowStock').catch(()=>null);
+    if (prefRec && prefRec.value===false) return;
 
-    const notifDefaults={notifyLowStock:true,notifyExpired:true,notifySoon:true,notifyCredit:true};
-    const prefs={};
-    for (const key of Object.keys(notifDefaults)){
-      const rec = await getRecord('settings','notification_'+key).catch(()=>null);
-      prefs[key] = rec ? !!rec.value : notifDefaults[key];
-    }
-    const timeRec = await getRecord('settings','notification_notifyTime').catch(()=>null);
-    const timeStr = timeRec?.value || '08:00';
+    const currentLowIds = drugs.filter(d=>d.reorderLevel>0 && d.currentStockBase<=d.reorderLevel*d.baseUnitsPerStock).map(d=>d.id);
+    const lastRec = await getRecord('settings','lastLowStockIds').catch(()=>null);
+    const lastIds = lastRec ? (lastRec.value||[]) : [];
+    const newlyLow = currentLowIds.filter(id=>!lastIds.includes(id));
 
-    // Always cancel any previously scheduled reminder first, so we never
-    // stack duplicates or fire a stale one built from old data.
-    await LN.cancel({ notifications: [{ id: REMINDER_ID }] }).catch(()=>{});
+    await putRecord('settings',{key:'lastLowStockIds', value: currentLowIds});
 
-    const parts=[];
-    if (prefs.notifyLowStock && counts.lowStockCount>0) parts.push(`${counts.lowStockCount} medicine(s) low on stock`);
-    if (prefs.notifyExpired && counts.expiredCount>0) parts.push(`${counts.expiredCount} batch(es) expired`);
-    if (prefs.notifySoon && counts.expiringSoonCount>0) parts.push(`${counts.expiringSoonCount} batch(es) expiring within 30 days`);
-    if (prefs.notifyCredit && counts.creditOverdueCount>0) parts.push(`${counts.creditOverdueCount} customer(s) overdue on payment`);
+    if (newlyLow.length===0) return;
+    const names = drugs.filter(d=>newlyLow.includes(d.id)).map(d=>d.name);
+    const body = names.length<=3 ? names.join(', ') + ' now low on stock.' : `${names.length} medicines now low on stock, including ${names.slice(0,2).join(', ')}.`;
 
-    if (parts.length===0) return; // nothing to report — no notification scheduled
-
-    const [hh,mm] = timeStr.split(':').map(Number);
-    const target = new Date();
-    target.setHours(hh, mm, 0, 0);
-    if (target.getTime() <= Date.now()) target.setDate(target.getDate()+1);
-
-    await LN.schedule({
+    await window.Capacitor.Plugins.LocalNotifications.schedule({
       notifications: [{
-        id: REMINDER_ID,
-        title: 'MediStock Pro',
-        body: parts.join(' · '),
-        schedule: { at: target },
+        id: 200000 + (Date.now() % 90000),
+        title: 'MediStock Pro — Low Stock',
+        body,
+        schedule: { at: new Date(Date.now()+2000) },
         allowWhileIdle: true
       }]
     });
-  } catch(e) { /* reminders are best-effort; never let a notification failure break the dashboard */ }
+  } catch(e){ /* best-effort */ }
+}
+
+// Expiry dates are known in advance — so instead of checking daily, we
+// schedule a notification for the EXACT day each batch will cross into
+// "expiring within 30 days", and another for the exact expiry day itself.
+// Batches that are no longer relevant (used up, or date already handled)
+// have their scheduled notifications cancelled so nothing stale lingers.
+async function scheduleExpiryMilestones(batches, drugs){
+  if (!isNativeApp() || !window.Capacitor?.Plugins?.LocalNotifications) return;
+  if (!(await notificationsMasterEnabled())) return;
+  try {
+    const LN = window.Capacitor.Plugins.LocalNotifications;
+    const soonRec = await getRecord('settings','notification_notifySoon').catch(()=>null);
+    const expRec = await getRecord('settings','notification_notifyExpired').catch(()=>null);
+    const notifySoon = soonRec ? !!soonRec.value : true;
+    const notifyExpired = expRec ? !!expRec.value : true;
+    const nameById = new Map(drugs.map(d=>[d.id, d.name]));
+    const now = Date.now();
+
+    const toSchedule=[], toCancel=[];
+    for (const b of batches){
+      const soonId = 300000 + b.id;
+      const expiredId = 400000 + b.id;
+      const stillActive = (b.remainingBase||0) > 0 && b.expiryDate;
+
+      if (!stillActive){ toCancel.push({id:soonId},{id:expiredId}); continue; }
+
+      const drugName = nameById.get(b.drugId) || 'a medicine';
+      const expiryTime = new Date(b.expiryDate).getTime();
+      const soonTime = expiryTime - 30*24*60*60*1000;
+
+      if (notifySoon){
+        const fireAt = soonTime > now ? new Date(soonTime) : new Date(now+3000);
+        if (expiryTime > now){ // only meaningful if not already fully expired
+          toSchedule.push({ id: soonId, title:'MediStock Pro — Expiring Soon', body:`A batch of ${drugName} is now within 30 days of expiry.`, schedule:{at:fireAt}, allowWhileIdle:true });
+        } else toCancel.push({id:soonId});
+      } else toCancel.push({id:soonId});
+
+      if (notifyExpired){
+        if (expiryTime > now){
+          toSchedule.push({ id: expiredId, title:'MediStock Pro — Expiring Today', body:`A batch of ${drugName} expires today.`, schedule:{at:new Date(expiryTime)}, allowWhileIdle:true });
+        } else {
+          // Already past expiry — notify now if we haven't already (best-effort, no dedupe beyond the id itself).
+          toSchedule.push({ id: expiredId, title:'MediStock Pro — Expired Stock', body:`A batch of ${drugName} has expired.`, schedule:{at:new Date(now+3000)}, allowWhileIdle:true });
+        }
+      } else toCancel.push({id:expiredId});
+    }
+    if (toCancel.length) await LN.cancel({notifications:toCancel}).catch(()=>{});
+    if (toSchedule.length) await LN.schedule({notifications:toSchedule});
+  } catch(e){ /* best-effort */ }
+}
+
+// Credit due dates are also known in advance — schedule a notification for
+// exactly the day after each unpaid credit sale's due date, rather than
+// checking daily.
+async function scheduleCreditDueMilestones(accounts){
+  if (!isNativeApp() || !window.Capacitor?.Plugins?.LocalNotifications) return;
+  if (!(await notificationsMasterEnabled())) return;
+  try {
+    const LN = window.Capacitor.Plugins.LocalNotifications;
+    const prefRec = await getRecord('settings','notification_notifyCredit').catch(()=>null);
+    const notifyCredit = prefRec ? !!prefRec.value : true;
+    const now = Date.now();
+    const toSchedule=[], toCancel=[];
+
+    for (const c of accounts){
+      const bal = await customerBalance(c.id);
+      const txs = await getAllRecords('credit_transactions');
+      const dues = txs.filter(t=>t.customerId===c.id && t.type==='CREDIT_SALE' && t.dueDate);
+      for (const t of dues){
+        const id = 500000 + t.id;
+        if (bal<=0 || !notifyCredit){ toCancel.push({id}); continue; }
+        const dueTime = new Date(t.dueDate).getTime() + 24*60*60*1000; // day after due date
+        const fireAt = dueTime > now ? new Date(dueTime) : new Date(now+3000);
+        toSchedule.push({ id, title:'MediStock Pro — Overdue Credit', body:`${c.name} has an overdue balance of ${money(bal)}.`, schedule:{at:fireAt}, allowWhileIdle:true });
+      }
+    }
+    if (toCancel.length) await LN.cancel({notifications:toCancel}).catch(()=>{});
+    if (toSchedule.length) await LN.schedule({notifications:toSchedule});
+  } catch(e){ /* best-effort */ }
 }
 
 async function refreshCreditCustomerSuggestions(){
