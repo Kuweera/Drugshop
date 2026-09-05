@@ -120,6 +120,17 @@
   .switch input:checked + .slider:before{transform:translateX(20px);}
   .switch input:disabled + .slider{opacity:.5; cursor:default;}
 
+  .pill-row{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 4px;}
+
+  .frequent-strip{display:flex; gap:6px; overflow-x:auto; white-space:nowrap; padding:4px 0; margin:2px 0 2px; -ms-overflow-style:none; scrollbar-width:none;}
+  .frequent-strip::-webkit-scrollbar{display:none;}
+  .frequent-strip .freq-chip{flex-shrink:0; font-size:12px; padding:4px 10px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .frequent-strip .freq-chip:active{background:var(--teal-tint); color:var(--teal-dark); border-color:var(--teal);}
+  .pill-btn{display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:20px; border:1.5px solid var(--line); background:var(--paper); color:var(--ink); font-size:14px; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .pill-btn .pill-dot{width:14px; height:14px; border-radius:50%; border:2px solid var(--line-strong, var(--line)); flex-shrink:0; transition:.15s;}
+  .pill-btn.selected{border-color:var(--teal); background:var(--teal-tint); color:var(--teal-dark); font-weight:600;}
+  .pill-btn.selected .pill-dot{background:var(--teal); border-color:var(--teal);}
+
   .troubleshoot-toggle{cursor:pointer; color:var(--teal-dark); font-size:13px; margin-top:12px; display:inline-block;}
 
   .stock-line{
@@ -274,19 +285,20 @@
 </header>
 
 <nav class="tabs">
-  <button data-view="list" class="active">Drug List</button>
+  <button data-view="dashboard" class="active">Dashboard</button>
   <button data-view="sell">Sell Drug</button>
   <button data-view="purchase">Purchase Drug</button>
-  <button data-view="form">Add / Edit Drug</button>
+  <button data-view="list">Drug List</button>
   <button data-view="whattobuy">What to Buy</button>
-  <button data-view="stocktake">Stock Taking</button>
+  <button data-view="form">Add / Edit Drug</button>
   <button data-view="expenses">Expenses</button>
+  <button data-view="stocktake">Stock Taking</button>
   <button data-view="reports">Profit &amp; Reports</button>
-  <button data-view="cash">Cash Position</button>
-  <button data-view="users">Users</button>
   <button data-view="credit">Credit / Loans</button>
+  <button data-view="cash">Cash Position</button>
   <button data-view="history">Business History</button>
   <button data-view="expiry">Expiring Drugs</button>
+  <button data-view="users">Users</button>
   <button data-view="settings">Settings</button>
   <button data-view="help">User Guide</button>
   <button data-view="import">Bulk Import</button>
@@ -294,8 +306,8 @@
 
 <main>
 
-  <!-- ===================== DRUG LIST VIEW ===================== -->
-  <section id="view-list" class="view active">
+  <!-- ===================== DASHBOARD VIEW ===================== -->
+  <section id="view-dashboard" class="view active">
     <button class="cash-headline" onclick="goView('cash')">
       <span class="cash-label">💵 Real Cash Available</span>
       <span class="cash-num" id="sumRealCash">UGX 0</span>
@@ -319,7 +331,10 @@
       <button class="chip-card" onclick="goView('expiry'); setTimeout(()=>setExpiryFilter('soon'),50)"><span class="num" id="sumExpiringSoon">0</span><span class="lbl">Expiring ≤30 days</span></button>
       <button class="chip-card" onclick="goView('credit')"><span class="num" id="sumCreditCustomers">0</span><span class="lbl">Credit customers</span></button>
     </div>
+  </section>
 
+  <!-- ===================== DRUG LIST VIEW ===================== -->
+  <section id="view-list" class="view">
     <div class="search-wrap">
       <input type="text" id="searchBox" placeholder="Search by name, generic name, or class...">
     </div>
@@ -335,6 +350,7 @@
 
       <label>Search medicine</label>
       <input type="text" id="sellSearchBox" placeholder="Type a drug name...">
+      <div id="frequentSellShortcuts" class="frequent-strip"></div>
       <div id="sellSearchResults"></div>
     </div>
 
@@ -346,7 +362,8 @@
       <div class="stock-line" id="sellCurrentStock">Current stock: —</div>
 
       <label>Sell by</label>
-      <select id="s_unitLevel"></select>
+      <select id="s_unitLevel" style="display:none;"></select>
+      <div id="s_unitLevelPills" class="pill-row"></div>
 
       <div class="grid2">
         <div>
@@ -810,9 +827,9 @@
 
   <!-- ===================== USER GUIDE VIEW ===================== -->
   <section id="view-help" class="view">
-    <div class="card"><h2>Getting Around</h2><p><b>Navigation:</b> Use the tabs at the top to jump between sections. Your phone's own back button/gesture moves you back through screens you've visited — there's no separate "Back" button in the app anymore.</p><p><b>Dashboard:</b> "Key Metrics" (top) shows money figures — stock value, today's sales/profit/expenses, outstanding credit. "At a Glance" (below it) shows quick counts — medicines, low stock, to buy, expired batches, etc. Tap any card to jump straight to that section.</p></div>
+    <div class="card"><h2>Getting Around</h2><p><b>Navigation:</b> Use the tabs at the top to jump between sections. Your phone's own back button/gesture moves you back through screens you've visited — there's no separate "Back" button in the app anymore.</p><p><b>Dashboard</b> is the first tab and the screen you land on when you open the app. "Key Metrics" (top) shows money figures — stock value, today's sales/profit/expenses, outstanding credit. "At a Glance" (below it) shows quick counts — medicines, low stock, to buy, expired batches, etc. Tap any card to jump straight to that section. The Drug List itself is now its own separate tab, just for searching and browsing your medicines.</p></div>
 
-    <div class="card"><h2>1. Adding &amp; Managing Medicines</h2><p><b>Add a medicine:</b> Add / Edit Drug → enter name, class, dosage form, packaging, prices and reorder level.</p><p><b>Packaging:</b> Configure the real relationship for each medicine — nothing is assumed. Example: Paracetamol 1 packet = 10 strips × 10 tablets = 100 tablets. Fluconazole might be 5 strips × 4 capsules = 20 capsules.</p><p><b>Quick-add while searching:</b> If you search for a medicine in Sell, Purchase, or the Drug List and it isn't found, a "+ Add as a new drug" button appears — tap it and the name is pre-filled on the Add Drug form, ready to complete.</p><p><b>Editing:</b> Edit a drug from the Drug List and saving returns you to the list. Edit it any other way (searching within the form, or via quick-add) and saving keeps you on the form so you can add the next one without extra taps.</p><p><b>Deactivating a medicine:</b> Open it for editing and tap "Deactivate Drug" — it disappears from the active catalogue but its history is kept. To find and bring it back: go to Add / Edit Drug, tick "Show deactivated medicines" above the search box, find it, and tap "View / Reactivate."</p></div>
+    <div class="card"><h2>1. Adding &amp; Managing Medicines</h2><p><b>Add a medicine:</b> Add / Edit Drug → enter name, class, dosage form, packaging, prices and reorder level.</p><p><b>Packaging:</b> Configure the real relationship for each medicine — nothing is assumed. Example: Paracetamol 1 packet = 10 strips × 10 tablets = 100 tablets. Fluconazole might be 5 strips × 4 capsules = 20 capsules.</p><p><b>Quick-add while searching:</b> If you search for a medicine in Sell, Purchase, or the Drug List and it isn't found, a "+ Add as a new drug" button appears — tap it and the name is pre-filled on the Add Drug form, ready to complete.</p><p><b>Editing:</b> Edit a drug from the Drug List and saving returns you to the list. Edit it any other way (searching within the form, or via quick-add) and saving keeps you on the form so you can add the next one without extra taps.</p><p><b>Deactivating a medicine:</b> Open it for editing and tap "Deactivate Drug" — it disappears from the active catalogue but its history is kept. To find and bring it back: go to Add / Edit Drug, tick "Show deactivated medicines" above the search box, find it, and tap "View / Reactivate."</p><p><b>Deleting a drug class or dosage form:</b> tap "Manage classes" or "Manage forms" below the Add class/form buttons. If a class or form is still used by active medicines, you'll be asked to pick a replacement first — those medicines are automatically reassigned to it before the original is deleted.</p></div>
 
     <div class="card"><h2>2. Understanding Stock, Intermediate &amp; Base Units</h2>
       <p>Every medicine is packaged as up to three levels. Getting these right when adding a drug is what makes every other screen (Sell, Purchase, receipts) show the right numbers.</p>
@@ -827,7 +844,7 @@
 
     <div class="card"><h2>3. Purchasing Stock</h2><p><b>Purchase Drug</b> → search → enter quantity, cost per stock unit, supplier, manufacturer batch and expiry. The app converts everything to base units and creates a numbered internal batch automatically.</p><p>If the medicine you're buying isn't saved yet, the same "+ Add as a new drug" quick-add option appears here too.</p></div>
 
-    <div class="card"><h2>4. Selling</h2><p><b>Sell Drug</b> → search → choose packet/strip/tablet etc. → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts and Business History alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p></div>
+    <div class="card"><h2>4. Selling</h2><p><b>Sell Drug</b> → search, or tap one of the "Frequently sold" shortcuts above the search box (based on your last 30 days of sales) → tap the packet/strip/tablet option that matches the sale → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts, Business History, and Reports alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p></div>
 
     <div class="card"><h2>5. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
 
@@ -891,10 +908,14 @@
         <div>
           <input type="text" id="f_newClass" placeholder="New class name...">
           <button class="btn secondary small" id="addClassBtn" style="width:100%; margin-top:6px;">+ Add class</button>
+          <span class="troubleshoot-toggle" onclick="toggleManageList('class')">Manage classes &#9662;</span>
+          <div id="manageClassList" style="display:none; margin-top:6px;"></div>
         </div>
         <div>
           <input type="text" id="f_newForm" placeholder="New dosage form...">
           <button class="btn secondary small" id="addFormBtn" style="width:100%; margin-top:6px;">+ Add form</button>
+          <span class="troubleshoot-toggle" onclick="toggleManageList('form')">Manage forms &#9662;</span>
+          <div id="manageFormList" style="display:none; margin-top:6px;"></div>
         </div>
       </div>
 
@@ -1339,6 +1360,14 @@ function getRecordsByIndex(storeName, indexName, value){
   });
 }
 
+function deleteRecordByKey(storeName, key){
+  return new Promise((resolve, reject) => {
+    const req = tx(storeName, 'readwrite').delete(key);
+    req.onsuccess = () => resolve();
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
 /* =========================================================================
    STARTER REFERENCE DATA (editable, not permanent)
    ========================================================================= */
@@ -1447,10 +1476,11 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     btn.classList.add('active');
     document.getElementById('view-' + btn.dataset.view).classList.add('active');
     window.scrollTo({top:0});
+    if (btn.dataset.view === 'dashboard') refreshDashboard();
     if (btn.dataset.view === 'list') renderDrugList();
     if (btn.dataset.view === 'purchase') { renderRecentPurchases(); populateSupplierList(); populateBatchNumberList(); }
     if (btn.dataset.view === 'form' && !document.getElementById('editId').value) { resetForm(); populateSupplierList(); }
-    if (btn.dataset.view === 'sell') renderRecentSales();
+    if (btn.dataset.view === 'sell') { renderRecentSales(); renderFrequentSellShortcuts(); }
     if (btn.dataset.view === 'whattobuy') renderWhatToBuy();
     if (btn.dataset.view === 'stocktake') { renderStocktakeResults(); renderStocktakeHistory(); }
     if (btn.dataset.view === 'expiry') renderExpiringDrugs();
@@ -1671,6 +1701,90 @@ document.getElementById('addFormBtn').addEventListener('click', async () => {
   document.getElementById('f_form').value = name;
   showToast(`Added dosage form "${name}"`);
 });
+
+async function toggleManageList(type){
+  const listId = type==='class' ? 'manageClassList' : 'manageFormList';
+  const el = document.getElementById(listId);
+  const isOpen = el.style.display !== 'none';
+  const toggleEl = el.previousElementSibling;
+  if (isOpen){
+    el.style.display='none';
+    if(toggleEl) toggleEl.innerHTML = type==='class' ? 'Manage classes &#9662;' : 'Manage forms &#9662;';
+    return;
+  }
+  el.style.display='block';
+  if(toggleEl) toggleEl.innerHTML = type==='class' ? 'Manage classes &#9652;' : 'Manage forms &#9652;';
+  await renderManageList(type);
+}
+
+async function renderManageList(type){
+  const store = type==='class' ? 'drug_classes' : 'dosage_forms';
+  const field = type==='class' ? 'drugClass' : 'dosageForm';
+  const listId = type==='class' ? 'manageClassList' : 'manageFormList';
+  const items = await getAllRecords(store);
+  const drugs = await getAllRecords('drugs');
+  const el = document.getElementById(listId);
+  el.innerHTML = items.map(it => {
+    const count = drugs.filter(d=>d[field]===it.name && d.active!==false).length;
+    return `<div class="stock-line" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px" data-name="${escapeHtml(it.name)}"><span>${escapeHtml(it.name)}${count>0?` <span class="meta">(${count} drug(s))</span>`:''}</span><button class="btn danger small manage-delete-btn" type="button">Delete</button></div>`;
+  }).join('') || '<div class="empty">None saved yet.</div>';
+  el.querySelectorAll('.manage-delete-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const name = btn.closest('[data-name]').dataset.name;
+      startDeleteClassOrForm(type, name);
+    });
+  });
+}
+
+async function startDeleteClassOrForm(type, name){
+  const store = type==='class' ? 'drug_classes' : 'dosage_forms';
+  const field = type==='class' ? 'drugClass' : 'dosageForm';
+  const label = type==='class' ? 'class' : 'dosage form';
+  const drugs = await getAllRecords('drugs');
+  const affected = drugs.filter(d=>d[field]===name && d.active!==false);
+  const others = (await getAllRecords(store)).filter(it=>it.name!==name);
+
+  if (affected.length===0){
+    if(!confirm(`Delete the ${label} "${name}"? This cannot be undone.`)) return;
+    await deleteRecordByKey(store, name);
+    showToast(`Deleted ${label} "${name}"`);
+    await populateSelects();
+    await renderManageList(type);
+    return;
+  }
+
+  if (others.length===0){
+    alert(`"${name}" is used by ${affected.length} medicine(s), and there's no other ${label} to reassign them to. Add another ${label} first, then delete this one.`);
+    return;
+  }
+
+  const listId = type==='class' ? 'manageClassList' : 'manageFormList';
+  const el = document.getElementById(listId);
+  const selectId = 'reassign_'+type;
+  el.innerHTML = `
+    <div class="stock-line" style="margin-bottom:8px;">
+      <b>${affected.length} medicine(s) currently use "${escapeHtml(name)}."</b><br>
+      Choose a replacement ${label} for them before deleting:
+      <select id="${selectId}" style="margin-top:6px;">${others.map(o=>`<option value="${escapeHtml(o.name)}">${escapeHtml(o.name)}</option>`).join('')}</select>
+      <div class="btn-row" style="margin-top:8px;">
+        <button class="btn danger small" type="button" id="confirmReassignDeleteBtn">Reassign &amp; Delete</button>
+        <button class="btn secondary small" type="button" id="cancelReassignDeleteBtn">Cancel</button>
+      </div>
+      <div class="meta" style="margin-top:6px;">Deactivated medicines using this ${label} are left as-is and won't be reassigned.</div>
+    </div>
+  `;
+  document.getElementById('cancelReassignDeleteBtn').addEventListener('click', ()=>renderManageList(type));
+  document.getElementById('confirmReassignDeleteBtn').addEventListener('click', async ()=>{
+    const replacement = document.getElementById(selectId).value;
+    if(!confirm(`Reassign ${affected.length} medicine(s) from "${name}" to "${replacement}", then delete "${name}"? This cannot be undone.`)) return;
+    for (const d of affected){ d[field]=replacement; await putRecord('drugs', d); }
+    await deleteRecordByKey(store, name);
+    showToast(`Reassigned ${affected.length} medicine(s) and deleted "${name}"`);
+    await populateSelects();
+    await renderManageList(type);
+    refreshDashboard();
+  });
+}
 
 function resetForm(){
   editDrugOrigin = 'form';
@@ -1997,6 +2111,7 @@ let sellCart = []; // { drugId, drugName, level, unitLabel, qty, price, baseQty,
 document.getElementById('sellSearchBox').addEventListener('input', async (e) => {
   const q = e.target.value.trim().toLowerCase();
   const resultsBox = document.getElementById('sellSearchResults');
+  updateFrequentShortcutsVisibility();
   if (!q){ resultsBox.innerHTML = ''; return; }
 
   let drugs = await getAllRecords('drugs');
@@ -2014,6 +2129,32 @@ document.getElementById('sellSearchBox').addEventListener('input', async (e) => 
 // tapping into the search box selects all existing text, so typing immediately
 // replaces the previous drug name instead of needing a manual clear first
 document.getElementById('sellSearchBox').addEventListener('focus', (e) => e.target.select());
+
+function updateFrequentShortcutsVisibility(){
+  const container = document.getElementById('frequentSellShortcuts');
+  if (!container) return;
+  const q = document.getElementById('sellSearchBox')?.value.trim() || '';
+  container.style.display = q ? 'none' : 'flex';
+}
+
+async function renderFrequentSellShortcuts(){
+  const container = document.getElementById('frequentSellShortcuts');
+  if (!container) return;
+  const since = new Date(); since.setDate(since.getDate()-30);
+  const sales = (await getAllRecords('sales')).filter(s=>new Date(s.date)>=since);
+  if (!sales.length){ container.innerHTML=''; return; }
+  const counts = {};
+  for (const s of sales){
+    if (!counts[s.drugId]) counts[s.drugId] = { drugId: s.drugId, name: s.drugName, count: 0 };
+    counts[s.drugId].count++;
+  }
+  const top = Object.values(counts).sort((a,b)=>b.count-a.count).slice(0,6);
+  if (!top.length){ container.innerHTML=''; return; }
+  container.innerHTML = top.map(t=>
+    `<button type="button" class="freq-chip" onclick="selectSellDrug(${t.drugId})">${escapeHtml(t.name)}</button>`
+  ).join('');
+  updateFrequentShortcutsVisibility();
+}
 
 async function selectSellDrug(id){
   const d = await getRecord('drugs', id);
@@ -2045,8 +2186,9 @@ async function selectSellDrug(id){
   unitLevelSel.innerHTML = options.map(o => `<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
   // default to the smallest sellable unit, since that's the most common single sale
   unitLevelSel.value = 'base';
+  renderSellUnitPills(options, 'base');
 
-  document.getElementById('s_qty').value = 1;
+  document.getElementById('s_qty').value = '';
   updateSellUnitPrice();
 }
 
@@ -2054,6 +2196,30 @@ function priceForLevel(d, level){
   if (level === 'stock') return d.retailStock || 0;
   if (level === 'intermediate') return d.retailIntermediate || 0;
   return d.retailBase || 0;
+}
+
+let currentSellUnitOptions = [];
+
+function renderSellUnitPills(options, selectedValue){
+  currentSellUnitOptions = options;
+  const container = document.getElementById('s_unitLevelPills');
+  container.innerHTML = options.map(o => `
+    <button type="button" class="pill-btn${o.value===selectedValue?' selected':''}" onclick="selectSellUnitPill('${o.value}')">
+      <span class="pill-dot"></span>${escapeHtml(o.label)}
+    </button>
+  `).join('');
+}
+
+function selectSellUnitPill(value){
+  const sel = document.getElementById('s_unitLevel');
+  sel.value = value;
+  renderSellUnitPills(currentSellUnitOptions, value);
+  updateSellUnitPrice();
+}
+
+function syncSellUnitPillsFromSelect(){
+  const sel = document.getElementById('s_unitLevel');
+  renderSellUnitPills(currentSellUnitOptions, sel.value);
 }
 
 function updateSellUnitPrice(){
@@ -2609,7 +2775,7 @@ async function renderReports(){
     if (estimated) anyEstimated = true;
     revenue += s.total || 0;
     cogs += cost;
-    if (!perDrug[s.drugId]) perDrug[s.drugId] = { name: s.drugName, cls: s.drugClass || 'Other', baseUnit: s.baseUnit || 'base unit', qtyBase: 0, revenue: 0, cogs: 0 };
+    if (!perDrug[s.drugId]) perDrug[s.drugId] = { drugId: s.drugId, name: s.drugName, cls: s.drugClass || 'Other', baseUnit: s.baseUnit || 'base unit', qtyBase: 0, revenue: 0, cogs: 0 };
     perDrug[s.drugId].qtyBase += s.baseQty || 0;
     perDrug[s.drugId].revenue += s.total || 0;
     perDrug[s.drugId].cogs += cost;
@@ -2641,10 +2807,23 @@ async function renderReports(){
   document.getElementById('legacyCostNote').style.display = anyEstimated ? 'block' : 'none';
 
   const perDrugArr = Object.values(perDrug);
+  const reportDrugsList = await getAllRecords('drugs');
+  const reportDrugMap = new Map(reportDrugsList.map(d=>[d.id, d]));
+
+  function formatReportQty(x){
+    const d = reportDrugMap.get(x.drugId);
+    if (!d) return `${x.qtyBase.toLocaleString()} ${escapeHtml(x.baseUnit)}(s)`;
+    const bd = PackagingEngine.baseToBreakdown(x.qtyBase, d.baseUnitsPerStock, d.basePerIntermediate);
+    const parts=[];
+    if (bd.stockUnits>0) parts.push(`${bd.stockUnits} ${d.stockUnit}(s)`);
+    if (d.hasIntermediate && bd.intermediateUnits>0) parts.push(`${bd.intermediateUnits} ${d.intermediateUnit}(s)`);
+    if (bd.looseBase>0 || parts.length===0) parts.push(`${bd.looseBase} ${d.baseUnit}(s)`);
+    return parts.join(' + ');
+  }
 
   const bySales = [...perDrugArr].sort((a,b) => b.qtyBase - a.qtyBase).slice(0, 10);
   document.getElementById('bestSelling').innerHTML = bySales.length ? bySales.map(x => `
-    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>${x.qtyBase.toLocaleString()} ${escapeHtml(x.baseUnit)}(s) sold · UGX ${Math.round(x.revenue).toLocaleString()} revenue</div>
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>${formatReportQty(x)} sold · UGX ${Math.round(x.revenue).toLocaleString()} revenue</div>
   `).join('') : `<div class="empty">No sales in this period.</div>`;
 
   const byProfit = [...perDrugArr].map(x => ({...x, profit: x.revenue - x.cogs})).sort((a,b) => b.profit - a.profit).slice(0, 10);
@@ -3583,14 +3762,14 @@ let historyCurrentPeriod = 'today';
 let expiryCurrentFilter = 'all';
 
 let appPreviousView='list';
-let appCurrentView='list';
-let appViewStack=['list'];
+let appCurrentView='dashboard';
+let appViewStack=['dashboard'];
 let appNavigating=false;
-history.replaceState({view:'list'},'','#list');
+history.replaceState({view:'dashboard'},'','#dashboard');
 function goView(view,push=true){
   const b=document.querySelector(`nav.tabs button[data-view="${view}"]`);
   if(!b)return;
-  const current=document.querySelector('nav.tabs button.active')?.dataset.view || appCurrentView || 'list';
+  const current=document.querySelector('nav.tabs button.active')?.dataset.view || appCurrentView || 'dashboard';
   if(push && view!==current){appPreviousView=current;appViewStack.push(view);history.pushState({view},'','#'+view);}
   appNavigating=true;
   b.click();
@@ -3600,14 +3779,14 @@ function goView(view,push=true){
 }
 document.querySelectorAll('nav.tabs button').forEach(btn=>btn.addEventListener('click',()=>{
   const target=btn.dataset.view;
-  if(target!==appCurrentView && !appNavigating){appPreviousView=appCurrentView||'list';appViewStack.push(target);history.pushState({view:target},'','#'+target);}
+  if(target!==appCurrentView && !appNavigating){appPreviousView=appCurrentView||'dashboard';appViewStack.push(target);history.pushState({view:target},'','#'+target);}
   appCurrentView=target;
 },true));
 // The phone's/browser's native back button now navigates through app views
 // (via popstate) instead of exiting the page immediately. This replaces the
 // old on-screen "← Back" / "⌂ Home" buttons, which are no longer shown.
 window.addEventListener('popstate',(e)=>{
-  const target=(e.state&&e.state.view)||'list';
+  const target=(e.state&&e.state.view)||'dashboard';
   if(appViewStack.length>1 && appViewStack[appViewStack.length-1]!==target){appViewStack.pop();}
   appNavigating=true;
   const b=document.querySelector(`nav.tabs button[data-view="${target}"]`);
@@ -3673,6 +3852,7 @@ async function editSellCartItem(idx){
   editingSellIndex=idx;
   await selectSellDrug(item.drugId);
   document.getElementById('s_unitLevel').value=item.level;
+  syncSellUnitPillsFromSelect();
   document.getElementById('s_qty').value=item.qty;
   document.getElementById('s_price').value=item.price;
   document.getElementById('addToSellCartBtn').textContent='Save Changes';
@@ -3699,6 +3879,7 @@ document.getElementById('addToSellCartBtn').addEventListener('click',async(e)=>{
 
 // Replace cart renderer to include EDIT.
 renderSellCart = function(){
+  updateFrequentShortcutsVisibility();
   const card=document.getElementById('sellCartCard'), container=document.getElementById('sellCartItems');
   if(!sellCart.length){card.style.display='none';return;} card.style.display='block';
   container.innerHTML=sellCart.map((item,idx)=>{
