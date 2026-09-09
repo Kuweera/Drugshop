@@ -24,6 +24,12 @@
     --amber-tint:#fbeedd;
     --red:#b23b3b;
     --red-tint:#fbe9e9;
+    --green:#2e7d32;
+    --green-tint:#e8f5e9;
+    --blue:#2a5db0;
+    --blue-tint:#e8f0fb;
+    --purple:#6a3fa0;
+    --purple-tint:#f2ebfa;
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
   }
   html[data-theme="dark"]{
@@ -63,23 +69,53 @@
   }
   header.top p{margin:2px 0 0; font-size:12.5px; color:#bfe0d7;}
 
-  nav.tabs{
-    display:flex; overflow-x:auto; gap:6px;
-    padding:10px 12px; background:var(--teal-dark);
-    border-top:1px solid rgba(255,255,255,.12);
+  .topbar{
+    position:sticky; top:0; z-index:25;
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--teal-dark); color:#fff;
+    padding:8px 6px; border-top:1px solid rgba(255,255,255,.12);
   }
-  nav.tabs button{
-    flex:0 0 auto;
+  .hamburger-btn{
+    background:none; border:none; color:#fff; font-size:22px; line-height:1;
+    padding:8px 14px; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .topbar-brand{
+    font-size:14px; font-weight:600; color:#e7f4ef; cursor:pointer;
+    padding:8px 10px; -webkit-tap-highlight-color:transparent;
+  }
+
+  .nav-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:29;
+  }
+  .nav-overlay.visible{display:block;}
+
+  .nav-panel{
+    position:fixed; top:0; bottom:0; z-index:30;
+    width:78%; max-width:300px;
+    background:var(--teal-dark);
+    display:flex; flex-direction:column; gap:4px;
+    padding:16px 10px; overflow-y:auto;
+    transition:transform .22s ease;
+    box-shadow:0 0 20px rgba(0,0,0,.3);
+  }
+  .nav-panel-left{left:0; transform:translateX(-105%);}
+  .nav-panel-right{right:0; transform:translateX(105%);}
+  .nav-panel.open{transform:translateX(0);}
+  .nav-panel-title{
+    color:#bfe0d7; font-size:12px; text-transform:uppercase; letter-spacing:.5px;
+    margin:4px 6px 6px;
+  }
+  .nav-panel button{
     background:rgba(255,255,255,.08);
     color:#e7f4ef;
     border:1px solid rgba(255,255,255,.18);
-    padding:9px 14px;
-    border-radius:20px;
-    font-size:13px;
+    padding:12px 14px;
+    border-radius:10px;
+    font-size:14.5px;
     font-weight:600;
-    white-space:nowrap;
+    text-align:left;
   }
-  nav.tabs button.active{
+  .nav-panel button.active{
     background:var(--card); color:var(--teal-dark); border-color:var(--card);
   }
 
@@ -132,6 +168,8 @@
   .pill-btn.selected .pill-dot{background:var(--teal); border-color:var(--teal);}
 
   .troubleshoot-toggle{cursor:pointer; color:var(--teal-dark); font-size:13px; margin-top:12px; display:inline-block;}
+
+  input.date-invalid{border-color:var(--amber); background:var(--amber-tint);}
 
   .stock-line{
     font-family:var(--mono);
@@ -212,20 +250,31 @@
   .search-result-item .sub{font-size:12px; color:var(--ink-soft); margin-top:2px;}
 
   .dashboard-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);margin:2px 0 7px;}
-  .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;}
-  .metric-card{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:13px 10px;text-align:center;cursor:pointer;min-height:74px;}
-  .metric-card .num{display:block;font-size:1.15rem;font-weight:800;color:var(--teal-dark);line-height:1.2;}
-  .metric-card .lbl{display:block;font-size:.72rem;color:var(--ink-soft);margin-top:4px;line-height:1.15;}
+
+  .quickaction-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px;}
+  .quickaction-btn{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; background:var(--card); border:1px solid var(--line); border-radius:10px;}
+  .quickaction-btn .qa-icon{font-size:17px; line-height:1;}
+  .quickaction-btn .qa-lbl{font-size:10.5px; font-weight:600; color:var(--ink);}
+
+  .trend-range-nav{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 4px; background:var(--teal-tint); border-radius:10px;}
+  .trend-range-nav span{font-size:13px; font-weight:600; color:var(--teal-dark); flex:1; text-align:center;}
+  .trend-summary-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center;}
+  .trend-summary-grid .lbl{display:block; font-size:11px; font-weight:600; color:var(--ink-soft); margin-bottom:2px;}
+  .trend-summary-grid .num{display:block; font-size:15px; font-weight:700; color:var(--ink);}
+  .metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px;}
+  .metric-card{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 6px;text-align:center;cursor:pointer;min-height:48px;}
+  .metric-card .num{display:block;font-size:1rem;font-weight:800;color:var(--teal-dark);line-height:1.15;}
+  .metric-card .lbl{display:block;font-size:.65rem;color:var(--ink-soft);margin-top:2px;line-height:1.1;}
   .metric-card.alert{border-color:var(--amber);background:var(--amber-tint);}
   .metric-card.alert .num{color:var(--amber);}
-  .cash-headline{width:100%;border:1.5px solid var(--teal);background:var(--teal-tint);border-radius:16px;padding:16px 14px;text-align:center;cursor:pointer;margin-bottom:14px;display:block;}
+  .cash-headline{width:100%;border:1.5px solid var(--teal);background:var(--teal-tint);border-radius:14px;padding:11px 12px;text-align:center;cursor:pointer;margin-bottom:8px;display:block;}
   .cash-headline .cash-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--teal-dark);}
-  .cash-headline .cash-num{display:block;font-size:1.7rem;font-weight:800;color:var(--teal-dark);margin:4px 0;}
+  .cash-headline .cash-num{display:block;font-size:1.4rem;font-weight:800;color:var(--teal-dark);margin:3px 0;}
   .cash-headline .cash-sub{font-size:.72rem;color:var(--ink-soft);}
-  .chip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:14px;}
-  .chip-card{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;min-height:50px;}
-  .chip-card .num{display:block;font-size:.95rem;font-weight:800;color:var(--teal-dark);line-height:1.1;}
-  .chip-card .lbl{display:block;font-size:.6rem;color:var(--ink-soft);margin-top:2px;line-height:1.15;}
+  .chip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px;}
+  .chip-card{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:4px 3px;text-align:center;cursor:pointer;min-height:36px;}
+  .chip-card .num{display:block;font-size:.85rem;font-weight:800;color:var(--teal-dark);line-height:1.05;}
+  .chip-card .lbl{display:block;font-size:.56rem;color:var(--ink-soft);margin-top:1px;line-height:1.1;}
   .chip-card.alert{border-color:var(--red);}
   .chip-card.alert .num{color:var(--red);}
   .quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
@@ -284,17 +333,19 @@
   <p>Smart Drug Shop Management · Version 2.5.0</p>
 </header>
 
-<nav class="tabs">
-  <button data-view="dashboard" class="active">Dashboard</button>
-  <button data-view="sell">Sell Drug</button>
-  <button data-view="purchase">Purchase Drug</button>
-  <button data-view="list">Drug List</button>
-  <button data-view="whattobuy">What to Buy</button>
-  <button data-view="form">Add / Edit Drug</button>
-  <button data-view="expenses">Expenses</button>
-  <button data-view="stocktake">Stock Taking</button>
+<div class="topbar">
+  <button class="hamburger-btn" id="navToggleLeft" aria-label="Menu" type="button">&#9776;</button>
+  <div class="topbar-brand" onclick="goView('dashboard')">🏠 Home</div>
+  <button class="hamburger-btn" id="navToggleRight" aria-label="Menu" type="button">&#9776;</button>
+</div>
+<div class="nav-overlay" id="navOverlay"></div>
+<nav class="tabs nav-panel nav-panel-left" id="navPanelLeft">
+  <div class="nav-panel-title">More</div>
   <button data-view="reports">Profit &amp; Reports</button>
+  <button data-view="trend">Trend</button>
+  <button data-view="category">Category Chart</button>
   <button data-view="credit">Credit / Loans</button>
+  <button data-view="suppliers">Suppliers</button>
   <button data-view="cash">Cash Position</button>
   <button data-view="history">Business History</button>
   <button data-view="expiry">Expiring Drugs</button>
@@ -303,33 +354,85 @@
   <button data-view="help">User Guide</button>
   <button data-view="import">Bulk Import</button>
 </nav>
+<nav class="tabs nav-panel nav-panel-right" id="navPanelRight">
+  <div class="nav-panel-title">Menu</div>
+  <button data-view="dashboard" class="active">Dashboard</button>
+  <button data-view="sell">Sell Drug</button>
+  <button data-view="purchase">Purchase Drug</button>
+  <button data-view="list">Drug List</button>
+  <button data-view="whattobuy">What to Buy</button>
+  <button data-view="form">Add / Edit Drug</button>
+  <button data-view="stocktake">Stock Taking</button>
+  <button data-view="expenses">Expenses</button>
+</nav>
 
 <main>
 
   <!-- ===================== DASHBOARD VIEW ===================== -->
   <section id="view-dashboard" class="view active">
+    <div class="dashboard-section-label">⚡ Quick Actions</div>
+    <div class="quickaction-grid">
+      <button class="quickaction-btn" onclick="goView('sell')"><span class="qa-icon">💊</span><span class="qa-lbl">Sell</span></button>
+      <button class="quickaction-btn" onclick="goView('purchase')"><span class="qa-icon">📦</span><span class="qa-lbl">Purchase</span></button>
+      <button class="quickaction-btn" onclick="goView('credit')"><span class="qa-icon">🤝</span><span class="qa-lbl">Credit</span></button>
+      <button class="quickaction-btn" onclick="goView('form')"><span class="qa-icon">➕</span><span class="qa-lbl">Add Drug</span></button>
+      <button class="quickaction-btn" onclick="goView('whattobuy')"><span class="qa-icon">🛒</span><span class="qa-lbl">To Buy</span></button>
+      <button class="quickaction-btn" onclick="goView('stocktake')"><span class="qa-icon">📋</span><span class="qa-lbl">Stocktake</span></button>
+    </div>
     <button class="cash-headline" onclick="goView('cash')">
       <span class="cash-label">💵 Real Cash Available</span>
       <span class="cash-num" id="sumRealCash">UGX 0</span>
       <span class="cash-sub">Actual business cash currently available</span>
     </button>
-    <div class="dashboard-section-label">💰 Key Metrics</div>
-    <div class="metric-grid">
-      <button class="metric-card" onclick="showDashboardStockValue()"><span class="num" id="sumValue">0</span><span class="lbl">Stock value (UGX)</span></button>
-      <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumSalesToday">0</span><span class="lbl">Today's sales (UGX)</span></button>
-      <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumProfitToday">0</span><span class="lbl">Today's profit (UGX)</span></button>
-      <button class="metric-card" onclick="goView('expenses'); setTimeout(()=>renderRecentExpenses(),50)"><span class="num" id="sumExpensesToday">0</span><span class="lbl">Today's expenses (UGX)</span></button>
-      <button class="metric-card alert" onclick="goView('credit')" style="grid-column:span 2;"><span class="num" id="sumCreditOutstanding">0</span><span class="lbl">Outstanding credit (UGX)</span></button>
+
+    <div class="dashboard-section-label" style="display:flex; justify-content:space-between; align-items:center;">
+      <span>📈 Activity</span>
+      <span class="troubleshoot-toggle" style="margin-top:0;" onclick="toggleDashPeriodPicker(this)" id="dashPeriodSummary">Week &#9662;</span>
     </div>
+    <div id="dashPeriodPicker" style="display:none; margin-bottom:8px;">
+      <div class="pill-row" id="dashPeriodPills">
+        <button type="button" class="pill-btn" data-period="today">Day</button>
+        <button type="button" class="pill-btn selected" data-period="week">Week</button>
+        <button type="button" class="pill-btn" data-period="month">Month</button>
+        <button type="button" class="pill-btn" data-period="year">Year</button>
+        <button type="button" class="pill-btn" data-period="custom">Custom</button>
+      </div>
+      <div id="dashCustomRange" style="display:none; margin-top:6px;">
+        <div class="grid2">
+          <div><label>From</label><input type="text" inputmode="numeric" id="dashFrom" placeholder="YYYY-MM-DD" maxlength="10"></div>
+          <div><label>To</label><input type="text" inputmode="numeric" id="dashTo" placeholder="YYYY-MM-DD" maxlength="10"></div>
+        </div>
+      </div>
+      <div class="trend-range-nav" id="dashRangeNav">
+        <button type="button" class="btn secondary small" id="dashPrevBtn">&#8592;</button>
+        <span id="dashRangeLabel">—</span>
+        <button type="button" class="btn secondary small" id="dashNextBtn">&#8594;</button>
+      </div>
+    </div>
+
+    <div class="metric-grid" style="margin-top:4px;">
+      <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumSalesToday">0</span><span class="lbl">Sales (UGX)</span></button>
+      <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumProfitToday">0</span><span class="lbl">Profit (UGX)</span></button>
+      <button class="metric-card" onclick="goView('expenses'); setTimeout(()=>renderRecentExpenses(),50)"><span class="num" id="sumExpensesToday">0</span><span class="lbl">Expenses (UGX)</span></button>
+      <button class="metric-card" onclick="goView('trend')"><span class="num" id="sumCashMovement">0</span><span class="lbl">Cash Movement (UGX)</span></button>
+      <button class="metric-card" onclick="goView('history'); setTimeout(()=>setHistoryFilter('SALE','all'),50)" style="grid-column:span 2;"><span class="num" id="sumTxnsPeriod">0</span><span class="lbl">Number of Sales</span></button>
+    </div>
+    <p class="meta" style="margin-top:2px; margin-bottom:10px;">Real Cash Available (above) is your balance right now. Cash Movement is how much moved in or out specifically <b>during</b> the period selected above.</p>
+
     <div class="dashboard-section-label">📊 At a Glance</div>
     <div class="chip-grid">
+      <button class="chip-card" onclick="showDashboardStockValue()"><span class="num" id="sumValue">0</span><span class="lbl">Stock value</span></button>
       <button class="chip-card" onclick="goView('list')"><span class="num" id="sumCount">0</span><span class="lbl">Medicines</span></button>
       <button class="chip-card" onclick="showDashboardFilter('low')"><span class="num" id="sumLow">0</span><span class="lbl">Low stock</span></button>
       <button class="chip-card alert" onclick="goView('whattobuy')"><span class="num" id="sumToBuy">0</span><span class="lbl">To buy</span></button>
-      <button class="chip-card" onclick="goView('history'); setTimeout(()=>setHistoryFilter('SALE','today'),50)"><span class="num" id="sumTxnsToday">0</span><span class="lbl">Sales today (count)</span></button>
-      <button class="chip-card" onclick="goView('expiry'); setTimeout(()=>setExpiryFilter('expired'),50)"><span class="num" id="sumExpired">0</span><span class="lbl">Expired batches</span></button>
-      <button class="chip-card" onclick="goView('expiry'); setTimeout(()=>setExpiryFilter('soon'),50)"><span class="num" id="sumExpiringSoon">0</span><span class="lbl">Expiring ≤30 days</span></button>
-      <button class="chip-card" onclick="goView('credit')"><span class="num" id="sumCreditCustomers">0</span><span class="lbl">Credit customers</span></button>
+      <button class="chip-card" onclick="goView('expiry'); setTimeout(()=>setExpiryFilter('expired'),50)"><span class="num" id="sumExpired">0</span><span class="lbl">Expired</span></button>
+      <button class="chip-card" onclick="goView('expiry'); setTimeout(()=>setExpiryFilter('soon'),50)"><span class="num" id="sumExpiringSoon">0</span><span class="lbl">Expiring ≤30d</span></button>
+    </div>
+
+    <div class="dashboard-section-label">🤝 Debts</div>
+    <div class="metric-grid">
+      <button class="metric-card alert" onclick="goView('credit')"><span class="num" id="sumCreditOutstanding">0</span><span class="lbl">Owed to you (credit)</span></button>
+      <button class="metric-card alert" onclick="goView('suppliers')"><span class="num" id="sumSupplierOwed">0</span><span class="lbl">You owe suppliers</span></button>
     </div>
   </section>
 
@@ -382,7 +485,7 @@
         <div id="creditFields" style="display:none; margin-top:10px;">
           <label>Customer name</label><input id="creditCustomerName" type="text" list="creditCustomerSuggestions" placeholder="Customer name"><datalist id="creditCustomerSuggestions"></datalist><div id="creditSuggestionInfo" class="meta" style="margin-top:4px"></div>
           <label>Phone (optional)</label><input id="creditCustomerPhone" type="tel" placeholder="Phone number">
-          <label>Expected payment date</label><input id="creditDueDate" type="date">
+          <label>Expected payment date</label><input id="creditDueDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
         </div>
       </div>
 
@@ -400,6 +503,14 @@
       </div>
       <div class="btn-row">
         <button class="btn secondary small" id="clearSellCartBtn">Clear receipt</button>
+      </div>
+    </div>
+
+    <div class="card" id="lastSaleReceiptBar" style="display:none;">
+      <p class="meta" id="lastSaleReceiptText">Receipt ready.</p>
+      <div class="btn-row">
+        <button class="btn secondary small" id="shareLastSaleReceiptBtn">Share Receipt</button>
+        <button class="btn secondary small" id="saveLastSaleReceiptBtn">Save to Phone</button>
       </div>
     </div>
 
@@ -461,10 +572,18 @@
           </div>
           <div>
             <label>Expiry date</label>
-            <input type="date" id="p_expiry">
+            <input type="text" inputmode="numeric" id="p_expiry" placeholder="YYYY-MM-DD" maxlength="10">
           </div>
         </div>
       </fieldset>
+
+      <div class="card" style="margin-top:12px; background:var(--paper);">
+        <label><input type="checkbox" id="p_onCredit"> Buy this item on credit</label>
+        <div id="purchaseCreditFields" style="display:none; margin-top:10px;">
+          <label>Expected payment date</label><input id="p_creditDueDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
+          <div class="meta" style="margin-top:6px">Stock still arrives and is added normally — this only affects Real Cash Available, since you haven't actually paid for it yet.</div>
+        </div>
+      </div>
 
       <div class="btn-row" style="margin-top:14px;">
         <button class="btn" id="addToPurchaseCartBtn">Add to Order</button>
@@ -480,6 +599,14 @@
       </div>
       <div class="btn-row">
         <button class="btn secondary small" id="clearPurchaseCartBtn">Clear order</button>
+      </div>
+    </div>
+
+    <div class="card" id="lastPurchaseReceiptBar" style="display:none;">
+      <p class="meta" id="lastPurchaseReceiptText">Receipt ready.</p>
+      <div class="btn-row">
+        <button class="btn secondary small" id="shareLastPurchaseReceiptBtn">Share Receipt</button>
+        <button class="btn secondary small" id="saveLastPurchaseReceiptBtn">Save to Phone</button>
       </div>
     </div>
 
@@ -558,7 +685,7 @@
         <div class="btn-row" style="margin-top:10px;"><button class="btn" id="completeExpenseBtn" type="button">Complete Expense</button><button class="btn secondary small" id="clearExpenseCartBtn" type="button">Clear</button></div>
       </div>
       <label>Date</label>
-      <input type="date" id="e_date">
+      <input type="text" inputmode="numeric" id="e_date" placeholder="YYYY-MM-DD" maxlength="10">
       <label>Note</label>
       <input type="text" id="e_note" placeholder="optional">
     </div>
@@ -581,8 +708,8 @@
       </select>
       <div id="r_customRange" style="display:none;">
         <div class="grid2">
-          <div><label>From</label><input type="date" id="r_from"></div>
-          <div><label>To</label><input type="date" id="r_to"></div>
+          <div><label>From</label><input type="text" inputmode="numeric" id="r_from" placeholder="YYYY-MM-DD" maxlength="10"></div>
+          <div><label>To</label><input type="text" inputmode="numeric" id="r_to" placeholder="YYYY-MM-DD" maxlength="10"></div>
         </div>
       </div>
     </div>
@@ -614,6 +741,82 @@
     </div>
   </section>
 
+  <!-- ===================== TREND VIEW ===================== -->
+  <section id="view-trend" class="view">
+    <div class="card">
+      <h2>Trend</h2>
+      <div class="pill-row" id="trendPeriodPills">
+        <button type="button" class="pill-btn" data-period="today">Day</button>
+        <button type="button" class="pill-btn" data-period="week">Week</button>
+        <button type="button" class="pill-btn selected" data-period="month">Month</button>
+        <button type="button" class="pill-btn" data-period="year">Year</button>
+        <button type="button" class="pill-btn" data-period="custom">Custom</button>
+      </div>
+      <div id="trendCustomRange" style="display:none; margin-top:8px;">
+        <div class="grid2">
+          <div><label>From</label><input type="text" inputmode="numeric" id="trendFrom" placeholder="YYYY-MM-DD" maxlength="10"></div>
+          <div><label>To</label><input type="text" inputmode="numeric" id="trendTo" placeholder="YYYY-MM-DD" maxlength="10"></div>
+        </div>
+      </div>
+      <div class="trend-range-nav">
+        <button type="button" class="btn secondary small" id="trendPrevBtn">&#8592;</button>
+        <span id="trendRangeLabel">—</span>
+        <button type="button" class="btn secondary small" id="trendNextBtn">&#8594;</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="trend-summary-grid">
+        <div><span class="lbl" style="color:var(--green);">Total Income</span><span class="num" id="trendTotalIncome">0</span></div>
+        <div><span class="lbl" style="color:var(--red);">Total Expenses</span><span class="num" id="trendTotalExpenses">0</span></div>
+        <div><span class="lbl">Balance</span><span class="num" id="trendTotalBalance">0</span></div>
+      </div>
+    </div>
+
+    <div class="card"><h2 style="color:var(--teal);">Sales</h2><div id="trendChart_sales"></div></div>
+    <div class="card"><h2 style="color:var(--purple);">Profit</h2><div id="trendChart_profit"></div></div>
+    <div class="card"><h2 style="color:var(--red);">Expenses</h2><div id="trendChart_expenses"></div></div>
+    <div class="card"><h2 style="color:var(--green);">Income</h2><div id="trendChart_income"></div></div>
+    <div class="card"><h2 style="color:var(--blue);">Overall</h2><div id="trendChart_overall"></div></div>
+  </section>
+
+  <!-- ===================== CATEGORY CHART VIEW ===================== -->
+  <section id="view-category" class="view">
+    <div class="card">
+      <h2>Category Chart</h2>
+      <select id="categoryDimension">
+        <option value="income_vs_expense">Summary (Income vs Expense)</option>
+        <option value="expenses_category">Expense: by Category</option>
+        <option value="income_source">Income: by Source</option>
+        <option value="sales_class">Sales by Drug Class</option>
+        <option value="purchases_class">Purchases by Drug Class</option>
+        <option value="payment_mix">Sales: Cash vs Credit</option>
+      </select>
+      <div class="pill-row" id="categoryPeriodPills" style="margin-top:8px;">
+        <button type="button" class="pill-btn selected" data-period="all">All</button>
+        <button type="button" class="pill-btn" data-period="today">Day</button>
+        <button type="button" class="pill-btn" data-period="week">Week</button>
+        <button type="button" class="pill-btn" data-period="month">Month</button>
+        <button type="button" class="pill-btn" data-period="year">Year</button>
+      </div>
+      <div class="trend-range-nav" id="categoryRangeNav" style="display:none;">
+        <button type="button" class="btn secondary small" id="categoryPrevBtn">&#8592;</button>
+        <span id="categoryRangeLabel">—</span>
+        <button type="button" class="btn secondary small" id="categoryNextBtn">&#8594;</button>
+      </div>
+      <div id="categoryPieContainer" style="margin-top:10px; text-align:center;"></div>
+      <div id="categorySummaryList" style="margin-top:10px;"></div>
+    </div>
+    <div class="card">
+      <div class="trend-summary-grid">
+        <div><span class="lbl" style="color:var(--green);">Total Income</span><span class="num" id="categoryTotalIncome">0</span></div>
+        <div><span class="lbl" style="color:var(--red);">Total Expenses</span><span class="num" id="categoryTotalExpenses">0</span></div>
+        <div><span class="lbl">Balance</span><span class="num" id="categoryTotalBalance">0</span></div>
+      </div>
+    </div>
+  </section>
+
+
   <!-- ===================== CASH POSITION VIEW ===================== -->
   <section id="view-cash" class="view">
     <div class="card" style="text-align:center;">
@@ -643,7 +846,7 @@
       <label>Reason / note</label>
       <input type="text" id="ca_reason" placeholder="e.g. Owner top-up for restocking">
       <label>Date</label>
-      <input type="date" id="ca_date">
+      <input type="text" inputmode="numeric" id="ca_date" placeholder="YYYY-MM-DD" maxlength="10">
       <div class="btn-row" style="margin-top:10px;">
         <button class="btn" id="addCashAdjustmentBtn">Save Adjustment</button>
       </div>
@@ -740,10 +943,12 @@
 
     <div class="card">
       <h2>Backup &amp; Restore</h2>
-      <p class="meta">Backup saves everything as one file — via your phone's Share sheet if available, or straight to Downloads otherwise. Restore loads a previously exported file back in — this <b>replaces</b> all current data, so only do it if you mean to.</p>
+      <p class="meta">"Save to Phone" writes a backup file straight onto your device, no share sheet needed. "Share / Save Backup" opens your phone's Share sheet so you can send it to Google Drive, WhatsApp, or anywhere else. Restore loads a previously saved file back in — this <b>replaces</b> all current data, so only do it if you mean to.</p>
       <div class="btn-row">
+        <button class="btn secondary" id="saveBackupToPhoneBtn">Save to Phone</button>
         <button class="btn secondary" id="shareBackupBtn">Share / Save Backup</button>
       </div>
+      <p class="meta" id="saveBackupToPhoneStatus" style="margin-top:6px;"></p>
       <p class="meta" style="margin-top:8px;">📁 <b>Saving to Google Drive:</b> tap "Share / Save Backup" — if your phone offers a Share sheet, choose Google Drive directly from it. If no Share sheet appears, the file saves to your phone's <b>Downloads</b> folder instead; open the Google Drive app, tap the <b>+</b> button, choose <b>Upload</b>, then pick the backup file from Downloads.</p>
       <label style="margin-top:16px;">Restore from file</label>
       <input type="file" id="restoreFileInput" accept="application/json,.json">
@@ -816,22 +1021,38 @@
     <div id="creditAccountTransactions"></div></div>
   </section>
 
+  <!-- ===================== SUPPLIERS VIEW ===================== -->
+  <section id="view-suppliers" class="view">
+    <div class="card"><h2>Suppliers</h2><p class="meta">Suppliers are added automatically the first time you use their name on a Purchase. This screen tracks what you owe each one from credit purchases.</p>
+      <input id="supplierSearch" placeholder="Search supplier...">
+      <div id="suppliersList"></div>
+    </div>
+    <div class="card" id="supplierAccountCard" style="display:none">
+      <h2 id="supplierAccountTitle">Supplier</h2>
+      <div id="supplierAccountSummary"></div>
+      <div class="btn-row"><button class="btn" id="recordSupplierPaymentBtn">Record Payment</button><button class="btn secondary" id="editSupplierPhoneBtn">Edit Phone</button></div>
+      <div id="supplierAccountTransactions"></div>
+    </div>
+  </section>
+
   <!-- ===================== HISTORY VIEW ===================== -->
   <section id="view-history" class="view">
     <div class="card"><h2>Business History</h2><p class="meta">Records are retained permanently. Filter sales, purchases, expenses, credit, payments and stock adjustments by date.</p>
       <div class="grid2"><div><label>Record type</label><select id="historyType"><option value="SALE">Sales</option><option value="PURCHASE">Purchases</option><option value="EXPENSE">Expenses</option><option value="CREDIT">Credit / Loans</option><option value="PAYMENT">Credit Payments</option><option value="STOCK">Stock Adjustments</option></select></div><div><label>Period</label><select id="historyPeriod"><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option><option value="custom">Custom</option><option value="all">All Time</option></select></div></div>
-      <div id="historyCustom" style="display:none"><div class="grid2"><div><label>From</label><input id="historyFrom" type="date"></div><div><label>To</label><input id="historyTo" type="date"></div></div></div>
+      <div id="historyCustom" style="display:none"><div class="grid2"><div><label>From</label><input id="historyFrom" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10"></div><div><label>To</label><input id="historyTo" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10"></div></div></div>
       <input id="historySearch" placeholder="Search records..."><button class="btn" id="historyRefreshBtn">Apply Filter</button>
     </div><div class="card"><h2>Results</h2><div id="historyResults"></div></div>
   </section>
 
   <!-- ===================== USER GUIDE VIEW ===================== -->
   <section id="view-help" class="view">
-    <div class="card"><h2>Getting Around</h2><p><b>Navigation:</b> Use the tabs at the top to jump between sections. Your phone's own back button/gesture moves you back through screens you've visited — there's no separate "Back" button in the app anymore.</p><p><b>Dashboard</b> is the first tab and the screen you land on when you open the app. "Key Metrics" (top) shows money figures — stock value, today's sales/profit/expenses, outstanding credit. "At a Glance" (below it) shows quick counts — medicines, low stock, to buy, expired batches, etc. Tap any card to jump straight to that section. The Drug List itself is now its own separate tab, just for searching and browsing your medicines.</p></div>
+    <div class="card"><h2>Getting Around</h2><p><b>Navigation:</b> tap the ☰ icon on either side of the "🏠 Home" bar to open a menu. The <b>right</b> menu holds the screens you use most while actually running the shop (Dashboard, Sell, Purchase, Drug List, What to Buy, Add/Edit Drug, Stock Taking, Expenses). The <b>left</b> menu holds everything else — reports, money-tracking, and admin screens. Tapping any item closes the menu automatically. Your phone's own back button/gesture moves you back through screens you've visited — there's no separate "Back" button in the app.</p><p>Tapping "🏠 Home" in the middle of that bar always takes you straight to the Dashboard, from anywhere in the app.</p></div>
 
-    <div class="card"><h2>1. Adding &amp; Managing Medicines</h2><p><b>Add a medicine:</b> Add / Edit Drug → enter name, class, dosage form, packaging, prices and reorder level.</p><p><b>Packaging:</b> Configure the real relationship for each medicine — nothing is assumed. Example: Paracetamol 1 packet = 10 strips × 10 tablets = 100 tablets. Fluconazole might be 5 strips × 4 capsules = 20 capsules.</p><p><b>Quick-add while searching:</b> If you search for a medicine in Sell, Purchase, or the Drug List and it isn't found, a "+ Add as a new drug" button appears — tap it and the name is pre-filled on the Add Drug form, ready to complete.</p><p><b>Editing:</b> Edit a drug from the Drug List and saving returns you to the list. Edit it any other way (searching within the form, or via quick-add) and saving keeps you on the form so you can add the next one without extra taps.</p><p><b>Deactivating a medicine:</b> Open it for editing and tap "Deactivate Drug" — it disappears from the active catalogue but its history is kept. To find and bring it back: go to Add / Edit Drug, tick "Show deactivated medicines" above the search box, find it, and tap "View / Reactivate."</p><p><b>Deleting a drug class or dosage form:</b> tap "Manage classes" or "Manage forms" below the Add class/form buttons. If a class or form is still used by active medicines, you'll be asked to pick a replacement first — those medicines are automatically reassigned to it before the original is deleted.</p></div>
+    <div class="card"><h2>1. Dashboard</h2><p>This is the screen you land on when you open the app. From top to bottom:</p><p><b>⚡ Quick Actions</b> — one-tap shortcuts to Sell, Purchase, Credit, Add Drug, To Buy, and Stocktake.</p><p><b>💵 Real Cash Available</b> — your actual cash balance right now. This never changes based on the period you pick below it — a balance is always "as of this moment," not "as of a date range." Tap it to open Cash Position.</p><p><b>📈 Activity</b> — tap the "Week ▾" line to expand a Day / Week / Month / Year / Custom picker with prev/next arrows to page through time. Sales, Profit, Expenses, Cash Movement, and Number of Sales below it all update to match whatever period you've selected — unlike Real Cash Available above, these genuinely change per period.</p><p><b>📊 At a Glance</b> — stock value, medicine count, low stock, to buy, expired, and expiring-soon counts. These are always "right now" figures too, regardless of the period picker.</p><p><b>🤝 Debts</b> — what customers owe you (credit sales) side by side with what you owe suppliers (credit purchases), so both directions of debt are visible at a glance.</p></div>
 
-    <div class="card"><h2>2. Understanding Stock, Intermediate &amp; Base Units</h2>
+    <div class="card"><h2>2. Adding &amp; Managing Medicines</h2><p><b>Add a medicine:</b> Add / Edit Drug → enter name, class, dosage form, packaging, prices and reorder level.</p><p><b>Packaging:</b> Configure the real relationship for each medicine — nothing is assumed. Example: Paracetamol 1 packet = 10 strips × 10 tablets = 100 tablets. Fluconazole might be 5 strips × 4 capsules = 20 capsules.</p><p><b>Quick-add while searching:</b> If you search for a medicine in Sell, Purchase, or the Drug List and it isn't found, a "+ Add as a new drug" button appears — tap it and the name is pre-filled on the Add Drug form, ready to complete.</p><p><b>Editing:</b> Edit a drug from the Drug List and saving returns you to the list. Edit it any other way (searching within the form, or via quick-add) and saving keeps you on the form so you can add the next one without extra taps.</p><p><b>Deactivating a medicine:</b> Open it for editing and tap "Deactivate Drug" — it disappears from the active catalogue but its history is kept. To find and bring it back: go to Add / Edit Drug, tick "Show deactivated medicines" above the search box, find it, and tap "View / Reactivate."</p><p><b>Deleting a drug class or dosage form:</b> tap "Manage classes" or "Manage forms" below the Add class/form buttons. If a class or form is still used by active medicines, you'll be asked to pick a replacement first — those medicines are automatically reassigned to it before the original is deleted.</p><p><b>Drug List</b> now always shows every detail on each card — generic name, class, dosage form, full packaging, both prices, reorder level, and supplier — nothing is hidden behind a "Details" toggle anymore, since Dashboard moved to its own screen and Drug List no longer needs to save space for it.</p></div>
+
+    <div class="card"><h2>3. Understanding Stock, Intermediate &amp; Base Units</h2>
       <p>Every medicine is packaged as up to three levels. Getting these right when adding a drug is what makes every other screen (Sell, Purchase, receipts) show the right numbers.</p>
       <p><b>Stock unit</b> — the biggest unit you actually buy and store in bulk. This is what a supplier sells you.</p>
       <p><b>Intermediate unit</b> — an optional middle layer inside the stock unit. Not every medicine has one — leave "has a middle packaging level" unticked if it doesn't.</p>
@@ -842,31 +1063,49 @@
       <p class="meta">If you're ever unsure, ask: "What's the smallest amount I'd ever sell one unit of to a customer?" — that answer is always your Base unit.</p>
     </div>
 
-    <div class="card"><h2>3. Purchasing Stock</h2><p><b>Purchase Drug</b> → search → enter quantity, cost per stock unit, supplier, manufacturer batch and expiry. The app converts everything to base units and creates a numbered internal batch automatically.</p><p>If the medicine you're buying isn't saved yet, the same "+ Add as a new drug" quick-add option appears here too.</p></div>
+    <div class="card"><h2>4. Purchasing Stock</h2><p><b>Purchase Drug</b> → search → enter quantity, cost per stock unit, supplier, manufacturer batch and expiry. The app converts everything to base units and creates a numbered internal batch automatically.</p><p>If the medicine you're buying isn't saved yet, the same "+ Add as a new drug" quick-add option appears here too.</p><p><b>Buying on credit:</b> tick "Buy this item on credit" for a line before adding it to the order — stock still arrives and is added normally, but that line's cost doesn't count as cash spent until you actually pay the supplier. A single purchase order can mix cash and credit items, since each item has its own supplier and its own credit setting. See Section 10 for the Suppliers screen itself.</p></div>
 
-    <div class="card"><h2>4. Selling</h2><p><b>Sell Drug</b> → search, or tap one of the "Frequently sold" shortcuts above the search box (based on your last 30 days of sales) → tap the packet/strip/tablet option that matches the sale → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts, Business History, and Reports alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p></div>
+    <div class="card"><h2>5. Selling</h2><p><b>Sell Drug</b> → search, or tap one of the "Frequently sold" shortcuts above the search box (based on your last 30 days of sales) → tap the packet/strip/tablet option that matches the sale → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts, Business History, and Reports alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p><p><b>Sharing a receipt:</b> right after completing a sale, a "Share Receipt" / "Save to Phone" bar appears — Share sends a proper formatted receipt (your shop name, phone, items, total) straight to WhatsApp or any app you pick; Save to Phone keeps a copy on the device without opening a share sheet. Any past receipt can also be shared or saved from Business History.</p></div>
 
-    <div class="card"><h2>5. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
+    <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
 
-    <div class="card"><h2>6. Credit / Loans</h2><p><b>Selling on credit:</b> Tick "Sell on credit" on the Sell Drug screen, enter the customer name (existing names autocomplete) and an optional due date.</p><p><b>Customer ratings:</b> Each customer is automatically rated — <span class="pill ok">★ Settled</span> (fully paid), <span class="pill ok">✓ Good standing</span> (has a balance, nothing overdue), or <span class="pill danger">⚠ Overdue</span> (a due date has passed unpaid). Use the rating filter on the Credit / Loans screen to quickly see who's overdue.</p><p><b>Managing a customer:</b> Open their name to record a payment, or tap "Edit Details" to update their name, phone number, and credit limit. Deactivate/reactivate their account from the same screen. Deactivated customers are hidden by default — tick "Show deactivated customers" to find and reactivate them.</p><p><b>Searching:</b> The search box on Credit / Loans and in Business History's Credit/Loans filter matches by customer name, not just amounts or dates.</p></div>
+    <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine, see the system's current stock, enter the real physical count (in base units), and give a short reason. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
 
-    <div class="card"><h2>7. Reports &amp; Profit</h2><p>Profit is recorded at the moment of sale, whether the sale was paid in cash or given on credit — this is standard accrual accounting. When a credit customer later pays their balance, that payment is recorded as cash collected, <b>not</b> as a second profit entry, so nothing is ever double-counted. Keep in mind: a profit figure that includes unpaid credit sales isn't the same as cash actually in hand — check Credit / Loans for what's still outstanding.</p><p>Drug purchases are inventory purchases (they affect cost of goods when sold), while day-to-day operating costs are recorded separately in Expenses.</p></div>
+    <div class="card"><h2>8. Credit / Loans</h2><p><b>Selling on credit:</b> Tick "Sell on credit" on the Sell Drug screen, enter the customer name (existing names autocomplete) and an optional due date.</p><p><b>Customer ratings:</b> Each customer is automatically rated — <span class="pill ok">★ Settled</span> (fully paid), <span class="pill ok">✓ Good standing</span> (has a balance, nothing overdue), or <span class="pill danger">⚠ Overdue</span> (a due date has passed unpaid). Use the rating filter on the Credit / Loans screen to quickly see who's overdue.</p><p><b>Managing a customer:</b> Open their name to record a payment, or tap "Edit Details" to update their name, phone number, and credit limit. Deactivate/reactivate their account from the same screen. Deactivated customers are hidden by default — tick "Show deactivated customers" to find and reactivate them.</p><p><b>Searching:</b> The search box on Credit / Loans and in Business History's Credit/Loans filter matches by customer name, not just amounts or dates.</p></div>
 
-    <div class="card"><h2>7b. Cash Position &amp; Real Cash Available</h2>
-      <p><b>This is different from Profit.</b> Profit (Section 7) counts a credit sale the moment it's made, even though you haven't been paid yet. Cash Position only counts money that has actually moved — so it's the number to trust when you're asking "how much cash do I really have?"</p>
+    <div class="card"><h2>9. Suppliers</h2><p>Every supplier you've ever typed on a Purchase appears here automatically — there's no separate "add supplier" step. This screen shows what you currently owe each one from credit purchases (Section 4). Tap a supplier to record a payment or add their phone number. Paying a supplier reduces Real Cash Available at the moment you actually pay — not when the stock arrived, which is what keeps that figure accurate.</p></div>
+
+    <div class="card"><h2>10. Reports &amp; Profit</h2><p>Profit is recorded at the moment of sale, whether the sale was paid in cash or given on credit — this is standard accrual accounting. When a credit customer later pays their balance, that payment is recorded as cash collected, <b>not</b> as a second profit entry, so nothing is ever double-counted. Keep in mind: a profit figure that includes unpaid credit sales isn't the same as cash actually in hand — check Credit / Loans for what's still outstanding, or see Section 13 below.</p><p>Drug purchases are inventory purchases (they affect cost of goods when sold), while day-to-day operating costs are recorded separately in Expenses.</p><p>This screen also holds three pie charts (Overview, Expenses by Category, Income by Source) for whatever period you've set here — a quick-glance version of the full Category Chart screen (Section 12).</p></div>
+
+    <div class="card"><h2>11. Trend</h2><p>Five separate charts — Sales, Profit, Expenses, Income, and Overall (net cash movement) — each shown over time, not just as one total. Pick Day / Week / Month / Year / Custom at the top, then use the ← → arrows to page through different weeks, months, or years. A Year view always shows all 12 months, even ones with zero activity, so a quiet month is visible as quiet rather than missing.</p><p>Numbers are labeled directly on each line. A repeated run of zeros collapses to a single "0" rather than repeating it at every point, to keep the chart readable.</p></div>
+
+    <div class="card"><h2>12. Category Chart</h2><p>A separate, donut-style breakdown screen with its own period control (All / Day / Week / Month / Year). The dropdown at the top switches between six views: <b>Summary</b> (Income vs Expense, with your Balance shown in the center of the donut), Expense by Category, Income by Source, Sales by Drug Class, Purchases by Drug Class, and Sales: Cash vs Credit.</p><p>Tap any slice of the donut, or any row in the list below it, to see that category's exact amount and percentage as a pop-up message. A footer bar always shows Total Income / Total Expenses / Balance for whichever period is selected, regardless of which of the six views you're looking at.</p></div>
+
+    <div class="card"><h2>13. Cash Position, Real Cash Available &amp; Cash Movement</h2>
+      <p>Three related but different numbers show up around the app. Here's exactly what each one means, so they're never confused:</p>
+      <p><b>Income</b> — money actually received. A cash sale counts the moment it happens; a credit sale does <b>not</b> count as income until the customer actually pays it off.</p>
+      <p><b>Profit</b> — revenue minus cost of goods minus expenses, counted the moment a sale happens, whether that sale was cash or credit. This is standard accounting practice, but it means Profit can be higher than the cash you actually have if a lot of your sales are still unpaid credit.</p>
+      <p><b>Cash Movement</b> — how much cash genuinely moved in or out <b>during a specific period</b> you choose (shown on the Dashboard and in the Trend screen's "Overall" chart). It only counts money that has actually changed hands: cash sales, credit payments received, expenses, cash-paid purchases, supplier payments, and manual adjustments.</p>
+      <p><b>Real Cash Available</b> — your total running balance <b>right now</b>, not tied to any period. It's the sum of every Cash Movement that has ever happened, plus your original Starting Cash Balance. Picking a different period on the Dashboard never changes this figure, because a running balance doesn't have a "period" — only movements do.</p>
       <p><b>Real Cash Available</b> is calculated as:</p>
-      <p class="meta">Starting Cash Balance<br>+ Cash sales (not credit sales)<br>+ Credit payments received from customers<br>+ Owner deposits and other income<br>+ Cash surplus adjustments<br>− Purchases (all purchases reduce cash today, since Purchase on Credit isn't built yet)<br>− Expenses<br>− Owner withdrawals<br>− Cash shortage adjustments</p>
+      <p class="meta">Starting Cash Balance<br>+ Cash sales (not credit sales)<br>+ Credit payments received from customers<br>+ Owner deposits and other income<br>+ Cash surplus adjustments<br>− Purchases paid in cash (credit purchases don't count until you actually pay the supplier)<br>− Supplier payments made<br>− Expenses<br>− Owner withdrawals<br>− Cash shortage adjustments</p>
       <p><b>Starting Cash Balance</b> (Settings) is a one-time figure — the actual cash your shop already had on the day you started using MediStock Pro. Everything else builds on top of it automatically from your daily sales, purchases and expenses.</p>
       <p><b>Manual adjustments</b> (on the Cash Position screen) exist for money movements the app can't see on its own: <b>Owner deposit</b> (you put personal money into the shop), <b>Owner withdrawal</b> (you took cash out for personal use), <b>Other income</b> (e.g. rent from a spare room), <b>Cash surplus</b> (you counted more physical cash than the app expects), <b>Cash shortage</b> (you counted less than expected). Use these sparingly and honestly — they exist to keep Real Cash Available matching what's actually in the drawer.</p>
     </div>
 
-    <div class="card"><h2>8. Business History</h2><p>Every sale, purchase, expense, credit transaction, payment and stock adjustment is kept permanently. Filter by record type and by date range (today, week, month, year, custom, or all-time), and use the search box to narrow further — it searches names, customers, and item details together. Sales get their own receipt numbers (S-1, S-2...) and Purchases get their own (P-1, P-2...) so the two never mix.</p></div>
+    <div class="card"><h2>14. Business History</h2><p>Every sale, purchase, expense, credit transaction, payment and stock adjustment is kept permanently. Filter by record type and by date range (today, week, month, year, custom, or all-time), and use the search box to narrow further — it searches names, customers, and item details together. Sales get their own receipt numbers (S-1, S-2...) and Purchases get their own (P-1, P-2...) so the two never mix. Any receipt can be shared or saved to your phone straight from here too.</p></div>
 
-    <div class="card"><h2>9. Backup &amp; Restore</h2><p>Tap "Share / Save Backup" in Settings regularly, and keep copies off the phone. Restoring a backup <b>replaces</b> all current data, so only do it when you mean to.</p><p><b>Saving to Google Drive:</b> tap "Share / Save Backup" — if your phone offers a Share sheet, pick Google Drive directly from it. If no Share sheet appears, the file saves to your Downloads folder instead; open the Google Drive app, tap +, choose Upload, and select it from Downloads.</p></div>
+    <div class="card"><h2>15. Expiring Drugs</h2><p>Built from your actual purchase batches, not guesses — as soon as a batch is added on Purchase with an expiry date, it's tracked here automatically. Sales always use the earliest-expiring batch first (FEFO), and stock that's already expired is blocked from normal sales. Set your own Critical / Warning / Watch day thresholds at the top to match how far ahead you like to plan.</p></div>
 
-    <div class="card"><h2>10. Contact the Developer</h2><p>Found a bug, or have an idea to make the app better? Reach out directly:</p><p><b>WhatsApp:</b> <a href="https://wa.me/256742068639" target="_blank" rel="noopener">+256 742 068639</a> (@Arnestk)</p><p><b>Email:</b> <a href="mailto:kuweeraa@gmail.com">kuweeraa@gmail.com</a></p></div>
+    <div class="card"><h2>16. Users</h2><p>This attaches a name to every sale, purchase, and adjustment for your own records — it is <b>not</b> a secure login. Anyone with this file has full access regardless of who's "active," since there's no server to enforce a password. Use this for accountability among staff you trust, not as a security barrier. Add staff with a name and role (Admin/Staff/Cashier), then pick who's currently working from the "Active user" dropdown.</p></div>
 
-    <div class="card"><h2>11. Notifications</h2><p>MediStock Pro can alert you — on your phone's actual notification bar — for low stock, expired medicines, medicines expiring within 30 days, and overdue credit customers.</p><p><b>One-time setup:</b> Settings → Notification Settings → flip "Enable Notifications" on → allow the permission if Android asks (on Android 12 and below, it's granted automatically with no prompt) → tick whichever categories you want below it.</p><p><b>How each category actually behaves:</b></p><p><b>Low stock</b> notifies you immediately — the moment a sale, purchase, or reorder-level change causes a medicine to cross into low stock, since that can only happen while you're actively using the app anyway.</p><p><b>Expiring soon, Expired, and Overdue credit</b> are scheduled ahead of time for their exact date — the day a batch crosses into "30 days to expiry," the exact day it expires, and the day after a customer's due date — instead of waiting for a daily check. These fire on their own even if the app has been closed for weeks, as long as notifications were enabled the last time you had the app open.</p><p>Turning "Enable Notifications" off immediately cancels every scheduled notification. Use "Troubleshooting → Send Test Notification Now" any time to confirm notifications are working at all, without waiting for a real one.</p><p><b>If a notification feels late:</b> some phone brands aggressively restrict background apps to save battery. Go to your phone's Settings → Apps → MediStock Pro → Battery, and exclude it from battery optimization.</p></div>
+    <div class="card"><h2>17. Backup &amp; Restore</h2><p>Tap "Save to Phone" for a quick local copy with no extra taps, or "Share / Save Backup" regularly to send a copy off the phone entirely. Restoring a backup <b>replaces</b> all current data, so only do it when you mean to.</p><p><b>Saving to Google Drive:</b> tap "Share / Save Backup" — if your phone offers a Share sheet, pick Google Drive directly from it. If no Share sheet appears, the file saves to your Downloads folder instead; open the Google Drive app, tap +, choose Upload, and select it from Downloads.</p></div>
+
+    <div class="card"><h2>18. Notifications</h2><p>MediStock Pro can alert you — on your phone's actual notification bar — for low stock, expired medicines, medicines expiring within 30 days, and overdue credit customers.</p><p><b>One-time setup:</b> Settings → Notification Settings → flip "Enable Notifications" on → allow the permission if Android asks (on Android 12 and below, it's granted automatically with no prompt) → tick whichever categories you want below it.</p><p><b>How each category actually behaves:</b></p><p><b>Low stock</b> notifies you immediately — the moment a sale, purchase, or reorder-level change causes a medicine to cross into low stock, since that can only happen while you're actively using the app anyway.</p><p><b>Expiring soon, Expired, and Overdue credit</b> are scheduled ahead of time for their exact date — the day a batch crosses into "30 days to expiry," the exact day it expires, and the day after a customer's due date — instead of waiting for a daily check. These fire on their own even if the app has been closed for weeks, as long as notifications were enabled the last time you had the app open.</p><p>Turning "Enable Notifications" off immediately cancels every scheduled notification. Use "Troubleshooting → Send Test Notification Now" any time to confirm notifications are working at all, without waiting for a real one.</p><p><b>If a notification feels late:</b> some phone brands aggressively restrict background apps to save battery. Go to your phone's Settings → Apps → MediStock Pro → Battery, and exclude it from battery optimization.</p></div>
+
+    <div class="card"><h2>19. Bulk Import</h2><p>For adding many medicines at once instead of one at a time. Paste a JSON list directly, or use "Choose File" to load a .json file — the file option avoids Android's clipboard limit on large pastes. Every drug still runs through the exact same packaging validation as adding one manually, so nothing gets created with broken packaging just because it came through in bulk.</p></div>
+
+    <div class="card"><h2>20. Contact the Developer</h2><p>Found a bug, or have an idea to make the app better? Reach out directly:</p><p><b>WhatsApp:</b> <a href="https://wa.me/256742068639" target="_blank" rel="noopener">+256 742 068639</a> (@Arnestk)</p><p><b>Email:</b> <a href="mailto:kuweeraa@gmail.com">kuweeraa@gmail.com</a></p></div>
 
     <div class="card"><h2>Starter packaging examples</h2><p>Paracetamol 500mg tablets: 1 packet = 10 strips × 10 tablets.</p><p>Fluconazole capsules: example 1 packet = 5 strips × 4 capsules.</p><p>Flurid tablets: example 1 packet = 50 strips × 4 tablets.</p><p class="meta">These are packaging examples only. Always enter the actual packaging printed on the medicine you stock.</p></div>
   </section>
@@ -1195,7 +1434,7 @@ function setThemePreference(pref){
    ========================================================================= */
 
 const DB_NAME = 'drugshop_db';
-const DB_VERSION = 12;
+const DB_VERSION = 13;
 let dbInstance = null;
 
 function openDatabase(){
@@ -1299,6 +1538,18 @@ function openDatabase(){
       // (owner deposits/withdrawals, cash surplus/shortage, other income)
       if (!db.objectStoreNames.contains('cash_adjustments')){
         const st = db.createObjectStore('cash_adjustments', { keyPath: 'id', autoIncrement: true });
+        st.createIndex('date', 'date', { unique: false });
+        st.createIndex('type', 'type', { unique: false });
+      }
+
+      // Version 13 — Purchase on Credit: supplier ledger.
+      // 'suppliers' (already existed, keyPath 'name') stays as the simple
+      // autocomplete list. This new store tracks actual money owed to each
+      // supplier, referenced by supplier NAME (not an id) so no migration
+      // of the existing suppliers store is needed.
+      if (!db.objectStoreNames.contains('supplier_transactions')){
+        const st = db.createObjectStore('supplier_transactions', { keyPath: 'id', autoIncrement: true });
+        st.createIndex('supplierName', 'supplierName', { unique: false });
         st.createIndex('date', 'date', { unique: false });
         st.createIndex('type', 'type', { unique: false });
       }
@@ -1469,6 +1720,22 @@ async function seedStarterDrugs(){
    UI — TABS
    ========================================================================= */
 
+function closeNavPanels(){
+  document.getElementById('navPanelLeft')?.classList.remove('open');
+  document.getElementById('navPanelRight')?.classList.remove('open');
+  document.getElementById('navOverlay')?.classList.remove('visible');
+}
+function toggleNavPanel(side){
+  const panel = document.getElementById(side==='left' ? 'navPanelLeft' : 'navPanelRight');
+  const overlay = document.getElementById('navOverlay');
+  const isOpen = panel.classList.contains('open');
+  closeNavPanels();
+  if (!isOpen){ panel.classList.add('open'); overlay.classList.add('visible'); }
+}
+document.getElementById('navToggleLeft')?.addEventListener('click', ()=>toggleNavPanel('left'));
+document.getElementById('navToggleRight')?.addEventListener('click', ()=>toggleNavPanel('right'));
+document.getElementById('navOverlay')?.addEventListener('click', closeNavPanels);
+
 document.querySelectorAll('nav.tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
@@ -1476,6 +1743,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     btn.classList.add('active');
     document.getElementById('view-' + btn.dataset.view).classList.add('active');
     window.scrollTo({top:0});
+    closeNavPanels();
     if (btn.dataset.view === 'dashboard') refreshDashboard();
     if (btn.dataset.view === 'list') renderDrugList();
     if (btn.dataset.view === 'purchase') { renderRecentPurchases(); populateSupplierList(); populateBatchNumberList(); }
@@ -1486,11 +1754,14 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     if (btn.dataset.view === 'expiry') renderExpiringDrugs();
     if (btn.dataset.view === 'expenses') { renderRecentExpenses(); populateExpenseCategories(); populateExpenseItemSuggestions(); }
     if (btn.dataset.view === 'reports') renderReports();
+    if (btn.dataset.view === 'trend') renderTrendPage();
+    if (btn.dataset.view === 'category') renderCategorySection();
     if (btn.dataset.view === 'cash') renderCashPosition();
     if (btn.dataset.view === 'users') { renderUserList(); populateActiveUserSelect(); }
     if (btn.dataset.view === 'settings') loadSettingsView();
     if (btn.dataset.view === 'history') renderHistory();
     if (btn.dataset.view === 'credit') { renderCreditCustomers(); refreshCreditCustomerSuggestions(); }
+    if (btn.dataset.view === 'suppliers') renderSuppliersList();
     if (btn.dataset.view === 'history') renderHistory();
   });
 });
@@ -1520,49 +1791,6 @@ async function renderDrugList(filterText=''){
     );
   }
 
-  document.getElementById('sumCount').textContent = drugs.length;
-
-  let lowCount = 0, stockValue = 0;
-  drugs.forEach(d => {
-    const reorderThresholdBase = d.reorderLevel * d.baseUnitsPerStock;
-    if (d.currentStockBase <= reorderThresholdBase) lowCount++;
-    const stockUnitsEquivalent = d.currentStockBase / d.baseUnitsPerStock;
-    stockValue += stockUnitsEquivalent * (d.wholesale || 0);
-  });
-  document.getElementById('sumLow').textContent = lowCount;
-  document.getElementById('sumValue').textContent = Math.round(stockValue).toLocaleString();
-
-  const allSales = await getAllRecords('sales');
-  const todayStr = new Date().toDateString();
-  const todaySales = allSales.filter(s => new Date(s.date).toDateString() === todayStr);
-  const todayRevenue = todaySales.reduce((sum, s) => sum + (s.total || 0), 0);
-  document.getElementById('sumSalesToday').textContent = Math.round(todayRevenue).toLocaleString();
-  document.getElementById('sumTxnsToday').textContent = todaySales.length;
-
-  let todayCogs = 0;
-  for (const s of todaySales){
-    const { cost } = await estimateSaleCost(s);
-    todayCogs += cost;
-  }
-  const todayExpenses = (await getAllRecords('expenses')).filter(e => new Date(e.date).toDateString() === todayStr)
-    .reduce((sum,e) => sum + (e.amount||0), 0);
-  const todayProfit = (todayRevenue - todayCogs) - todayExpenses;
-  document.getElementById('sumProfitToday').textContent = Math.round(todayProfit).toLocaleString();
-
-  const toBuyCount = drugs.filter(d => d.reorderLevel > 0 && d.currentStockBase <= (d.reorderLevel * d.baseUnitsPerStock)).length;
-  document.getElementById('sumToBuy').textContent = toBuyCount;
-
-  const allBatchesForDash = await getAllRecords('batches');
-  let expiredCount = 0, expiringSoonCount = 0;
-  for (const b of allBatchesForDash){
-    if (!(b.remainingBase > 0) || !b.expiryDate) continue;
-    const days = daysUntil(b.expiryDate);
-    if (days < 0) expiredCount++;
-    else if (days <= 30) expiringSoonCount++;
-  }
-  document.getElementById('sumExpired').textContent = expiredCount;
-  document.getElementById('sumExpiringSoon').textContent = expiringSoonCount;
-
   if (drugs.length === 0){
     if (filterText.trim()){
       container.innerHTML = `<div class="empty">No medicine found for "${escapeHtml(filterText.trim())}".<br><button type="button" class="btn secondary small" style="margin-top:6px;" onclick="goToAddDrugWithName(document.getElementById('searchBox').value.trim())">+ Add as a new drug</button></div>`;
@@ -1586,40 +1814,29 @@ async function renderDrugList(filterText=''){
         <div class="row-top">
           <div>
             <h3>${escapeHtml(d.name)}</h3>
+            <div class="meta">${escapeHtml(d.generic || '—')}</div>
           </div>
           <span class="badge ${isLow ? 'low' : 'ok'}">${isLow ? 'LOW STOCK' : 'OK'}</span>
+        </div>
+        <div>
+          <span class="badge class">${escapeHtml(d.drugClass || 'Other')}</span>
+          <span class="badge class">${escapeHtml(d.dosageForm || '')}</span>
         </div>
         <div class="stock-line">
           Stock: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)<br>
           = ${breakdownLine}
         </div>
-        <div class="drug-detail" style="display:none">
-          <div class="meta">${escapeHtml(d.generic || '—')}</div>
-          <div>
-            <span class="badge class">${escapeHtml(d.drugClass || 'Other')}</span>
-            <span class="badge class">${escapeHtml(d.dosageForm || '')}</span>
-          </div>
-          <div class="meta">
-            1 ${d.stockUnit} = ${d.baseUnitsPerStock} ${d.baseUnit}(s)${d.hasIntermediate ? ` (${d.intermediatePerStock} ${d.intermediateUnit} × ${d.basePerIntermediate} ${d.baseUnit})` : ''}<br>
-            Wholesale: UGX ${Number(d.wholesale||0).toLocaleString()} / ${d.stockUnit} &nbsp;·&nbsp; Retail: UGX ${Number(d.retailStock||0).toLocaleString()} / ${d.stockUnit}<br>
-            Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) · Supplier: ${escapeHtml(d.supplier || '—')}
-          </div>
+        <div class="meta">
+          1 ${d.stockUnit} = ${d.baseUnitsPerStock} ${d.baseUnit}(s)${d.hasIntermediate ? ` (${d.intermediatePerStock} ${d.intermediateUnit} × ${d.basePerIntermediate} ${d.baseUnit})` : ''}<br>
+          Wholesale: UGX ${Number(d.wholesale||0).toLocaleString()} / ${d.stockUnit} &nbsp;·&nbsp; Retail: UGX ${Number(d.retailStock||0).toLocaleString()} / ${d.stockUnit}<br>
+          Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) · Supplier: ${escapeHtml(d.supplier || '—')}
         </div>
         <div class="btn-row">
-          <button class="btn secondary small detail-toggle-btn" type="button" onclick="toggleDrugDetail(this)">Details &#9662;</button>
           <button class="btn secondary small" type="button" onclick="editDrug(${d.id},'list')">Edit</button>
         </div>
       </div>
     `;
   }).join('');
-}
-
-function toggleDrugDetail(btn){
-  const card = btn.closest('.drug-card');
-  const detail = card.querySelector('.drug-detail');
-  const isOpen = detail.style.display !== 'none';
-  detail.style.display = isOpen ? 'none' : 'block';
-  btn.innerHTML = isOpen ? 'Details &#9662;' : 'Hide &#9652;';
 }
 
 function cancelPurchaseSelection(){
@@ -1660,6 +1877,35 @@ function formatReceiptLabel(r){
   const prefix = r.type === 'PURCHASE' ? 'P' : 'S';
   return `${prefix}-${r.displayNumber || r.id}`;
 }
+
+function localDateStr(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function attachDateTypingHelper(id){
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', (e)=>{
+    const digits = e.target.value.replace(/\D/g,'').slice(0,8);
+    let formatted = digits;
+    if (digits.length > 4) formatted = digits.slice(0,4) + '-' + digits.slice(4);
+    if (digits.length > 6) formatted = digits.slice(0,4) + '-' + digits.slice(4,6) + '-' + digits.slice(6);
+    e.target.value = formatted;
+    e.target.classList.remove('date-invalid');
+  });
+  el.addEventListener('blur', (e)=>{
+    const v = e.target.value.trim();
+    if (!v){ el.classList.remove('date-invalid'); return; }
+    const m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m){ el.classList.add('date-invalid'); return; }
+    const [,y,mo,d] = m;
+    const dt = new Date(`${y}-${mo}-${d}T00:00:00`);
+    const valid = dt.getFullYear()===Number(y) && (dt.getMonth()+1)===Number(mo) && dt.getDate()===Number(d);
+    el.classList.toggle('date-invalid', !valid);
+  });
+}
+['creditDueDate','p_expiry','p_creditDueDate','e_date','r_from','r_to','ca_date','historyFrom','historyTo','trendFrom','trendTo','dashFrom','dashTo'].forEach(attachDateTypingHelper);
 
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -2386,6 +2632,13 @@ guardedClick('completeSaleBtn', async () => {
     await addRecord('credit_transactions',{customerId,type:'CREDIT_SALE',amount:grandTotal,paidAmount:0,balanceChange:grandTotal,receiptId,date:new Date().toISOString(),description:`Credit sale receipt #${saleLabel}`,dueDate});
   }
   showToast(`${onCredit?'Credit sale':'Sale'} complete — receipt #${saleLabel}, UGX ${grandTotal.toLocaleString()}`);
+  const lastSaleBar=document.getElementById('lastSaleReceiptBar');
+  if(lastSaleBar){
+    lastSaleBar.style.display='block';
+    document.getElementById('lastSaleReceiptText').textContent=`Receipt #${saleLabel} — UGX ${grandTotal.toLocaleString()}`;
+    document.getElementById('shareLastSaleReceiptBtn').onclick=()=>shareReceiptById(receiptId);
+    document.getElementById('saveLastSaleReceiptBtn').onclick=()=>saveReceiptById(receiptId);
+  }
   sellCart=[]; renderSellCart(); renderRecentSales();
   if (document.getElementById('sellOnCredit')) document.getElementById('sellOnCredit').checked=false;
   if (document.getElementById('creditFields')) document.getElementById('creditFields').style.display='none';
@@ -2672,7 +2925,7 @@ async function getSellableBaseUnits(drug){
    ========================================================================= */
 let expenseCart = [];
 let editingExpenseIndex = null;
-document.getElementById('e_date').valueAsDate = new Date();
+document.getElementById('e_date').value = localDateStr(new Date());
 
 async function populateExpenseCategories(){
   const cats = await getAllRecords('expense_categories');
@@ -2759,6 +3012,435 @@ async function estimateSaleCost(sale){
   const costPerBase = (drug.wholesale || 0) / drug.baseUnitsPerStock;
   return { cost: sale.baseQty * costPerBase, estimated: true };
 }
+
+function trendGranularity(period, from, to){
+  if (period === 'today') return 'hour';
+  if (period === 'year') return 'month';
+  if (period === 'week' || period === 'month') return 'day';
+  const days = (to - from) / (1000*60*60*24);
+  if (days <= 2) return 'hour';
+  if (days <= 92) return 'day';
+  return 'month';
+}
+
+function bucketInfo(date, granularity){
+  if (granularity==='hour'){
+    const key = date.getFullYear()+'-'+date.getMonth()+'-'+date.getDate()+'-'+date.getHours();
+    const label = String(date.getHours()).padStart(2,'0')+':00';
+    const sortDate = new Date(date); sortDate.setMinutes(0,0,0);
+    return {key,label,sortKey:sortDate.getTime()};
+  }
+  if (granularity==='day'){
+    const key = date.getFullYear()+'-'+date.getMonth()+'-'+date.getDate();
+    const label = date.getDate()+'/'+(date.getMonth()+1);
+    const sortDate=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+    return {key,label,sortKey:sortDate.getTime()};
+  }
+  const key = date.getFullYear()+'-'+date.getMonth();
+  const label = date.toLocaleDateString(undefined,{month:'short',year:'2-digit'});
+  const sortDate=new Date(date.getFullYear(),date.getMonth(),1);
+  return {key,label,sortKey:sortDate.getTime()};
+}
+
+function generateBucketRange(from, to, granularity){
+  const buckets = new Map();
+  let cursor = new Date(from);
+  if (granularity==='hour') cursor.setMinutes(0,0,0);
+  else if (granularity==='day') cursor.setHours(0,0,0,0);
+  else cursor = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  let guard=0;
+  while (cursor <= to && guard<10000){
+    guard++;
+    const info = bucketInfo(cursor, granularity);
+    if (!buckets.has(info.key)) buckets.set(info.key, {label:info.label, sortKey:info.sortKey, value:0});
+    if (granularity==='hour') cursor.setHours(cursor.getHours()+1);
+    else if (granularity==='day') cursor.setDate(cursor.getDate()+1);
+    else cursor.setMonth(cursor.getMonth()+1);
+  }
+  return buckets;
+}
+
+async function computeTrendSeries(metric, from, to, granularity){
+  const buckets = generateBucketRange(from, to, granularity);
+  function addTo(date, amount){
+    if (isNaN(date.getTime()) || !(date>=from && date<=to)) return;
+    const info = bucketInfo(date, granularity);
+    const b = buckets.get(info.key);
+    if (b) b.value += amount;
+  }
+
+  if (metric==='sales'){
+    for (const s of await getAllRecords('sales')) addTo(new Date(s.date), s.total||0);
+  } else if (metric==='profit'){
+    for (const s of await getAllRecords('sales')){
+      const {cost} = await estimateSaleCost(s);
+      addTo(new Date(s.date), (s.total||0)-cost);
+    }
+  } else if (metric==='expenses'){
+    for (const e of await getAllRecords('expenses')) addTo(new Date(e.date), e.amount||0);
+  } else if (metric==='income'){
+    for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT') addTo(new Date(s.date), s.total||0);
+    for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT') addTo(new Date(t.date), t.amount||0);
+  } else if (metric==='overall'){
+    for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT') addTo(new Date(s.date), s.total||0);
+    for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT') addTo(new Date(t.date), t.amount||0);
+    for (const e of await getAllRecords('expenses')) addTo(new Date(e.date), -(e.amount||0));
+    for (const r of (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE')){
+      const items = Array.isArray(r.items)?r.items:[];
+      const cashPortion = items.length ? items.filter(i=>!i.onCredit).reduce((a,i)=>a+(i.lineTotalCost||0),0) : (r.totalAmount||0);
+      addTo(new Date(r.date), -cashPortion);
+    }
+    for (const t of await getAllRecords('supplier_transactions')) if (t.type==='PAYMENT') addTo(new Date(t.date), -(t.amount||0));
+    for (const a of await getAllRecords('cash_adjustments')){
+      const amt = Number(a.amount)||0;
+      if (a.type==='owner_deposit'||a.type==='other_income'||a.type==='cash_surplus') addTo(new Date(a.date), amt);
+      else if (a.type==='owner_withdrawal'||a.type==='cash_shortage') addTo(new Date(a.date), -amt);
+    }
+  }
+
+  const arr = Array.from(buckets.values()).sort((a,b)=>a.sortKey-b.sortKey);
+  return { labels: arr.map(b=>b.label), values: arr.map(b=>b.value) };
+}
+
+function smoothPath(pts){
+  if (pts.length < 2) return '';
+  if (pts.length === 2) return `M${pts[0][0]},${pts[0][1]} L${pts[1][0]},${pts[1][1]}`;
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i=0; i<pts.length-1; i++){
+    const p0 = pts[i-1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i+1];
+    const p3 = pts[i+2] || p2;
+    const cp1x = p1[0] + (p2[0]-p0[0])/6;
+    const cp1y = p1[1] + (p2[1]-p0[1])/6;
+    const cp2x = p2[0] - (p3[0]-p1[0])/6;
+    const cp2y = p2[1] - (p3[1]-p1[1])/6;
+    d += ` C${cp1x},${cp1y} ${cp2x},${cp2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+function renderTrendChart(containerId, labels, values, color, tint){
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!labels.length || values.every(v=>v===0)){
+    container.innerHTML = '<div class="empty">No activity in this period yet.</div>';
+    return;
+  }
+  color = color || 'var(--teal)';
+  const width=320, height=190, padL=8, padR=8, padT=26, padB=22;
+  const innerW=width-padL-padR, innerH=height-padT-padB;
+  const maxVal=Math.max(...values,0), minVal=Math.min(...values,0);
+  const range=(maxVal-minVal)||1;
+  const stepX = values.length>1 ? innerW/(values.length-1) : 0;
+  const pts = values.map((v,i)=>{
+    const x = padL + i*stepX;
+    const y = padT + innerH - ((v-minVal)/range)*innerH;
+    return [x,y];
+  });
+  const zeroY = padT + innerH - ((0-minVal)/range)*innerH;
+  const path = smoothPath(pts);
+  const maxAxisLabels=6, axisLabelStep=Math.max(1,Math.ceil(labels.length/maxAxisLabels));
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; max-width:420px; display:block;">`;
+  svg += `<line x1="${padL}" y1="${zeroY}" x2="${width-padR}" y2="${zeroY}" style="stroke:var(--line); stroke-dasharray:3,3;"/>`;
+  svg += `<path d="${path}" style="fill:none; stroke:${color}; stroke-width:2.5;"/>`;
+  pts.forEach(([x,y])=>{ svg += `<circle cx="${x}" cy="${y}" r="2.5" style="fill:${color};"/>`; });
+
+  // Value labels: skip repeated zeros (only show the first "0" in a zero-run),
+  // and alternate label height slightly to reduce overlap between neighbors.
+  let altUp=true;
+  values.forEach((v,i)=>{
+    const isZero = v===0;
+    const prevZero = i>0 && values[i-1]===0;
+    if (isZero && prevZero) return;
+    const [x,y] = pts[i];
+    const ly = altUp ? y-8 : y-16;
+    altUp = !altUp;
+    svg += `<text x="${x}" y="${Math.max(10,ly)}" font-size="8.5" style="fill:${color};" text-anchor="middle">${Math.round(v).toLocaleString()}</text>`;
+  });
+
+  labels.forEach((lbl,i)=>{
+    if (i%axisLabelStep!==0 && i!==labels.length-1) return;
+    svg += `<text x="${pts[i][0]}" y="${height-6}" font-size="9" style="fill:var(--ink-soft);" text-anchor="middle">${escapeHtml(lbl)}</text>`;
+  });
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+
+let trendPeriodType = 'month';
+let trendAnchorDate = new Date();
+
+function computeTrendPageRange(periodType, anchor, customFromStr, customToStr){
+  let from, to;
+  if (periodType === 'all'){
+    from = new Date(2000,0,1);
+    to = new Date(2099,11,31,23,59,59,999);
+  } else if (periodType === 'today'){
+    from = new Date(anchor); from.setHours(0,0,0,0);
+    to = new Date(anchor); to.setHours(23,59,59,999);
+  } else if (periodType === 'week'){
+    from = new Date(anchor); from.setDate(anchor.getDate() - anchor.getDay()); from.setHours(0,0,0,0);
+    to = new Date(from); to.setDate(from.getDate()+6); to.setHours(23,59,59,999);
+  } else if (periodType === 'month'){
+    from = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    to = new Date(anchor.getFullYear(), anchor.getMonth()+1, 0, 23,59,59,999);
+  } else if (periodType === 'year'){
+    from = new Date(anchor.getFullYear(), 0, 1);
+    to = new Date(anchor.getFullYear(), 11, 31, 23,59,59,999);
+  } else {
+    from = customFromStr ? new Date(customFromStr+'T00:00:00') : new Date(anchor);
+    to = customToStr ? new Date(customToStr+'T23:59:59') : new Date(anchor);
+  }
+  return {from, to};
+}
+
+function formatTrendRangeLabel(from, to){
+  const fmt = d => d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).replace(/ /g,'-');
+  return `${fmt(from)} -> ${fmt(to)}`;
+}
+
+function shiftTrendAnchor(direction){
+  if (trendPeriodType==='today') trendAnchorDate.setDate(trendAnchorDate.getDate()+direction);
+  else if (trendPeriodType==='week') trendAnchorDate.setDate(trendAnchorDate.getDate()+direction*7);
+  else if (trendPeriodType==='month') trendAnchorDate.setMonth(trendAnchorDate.getMonth()+direction);
+  else if (trendPeriodType==='year') trendAnchorDate.setFullYear(trendAnchorDate.getFullYear()+direction);
+  else if (trendPeriodType==='custom'){
+    const {from,to} = computeTrendPageRange('custom', trendAnchorDate, document.getElementById('trendFrom')?.value, document.getElementById('trendTo')?.value);
+    const spanMs = to-from;
+    const newFrom = new Date(from.getTime() + direction*(spanMs+86400000));
+    const newTo = new Date(to.getTime() + direction*(spanMs+86400000));
+    document.getElementById('trendFrom').value = localDateStr(newFrom);
+    document.getElementById('trendTo').value = localDateStr(newTo);
+  }
+  renderTrendPage();
+}
+
+async function renderTrendPage(){
+  const {from, to} = computeTrendPageRange(trendPeriodType, trendAnchorDate, document.getElementById('trendFrom')?.value, document.getElementById('trendTo')?.value);
+  const labelEl = document.getElementById('trendRangeLabel');
+  if (labelEl) labelEl.textContent = formatTrendRangeLabel(from, to);
+  const granularity = trendGranularity(trendPeriodType, from, to);
+
+  const metrics = [
+    {key:'sales', color:'var(--teal)'},
+    {key:'profit', color:'var(--purple)'},
+    {key:'expenses', color:'var(--red)'},
+    {key:'income', color:'var(--green)'},
+    {key:'overall', color:'var(--blue)'}
+  ];
+  for (const m of metrics){
+    const {labels, values} = await computeTrendSeries(m.key, from, to, granularity);
+    renderTrendChart('trendChart_'+m.key, labels, values, m.color);
+  }
+
+  const salesAll = await getAllRecords('sales');
+  const totalIncome = salesAll.filter(s=>s.paymentStatus!=='CREDIT' && new Date(s.date)>=from && new Date(s.date)<=to).reduce((a,s)=>a+(s.total||0),0)
+    + (await getAllRecords('credit_transactions')).filter(t=>t.type==='PAYMENT' && new Date(t.date)>=from && new Date(t.date)<=to).reduce((a,t)=>a+(t.amount||0),0);
+  const totalExpenses = (await getAllRecords('expenses')).filter(e=>new Date(e.date)>=from && new Date(e.date)<=to).reduce((a,e)=>a+(e.amount||0),0);
+  document.getElementById('trendTotalIncome').textContent = Math.round(totalIncome).toLocaleString();
+  document.getElementById('trendTotalExpenses').textContent = Math.round(totalExpenses).toLocaleString();
+  document.getElementById('trendTotalBalance').textContent = Math.round(totalIncome-totalExpenses).toLocaleString();
+
+  renderCategorySection();
+}
+
+document.querySelectorAll('#trendPeriodPills .pill-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#trendPeriodPills .pill-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    trendPeriodType = btn.dataset.period;
+    document.getElementById('trendCustomRange').style.display = trendPeriodType==='custom' ? 'block' : 'none';
+    if (trendPeriodType==='custom' && !document.getElementById('trendFrom').value){
+      const {from,to} = computeTrendPageRange('month', trendAnchorDate);
+      document.getElementById('trendFrom').value = localDateStr(from);
+      document.getElementById('trendTo').value = localDateStr(to);
+    }
+    renderTrendPage();
+  });
+});
+document.getElementById('trendPrevBtn')?.addEventListener('click', ()=>shiftTrendAnchor(-1));
+document.getElementById('trendNextBtn')?.addEventListener('click', ()=>shiftTrendAnchor(1));
+document.getElementById('trendFrom')?.addEventListener('change', renderTrendPage);
+document.getElementById('trendTo')?.addEventListener('change', renderTrendPage);
+
+const CATEGORY_COLOR_PALETTE = ['#0f6b5c','#b23b3b','#c97a1f','#2a5db0','#6a3fa0','#2e7d32','#c2185b','#455a64','#f9a825','#00838f'];
+
+function buildPieSlices(items, cx, cy, r, innerR){
+  const total = items.reduce((a,i)=>a+i.value,0);
+  if (total <= 0) return [];
+  let angle = -Math.PI/2;
+  const slices = [];
+  for (const item of items){
+    const frac = item.value/total;
+    const sweep = frac * Math.PI * 2;
+    const startAngle = angle;
+    const endAngle = angle + sweep;
+    const largeArc = sweep > Math.PI ? 1 : 0;
+    let path, isFullRing=false;
+    if (frac >= 0.9999){
+      isFullRing = true;
+      path = null;
+    } else {
+      const ox1 = cx + r*Math.cos(startAngle), oy1 = cy + r*Math.sin(startAngle);
+      const ox2 = cx + r*Math.cos(endAngle), oy2 = cy + r*Math.sin(endAngle);
+      if (innerR > 0){
+        const ix1 = cx + innerR*Math.cos(startAngle), iy1 = cy + innerR*Math.sin(startAngle);
+        const ix2 = cx + innerR*Math.cos(endAngle), iy2 = cy + innerR*Math.sin(endAngle);
+        path = `M${ox1},${oy1} A${r},${r} 0 ${largeArc} 1 ${ox2},${oy2} L${ix2},${iy2} A${innerR},${innerR} 0 ${largeArc} 0 ${ix1},${iy1} Z`;
+      } else {
+        path = `M${cx},${cy} L${ox1},${oy1} A${r},${r} 0 ${largeArc} 1 ${ox2},${oy2} Z`;
+      }
+    }
+    slices.push({ ...item, path, isFullRing, pct: frac*100 });
+    angle = endAngle;
+  }
+  return slices;
+}
+
+function renderPieChart(containerId, items){
+  const container = document.getElementById(containerId);
+  if (!container) return null;
+  if (!items.length){ container.innerHTML = '<div class="empty">No data for this period.</div>'; return null; }
+  const size=180, cx=90, cy=90, r=80, innerR=48;
+  const total = items.reduce((a,i)=>a+i.value,0);
+  const colored = items.map((it,i)=>({...it, color: CATEGORY_COLOR_PALETTE[i % CATEGORY_COLOR_PALETTE.length]}));
+  const slices = buildPieSlices(colored, cx, cy, r, innerR);
+  let svg = `<svg viewBox="0 0 ${size} ${size}" style="width:180px; height:180px; display:block; margin:0 auto;">`;
+  slices.forEach((s,i)=>{
+    if (s.isFullRing){
+      svg += `<circle cx="${cx}" cy="${cy}" r="${r}" style="fill:${colored[i].color};" class="pie-slice" data-idx="${i}"/>`;
+      svg += `<circle cx="${cx}" cy="${cy}" r="${innerR}" style="fill:var(--card);" pointer-events="none"/>`;
+    } else {
+      svg += `<path d="${s.path}" style="fill:${colored[i].color};" stroke="var(--card)" stroke-width="1.5" class="pie-slice" data-idx="${i}"/>`;
+    }
+  });
+  svg += `<text x="${cx}" y="${cy-5}" text-anchor="middle" font-size="10" style="fill:var(--ink-soft);">Total</text>`;
+  svg += `<text x="${cx}" y="${cy+12}" text-anchor="middle" font-size="12.5" font-weight="700" style="fill:var(--teal-dark);">${Math.round(total).toLocaleString()}</text>`;
+  svg += `</svg>`;
+  container.innerHTML = svg;
+
+  const finalColored = colored.map((c,i)=>({...c, pct: slices[i]?.pct||0}));
+  container.querySelectorAll('.pie-slice').forEach(el=>{
+    el.style.cursor='pointer';
+    el.addEventListener('click', ()=>{
+      const idx = Number(el.dataset.idx);
+      const it = finalColored[idx];
+      showToast(`${it.label}: ${money(it.value)} (${it.pct.toFixed(1)}%)`);
+    });
+  });
+  return finalColored;
+}
+
+function renderCategorySummaryList(containerId, coloredItems){
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!coloredItems || !coloredItems.length){ container.innerHTML=''; return; }
+  container.innerHTML = coloredItems.map((it,i) => `
+    <div class="stock-line category-legend-row" data-idx="${i}" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; cursor:pointer;">
+      <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${it.color};margin-right:6px;"></span>${escapeHtml(it.label)}</span>
+      <span><b>${it.pct.toFixed(1)}%</b> · UGX ${Math.round(it.value).toLocaleString()}</span>
+    </div>
+  `).join('');
+  container.querySelectorAll('.category-legend-row').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      const it = coloredItems[Number(row.dataset.idx)];
+      showToast(`${it.label}: ${money(it.value)} (${it.pct.toFixed(1)}%)`);
+    });
+  });
+}
+
+async function computeCategoryBreakdown(dimension, from, to){
+  const inRange = d => { const dt=new Date(d); return dt>=from && dt<=to; };
+  const totals = {};
+  function add(label, amount){ totals[label] = (totals[label]||0) + amount; }
+
+  if (dimension === 'income_vs_expense'){
+    let income = 0;
+    for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT' && inRange(s.date)) income += s.total||0;
+    for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT' && inRange(t.date)) income += t.amount||0;
+    for (const a of await getAllRecords('cash_adjustments')) if (inRange(a.date) && (a.type==='owner_deposit'||a.type==='other_income'||a.type==='cash_surplus')) income += Number(a.amount)||0;
+    let expense = 0;
+    for (const e of await getAllRecords('expenses')) if (inRange(e.date)) expense += e.amount||0;
+    add('Income', income);
+    add('Expense', expense);
+  } else if (dimension === 'sales_class'){
+    for (const s of await getAllRecords('sales')) if (inRange(s.date)) add(s.drugClass || 'Other', s.total||0);
+  } else if (dimension === 'purchases_class'){
+    const drugsAll = await getAllRecords('drugs');
+    const drugById = new Map(drugsAll.map(d=>[d.id,d]));
+    for (const r of (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE' && inRange(r.date))){
+      for (const item of (Array.isArray(r.items)?r.items:[])){
+        const d = drugById.get(item.drugId);
+        add(d?.drugClass || 'Other', item.lineTotalCost||0);
+      }
+    }
+  } else if (dimension === 'expenses_category'){
+    for (const e of await getAllRecords('expenses')) if (inRange(e.date)) add(e.category || 'Uncategorized', e.amount||0);
+  } else if (dimension === 'payment_mix'){
+    for (const s of await getAllRecords('sales')) if (inRange(s.date)) add(s.paymentStatus==='CREDIT' ? 'Credit' : 'Cash', s.total||0);
+  } else if (dimension === 'income_source'){
+    for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT' && inRange(s.date)) add('Cash Sales', s.total||0);
+    for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT' && inRange(t.date)) add('Credit Payments Received', t.amount||0);
+    for (const a of await getAllRecords('cash_adjustments')) if (inRange(a.date) && (a.type==='owner_deposit'||a.type==='other_income'||a.type==='cash_surplus')) add(a.type==='owner_deposit'?'Owner Deposits':(a.type==='other_income'?'Other Income':'Cash Surplus'), Number(a.amount)||0);
+  }
+
+  return Object.entries(totals).map(([label,value])=>({label,value})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value);
+}
+
+let categoryPeriodType = 'all';
+let categoryAnchorDate = new Date();
+
+async function renderCategorySection(){
+  const dimension = document.getElementById('categoryDimension')?.value || 'income_vs_expense';
+  const {from, to} = computeTrendPageRange(categoryPeriodType, categoryAnchorDate);
+
+  const labelEl = document.getElementById('categoryRangeLabel');
+  const navEl = document.getElementById('categoryRangeNav');
+  if (categoryPeriodType === 'all'){
+    if (navEl) navEl.style.display = 'none';
+  } else {
+    if (navEl) navEl.style.display = 'flex';
+    if (labelEl) labelEl.textContent = formatTrendRangeLabel(from, to);
+  }
+
+  const items = await computeCategoryBreakdown(dimension, from, to);
+  const colored = renderPieChart('categoryPieContainer', items);
+  renderCategorySummaryList('categorySummaryList', colored);
+
+  const inRange = d => { const dt=new Date(d); return dt>=from && dt<=to; };
+  let totalIncome = 0;
+  for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT' && inRange(s.date)) totalIncome += s.total||0;
+  for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT' && inRange(t.date)) totalIncome += t.amount||0;
+  const totalExpenses = (await getAllRecords('expenses')).filter(e=>inRange(e.date)).reduce((a,e)=>a+(e.amount||0),0);
+  document.getElementById('categoryTotalIncome').textContent = Math.round(totalIncome).toLocaleString();
+  document.getElementById('categoryTotalExpenses').textContent = Math.round(totalExpenses).toLocaleString();
+  document.getElementById('categoryTotalBalance').textContent = Math.round(totalIncome-totalExpenses).toLocaleString();
+}
+document.getElementById('categoryDimension')?.addEventListener('change', renderCategorySection);
+
+document.querySelectorAll('#categoryPeriodPills .pill-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#categoryPeriodPills .pill-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    categoryPeriodType = btn.dataset.period;
+    renderCategorySection();
+  });
+});
+document.getElementById('categoryPrevBtn')?.addEventListener('click', ()=>{
+  if (categoryPeriodType==='today') categoryAnchorDate.setDate(categoryAnchorDate.getDate()-1);
+  else if (categoryPeriodType==='week') categoryAnchorDate.setDate(categoryAnchorDate.getDate()-7);
+  else if (categoryPeriodType==='month') categoryAnchorDate.setMonth(categoryAnchorDate.getMonth()-1);
+  else if (categoryPeriodType==='year') categoryAnchorDate.setFullYear(categoryAnchorDate.getFullYear()-1);
+  renderCategorySection();
+});
+document.getElementById('categoryNextBtn')?.addEventListener('click', ()=>{
+  if (categoryPeriodType==='today') categoryAnchorDate.setDate(categoryAnchorDate.getDate()+1);
+  else if (categoryPeriodType==='week') categoryAnchorDate.setDate(categoryAnchorDate.getDate()+7);
+  else if (categoryPeriodType==='month') categoryAnchorDate.setMonth(categoryAnchorDate.getMonth()+1);
+  else if (categoryPeriodType==='year') categoryAnchorDate.setFullYear(categoryAnchorDate.getFullYear()+1);
+  renderCategorySection();
+});
 
 async function renderReports(){
   const { from, to } = periodRange();
@@ -2860,7 +3542,20 @@ async function computeCashPosition(){
 
   const creditPaymentsTotal = (await getAllRecords('credit_transactions')).filter(t=>t.type==='PAYMENT').reduce((a,t)=>a+(t.amount||0),0);
 
-  const purchasesPaidTotal = (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE').reduce((a,r)=>a+(r.totalAmount||0),0);
+  const purchaseReceipts = (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE');
+  let purchasesPaidTotal = 0;
+  for (const r of purchaseReceipts){
+    const items = Array.isArray(r.items) ? r.items : [];
+    if (items.length){
+      // Only the non-credit portion of each receipt counts as cash paid now.
+      purchasesPaidTotal += items.filter(i=>!i.onCredit).reduce((a,i)=>a+(i.lineTotalCost||0),0);
+    } else {
+      // Older receipts predate per-item credit tracking — treat as fully cash-paid, as before.
+      purchasesPaidTotal += r.totalAmount || 0;
+    }
+  }
+
+  const supplierPaymentsTotal = (await getAllRecords('supplier_transactions')).filter(t=>t.type==='PAYMENT').reduce((a,t)=>a+(t.amount||0),0);
 
   const expensesTotal = (await getAllRecords('expenses')).reduce((a,e)=>a+(e.amount||0),0);
 
@@ -2876,9 +3571,9 @@ async function computeCashPosition(){
   }
 
   const realCash = startingCash + cashSalesTotal + creditPaymentsTotal + ownerDeposits + otherIncome + cashSurplus
-                    - purchasesPaidTotal - expensesTotal - ownerWithdrawals - cashShortage;
+                    - purchasesPaidTotal - supplierPaymentsTotal - expensesTotal - ownerWithdrawals - cashShortage;
 
-  return { startingCash, cashSalesTotal, creditPaymentsTotal, purchasesPaidTotal, expensesTotal,
+  return { startingCash, cashSalesTotal, creditPaymentsTotal, purchasesPaidTotal, supplierPaymentsTotal, expensesTotal,
             ownerDeposits, ownerWithdrawals, otherIncome, cashSurplus, cashShortage, realCash };
 }
 
@@ -2898,6 +3593,7 @@ async function renderCashPosition(){
     `Other income: +${money(pos.otherIncome)}<br>` +
     `Cash surplus adjustments: +${money(pos.cashSurplus)}<br>` +
     `Stock purchases paid: −${money(pos.purchasesPaidTotal)}<br>` +
+    `Supplier payments made: −${money(pos.supplierPaymentsTotal)}<br>` +
     `Operating expenses: −${money(pos.expensesTotal)}<br>` +
     `Owner withdrawals: −${money(pos.ownerWithdrawals)}<br>` +
     `Cash shortage adjustments: −${money(pos.cashShortage)}<br>` +
@@ -2915,7 +3611,14 @@ async function renderCashPosition(){
     entries.push({ date: t.date, desc: `Credit payment — ${acct?.name||'Customer'}`, amount: t.amount||0 });
   }
   for (const r of allReceiptsForCash.filter(r=>r.type==='PURCHASE')){
-    entries.push({ date: r.date, desc: `Stock purchase — Receipt #${formatReceiptLabel(r)}`, amount: -(r.totalAmount||0) });
+    const items = Array.isArray(r.items) ? r.items : [];
+    const cashPortion = items.length ? items.filter(i=>!i.onCredit).reduce((a,i)=>a+(i.lineTotalCost||0),0) : (r.totalAmount||0);
+    if (cashPortion > 0){
+      entries.push({ date: r.date, desc: `Stock purchase — Receipt #${formatReceiptLabel(r)}${items.length && items.some(i=>i.onCredit) ? ' (cash portion)' : ''}`, amount: -cashPortion });
+    }
+  }
+  for (const t of (await getAllRecords('supplier_transactions')).filter(t=>t.type==='PAYMENT')){
+    entries.push({ date: t.date, desc: `Supplier payment — ${t.supplierName||'Supplier'}`, amount: -(t.amount||0) });
   }
   for (const e of (await getAllRecords('expenses'))){
     entries.push({ date: e.date, desc: `Expense — ${e.item||e.category||'Expense'}`, amount: -(e.amount||0) });
@@ -2935,7 +3638,7 @@ async function renderCashPosition(){
   }
 }
 
-document.getElementById('ca_date') && (document.getElementById('ca_date').valueAsDate = new Date());
+document.getElementById('ca_date') && (document.getElementById('ca_date').value = localDateStr(new Date()));
 guardedClick('addCashAdjustmentBtn', async () => {
   const type = document.getElementById('ca_type').value;
   const amount = Number(document.getElementById('ca_amount').value);
@@ -2990,6 +3693,9 @@ async function selectPurchaseDrug(id){
   document.getElementById('purchaseFormCard').style.display = 'block';
   scrollFormIntoView('purchaseFormCard');
   document.getElementById('purchaseDrugTitle').textContent = d.name;
+  document.getElementById('p_onCredit').checked = false;
+  document.getElementById('p_creditDueDate').value = '';
+  document.getElementById('purchaseCreditFields').style.display = 'none';
 
   const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
   const breakdownLine = d.hasIntermediate
@@ -3067,6 +3773,9 @@ document.getElementById('addToPurchaseCartBtn').addEventListener('click', async 
   const supplier = document.getElementById('p_supplier').value.trim();
   const batchNumber = document.getElementById('p_batch').value.trim();
   const expiryDate = document.getElementById('p_expiry').value;
+  const onCredit = document.getElementById('p_onCredit').checked;
+  const creditDueDate = document.getElementById('p_creditDueDate').value || '';
+  if (onCredit && !supplier){ showToast('Enter a supplier name to buy on credit'); return; }
 
   // "cost" entered above is per STOCK UNIT (e.g. per packet) — the amount actually
   // paid for this line must scale with how much was really purchased, including
@@ -3074,8 +3783,8 @@ document.getElementById('addToPurchaseCartBtn').addEventListener('click', async 
   const quantityInStockUnits = d.baseUnitsPerStock > 0 ? (addedBase / d.baseUnitsPerStock) : 0;
   const lineTotalCost = cost * quantityInStockUnits;
 
-  purchaseCart.push({ drugId: d.id, drugName: d.name, baseUnit: d.baseUnit, intermediateUnit: d.intermediateUnit, addedBase, baseUnitsPerStock: d.baseUnitsPerStock, basePerIntermediate: d.basePerIntermediate, costPerStockUnit: cost, lineTotalCost, quantityInStockUnits, stockUnit: d.stockUnit, supplier, batchNumber, expiryDate });
-  showToast(`Added ${addedBase.toLocaleString()} ${d.baseUnit}(s) of ${d.name} — UGX ${Math.round(lineTotalCost).toLocaleString()}`);
+  purchaseCart.push({ drugId: d.id, drugName: d.name, baseUnit: d.baseUnit, intermediateUnit: d.intermediateUnit, addedBase, baseUnitsPerStock: d.baseUnitsPerStock, basePerIntermediate: d.basePerIntermediate, costPerStockUnit: cost, lineTotalCost, quantityInStockUnits, stockUnit: d.stockUnit, supplier, batchNumber, expiryDate, onCredit, creditDueDate });
+  showToast(`Added ${addedBase.toLocaleString()} ${d.baseUnit}(s) of ${d.name} — UGX ${Math.round(lineTotalCost).toLocaleString()}${onCredit ? ' (credit)' : ''}`);
 
   document.getElementById('purchaseFormCard').style.display = 'none';
   selectedPurchaseDrug = null;
@@ -3118,15 +3827,16 @@ document.getElementById('clearPurchaseCartBtn').addEventListener('click', () => 
 guardedClick('completePurchaseBtn', async () => {
   if (purchaseCart.length === 0) return;
   const grandCost = purchaseCart.reduce((s,i) => s + i.lineTotalCost, 0);
-  const itemsList = purchaseCart.map(i => `${formatPurchaseQuantity(i)} ${escapeHtml(i.drugName)} — UGX ${Math.round(i.lineTotalCost).toLocaleString()}`).join('\n');
-  if (!confirm(`Complete this purchase?\n\n${itemsList}\n\nGrand total cost: UGX ${Math.round(grandCost).toLocaleString()}`)) return;
+  const creditPortion = purchaseCart.filter(i=>i.onCredit).reduce((s,i)=>s+i.lineTotalCost,0);
+  const itemsList = purchaseCart.map(i => `${formatPurchaseQuantity(i)} ${escapeHtml(i.drugName)} — UGX ${Math.round(i.lineTotalCost).toLocaleString()}${i.onCredit?' (CREDIT)':''}`).join('\n');
+  if (!confirm(`Complete this purchase?\n\n${itemsList}\n\nGrand total cost: UGX ${Math.round(grandCost).toLocaleString()}${creditPortion>0?`\nOf which on credit: UGX ${Math.round(creditPortion).toLocaleString()}`:''}`)) return;
 
   const purchaseDisplayNo = await nextReceiptDisplayNumber('PURCHASE');
   const purchaseLabel = `P-${purchaseDisplayNo}`;
   const receiptId = await addRecord('receipts', {
     type: 'PURCHASE', displayNumber: purchaseDisplayNo, date: new Date().toISOString(), cashier: activeUserName,
     itemCount: purchaseCart.length, totalAmount: grandCost,
-    items: purchaseCart.map(i => ({ drugId: i.drugId, drugName: i.drugName, addedBase: i.addedBase, baseUnit: i.baseUnit, stockUnit: i.stockUnit, intermediateUnit: i.intermediateUnit, baseUnitsPerStock: i.baseUnitsPerStock, basePerIntermediate: i.basePerIntermediate, costPerStockUnit: i.costPerStockUnit, lineTotalCost: i.lineTotalCost, supplier: i.supplier, batchNumber: i.batchNumber, expiryDate: i.expiryDate }))
+    items: purchaseCart.map(i => ({ drugId: i.drugId, drugName: i.drugName, addedBase: i.addedBase, baseUnit: i.baseUnit, stockUnit: i.stockUnit, intermediateUnit: i.intermediateUnit, baseUnitsPerStock: i.baseUnitsPerStock, basePerIntermediate: i.basePerIntermediate, costPerStockUnit: i.costPerStockUnit, lineTotalCost: i.lineTotalCost, supplier: i.supplier, batchNumber: i.batchNumber, expiryDate: i.expiryDate, onCredit: !!i.onCredit }))
   });
 
   for (const item of purchaseCart){
@@ -3145,16 +3855,33 @@ guardedClick('completePurchaseBtn', async () => {
 
     await addRecord('stock_transactions', {
       drugId: item.drugId, type: 'PURCHASE', baseUnitsChange: item.addedBase,
-      note: `Purchase${item.batchNumber ? ' — batch ' + item.batchNumber : ''}${item.supplier ? ' from ' + item.supplier : ''} (receipt #${purchaseLabel})`,
+      note: `Purchase${item.batchNumber ? ' — batch ' + item.batchNumber : ''}${item.supplier ? ' from ' + item.supplier : ''} (receipt #${purchaseLabel})${item.onCredit ? ' — ON CREDIT' : ''}`,
       batchId, date: new Date().toISOString(), receiptId, user: activeUserName
     });
 
     if (item.supplier){
-      await putRecord('suppliers', { name: item.supplier });
+      const existingSupplier = await getRecord('suppliers', item.supplier).catch(()=>null);
+      await putRecord('suppliers', { ...(existingSupplier||{}), name: item.supplier });
+    }
+
+    if (item.onCredit){
+      await addRecord('supplier_transactions', {
+        supplierName: item.supplier, type: 'CREDIT_PURCHASE', amount: item.lineTotalCost,
+        receiptId, date: new Date().toISOString(),
+        description: `Credit purchase receipt #${purchaseLabel} — ${item.drugName}`,
+        dueDate: item.creditDueDate || ''
+      });
     }
   }
 
-  showToast(`Purchase complete — receipt #${purchaseLabel}, UGX ${Math.round(grandCost).toLocaleString()}`);
+  showToast(`Purchase complete — receipt #${purchaseLabel}, UGX ${Math.round(grandCost).toLocaleString()}${creditPortion>0?` (UGX ${Math.round(creditPortion).toLocaleString()} on credit)`:''}`);
+  const lastPurchaseBar=document.getElementById('lastPurchaseReceiptBar');
+  if(lastPurchaseBar){
+    lastPurchaseBar.style.display='block';
+    document.getElementById('lastPurchaseReceiptText').textContent=`Receipt #${purchaseLabel} — UGX ${Math.round(grandCost).toLocaleString()}`;
+    document.getElementById('shareLastPurchaseReceiptBtn').onclick=()=>shareReceiptById(receiptId);
+    document.getElementById('saveLastPurchaseReceiptBtn').onclick=()=>saveReceiptById(receiptId);
+  }
   purchaseCart = [];
   renderPurchaseCart();
   renderRecentPurchases();
@@ -3910,6 +4637,7 @@ async function editPurchaseCartItem(idx){
   const d=await getRecord('drugs',item.drugId); const bd=PackagingEngine.baseToBreakdown(item.addedBase,d.baseUnitsPerStock,d.basePerIntermediate);
   document.getElementById('p_qtyStock').value=bd.stockUnits;document.getElementById('p_qtyInter').value=bd.intermediateUnits;document.getElementById('p_qtyBase').value=bd.looseBase;
   document.getElementById('p_cost').value=item.costPerStockUnit;document.getElementById('p_supplier').value=item.supplier||'';document.getElementById('p_batch').value=item.batchNumber||'';document.getElementById('p_expiry').value=item.expiryDate||'';
+  document.getElementById('p_onCredit').checked=!!item.onCredit;document.getElementById('p_creditDueDate').value=item.creditDueDate||'';document.getElementById('purchaseCreditFields').style.display=item.onCredit?'block':'none';
   document.getElementById('addToPurchaseCartBtn').textContent='Save Changes';
 }
 document.getElementById('addToPurchaseCartBtn').addEventListener('click',async(e)=>{
@@ -3918,14 +4646,16 @@ document.getElementById('addToPurchaseCartBtn').addEventListener('click',async(e
   const qtyStock=Number(document.getElementById('p_qtyStock').value)||0,qtyInter=Number(document.getElementById('p_qtyInter').value)||0,qtyBase=Number(document.getElementById('p_qtyBase').value)||0;
   const addedBase=PackagingEngine.openingStockToBase(qtyStock,d.baseUnitsPerStock,qtyInter,d.basePerIntermediate,qtyBase); if(addedBase<=0){showToast('Enter a purchase quantity');return;}
   const cost=Number(document.getElementById('p_cost').value)||0,supplier=document.getElementById('p_supplier').value.trim(),batchNumber=document.getElementById('p_batch').value.trim(),expiryDate=document.getElementById('p_expiry').value;
+  const onCredit=document.getElementById('p_onCredit').checked, creditDueDate=document.getElementById('p_creditDueDate').value||'';
+  if(onCredit && !supplier){showToast('Enter a supplier name to buy on credit');return;}
   if(cost<=0&&!confirm('Cost is UGX 0. Save anyway?'))return;
   const quantityInStockUnits=addedBase/d.baseUnitsPerStock,lineTotalCost=cost*quantityInStockUnits;
-  purchaseCart[editingPurchaseIndex]={...old,addedBase,baseUnit:d.baseUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate,costPerStockUnit:cost,lineTotalCost,quantityInStockUnits,stockUnit:d.stockUnit,supplier,batchNumber,expiryDate};
+  purchaseCart[editingPurchaseIndex]={...old,addedBase,baseUnit:d.baseUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate,costPerStockUnit:cost,lineTotalCost,quantityInStockUnits,stockUnit:d.stockUnit,supplier,batchNumber,expiryDate,onCredit,creditDueDate};
   editingPurchaseIndex=null;document.getElementById('addToPurchaseCartBtn').textContent='Add to Order';document.getElementById('purchaseFormCard').style.display='none';selectedPurchaseDrug=null;renderPurchaseCart();showToast('Purchase item updated');
 },true);
 renderPurchaseCart=function(){
  const card=document.getElementById('purchaseCartCard'),container=document.getElementById('purchaseCartItems');if(!purchaseCart.length){card.style.display='none';return;}card.style.display='block';
- container.innerHTML=purchaseCart.map((item,idx)=>`<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span>${escapeHtml(item.drugName)}<br>${formatPurchaseQuantity(item)}<br>${money(item.costPerStockUnit)} per ${escapeHtml(item.stockUnit)} → <b>${money(item.lineTotalCost)}</b>${item.batchNumber?' · batch '+escapeHtml(item.batchNumber):''}${item.expiryDate?' · exp '+escapeHtml(item.expiryDate):''}</span><span><button class="btn small" onclick="editPurchaseCartItem(${idx})">EDIT</button> <button class="btn danger small" onclick="removePurchaseCartItem(${idx})">✕</button></span></div>`).join('');
+ container.innerHTML=purchaseCart.map((item,idx)=>`<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span>${escapeHtml(item.drugName)}<br>${formatPurchaseQuantity(item)}<br>${money(item.costPerStockUnit)} per ${escapeHtml(item.stockUnit)} → <b>${money(item.lineTotalCost)}</b>${item.onCredit?' · <b>CREDIT</b>':''}${item.batchNumber?' · batch '+escapeHtml(item.batchNumber):''}${item.expiryDate?' · exp '+escapeHtml(item.expiryDate):''}</span><span><button class="btn small" onclick="editPurchaseCartItem(${idx})">EDIT</button> <button class="btn danger small" onclick="removePurchaseCartItem(${idx})">✕</button></span></div>`).join('');
  const total=purchaseCart.reduce((a,i)=>a+i.lineTotalCost,0);document.getElementById('purchaseCartTotal').textContent=`Grand total cost: ${money(total)} (${purchaseCart.length} item(s))`;
 }
 
@@ -4010,13 +4740,76 @@ async function recordCreditPayment(id){
 document.getElementById('addCreditCustomerBtn')?.addEventListener('click',async()=>{const name=document.getElementById('creditNewName').value.trim();if(!name){showToast('Enter customer name');return;}await addRecord('credit_accounts',{name,phone:document.getElementById('creditNewPhone').value.trim(),creditLimit:Number(document.getElementById('creditNewLimit').value)||0,note:document.getElementById('creditNewNote').value.trim(),active:true,createdAt:new Date().toISOString()});document.getElementById('creditNewName').value='';showToast('Customer added');renderCreditCustomers();});
 document.getElementById('creditSearch')?.addEventListener('input',renderCreditCustomers);
 
+async function supplierBalance(name){
+  const txs = await getRecordsByIndex('supplier_transactions','supplierName',name);
+  return txs.reduce((a,t)=> a + (t.type==='CREDIT_PURCHASE' ? (t.amount||0) : -(t.amount||0)), 0);
+}
+
+async function renderSuppliersList(){
+  const box=document.getElementById('suppliersList'); if(!box) return;
+  let suppliers = await getAllRecords('suppliers');
+  const q=(document.getElementById('supplierSearch')?.value||'').toLowerCase();
+  suppliers = suppliers.filter(s=>!q || s.name.toLowerCase().includes(q) || (s.phone||'').includes(q));
+  const rows=[];
+  for(const s of suppliers){
+    const b = await supplierBalance(s.name);
+    rows.push({s,b});
+  }
+  rows.sort((a,b)=>b.b-a.b); // largest balance owed first
+  box.innerHTML = rows.map(({s,b})=>`<div class="history-row supplier-row" data-name="${escapeHtml(s.name)}"><b>${escapeHtml(s.name)}</b>${b>0?' <span class="pill danger">Owed</span>':''}<br><span class="meta">${escapeHtml(s.phone||'No phone')} · Balance owed: <b>${money(b)}</b></span></div>`).join('') || '<div class="empty">No suppliers yet — add one during a Purchase.</div>';
+  box.querySelectorAll('.supplier-row').forEach(row=>{
+    row.addEventListener('click', ()=>openSupplierAccount(row.dataset.name));
+  });
+}
+document.getElementById('supplierSearch')?.addEventListener('input',renderSuppliersList);
+
+async function openSupplierAccount(name){
+  const b = await supplierBalance(name);
+  const s = (await getAllRecords('suppliers')).find(x=>x.name===name) || {name};
+  document.getElementById('supplierAccountCard').style.display='block';
+  document.getElementById('supplierAccountTitle').textContent = s.name;
+  document.getElementById('supplierAccountSummary').innerHTML = `Phone: ${escapeHtml(s.phone||'—')}<br>Balance owed: <b>${money(b)}</b>`;
+  document.getElementById('recordSupplierPaymentBtn').onclick = ()=>recordSupplierPayment(name);
+  document.getElementById('editSupplierPhoneBtn').onclick = ()=>editSupplierPhone(name, s.phone||'');
+  const txs = (await getRecordsByIndex('supplier_transactions','supplierName',name)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  document.getElementById('supplierAccountTransactions').innerHTML = txs.map(t=>
+    `<div class="history-row"><span class="pill">${escapeHtml(t.type)}</span> ${money(t.amount||0)}<br><span class="meta">${new Date(t.date).toLocaleString()} · ${escapeHtml(t.description||'')}${t.dueDate?' · due '+escapeHtml(t.dueDate):''}</span></div>`
+  ).join('') || '<div class="empty">No transactions.</div>';
+  document.getElementById('supplierAccountCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function recordSupplierPayment(name){
+  const bal = await supplierBalance(name);
+  if(bal<=0){showToast('No outstanding balance for this supplier');return;}
+  const raw=prompt(`Enter payment amount to ${name}. Outstanding: UGX ${Math.round(bal).toLocaleString()}`);
+  if(raw===null)return;
+  const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<=0){showToast('Enter a valid payment amount');return;}
+  if(amount>bal){
+    alert(`Payment cannot be greater than the outstanding balance.\n\nOutstanding: UGX ${Math.round(bal).toLocaleString()}\nEntered: UGX ${Math.round(amount).toLocaleString()}`);
+    return;
+  }
+  await addRecord('supplier_transactions',{supplierName:name,type:'PAYMENT',amount,date:new Date().toISOString(),description:'Payment to supplier'});
+  showToast(amount===bal?'Supplier fully paid':'Payment recorded');
+  openSupplierAccount(name); renderSuppliersList(); refreshDashboard();
+}
+
+async function editSupplierPhone(name, currentPhone){
+  const raw = prompt(`Phone number for ${name}:`, currentPhone);
+  if (raw===null) return;
+  const existing = await getRecord('suppliers', name).catch(()=>null);
+  await putRecord('suppliers', { ...(existing||{name}), phone: raw.trim() });
+  showToast('Phone updated');
+  openSupplierAccount(name); renderSuppliersList();
+}
+
 async function renderHistory(){
  const type=document.getElementById('historyType').value,period=document.getElementById('historyPeriod').value,q=(document.getElementById('historySearch').value||'').toLowerCase();
  const r=rangeFor(period,document.getElementById('historyFrom').value,document.getElementById('historyTo').value);let html='';
  if(type==='SALE'||type==='PURCHASE'){
   const rs=(await getAllRecords('receipts')).filter(x=>x.type===type).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   const drugCacheForHistory=type==='SALE'?await getAllRecords('drugs'):null;
-  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}</span></summary><div style="margin-top:8px">${lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${type==='SALE' ? formatSaleQuantity(i,drugCacheForHistory) : formatPurchaseQuantity(i)}</span><strong>${money(i.total??i.lineTotalCost??0)}</strong></div>`).join(''):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
+  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}</span></summary><div style="margin-top:8px">${lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${type==='SALE' ? formatSaleQuantity(i,drugCacheForHistory) : formatPurchaseQuantity(i)}</span><strong>${money(i.total??i.lineTotalCost??0)}</strong></div>`).join(''):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button></div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
  } else if(type==='EXPENSE'){
   const rows=(await getAllRecords('expenses')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   html=rows.length?rows.map(x=>`<details class="history-receipt"><summary><b>${escapeHtml(x.category||'Expense')}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)}${x.note?' · '+escapeHtml(x.note):''}</span></summary><div style="margin-top:8px">${Array.isArray(x.items)&&x.items.length?x.items.map(i=>`<div class="line"><span>${escapeHtml(i.item||'Item')}<br>${i.qty??''} ${escapeHtml(i.unit||'unit')}(s)</span><strong>${money(i.amount||0)}</strong></div>`).join(''):'<div class="meta">Single-line expense</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.amount||0)}</b></div></div></details>`).join(''):'<div class="empty">No records in this period.</div>';
@@ -4053,21 +4846,109 @@ async function renderHistory(){
 document.getElementById('historyPeriod')?.addEventListener('change',()=>{document.getElementById('historyCustom').style.display=document.getElementById('historyPeriod').value==='custom'?'block':'none';});document.getElementById('historyRefreshBtn')?.addEventListener('click',renderHistory);document.getElementById('historySearch')?.addEventListener('input',renderHistory);
 
 // Dashboard metrics.
+function updateDashPeriodSummaryText(){
+  const summaryEl = document.getElementById('dashPeriodSummary');
+  if (!summaryEl) return;
+  const panel = document.getElementById('dashPeriodPicker');
+  const isOpen = panel && panel.style.display !== 'none';
+  const periodNames = {today:'Day', week:'Week', month:'Month', year:'Year', custom:'Custom'};
+  const r = computeTrendPageRange(dashPeriodType, dashAnchorDate, document.getElementById('dashFrom')?.value, document.getElementById('dashTo')?.value);
+  summaryEl.innerHTML = `${periodNames[dashPeriodType]||dashPeriodType} (${formatTrendRangeLabel(r.from,r.to)}) ${isOpen?'&#9652;':'&#9662;'}`;
+}
+function toggleDashPeriodPicker(){
+  const panel = document.getElementById('dashPeriodPicker');
+  panel.style.display = panel.style.display!=='none' ? 'none' : 'block';
+  updateDashPeriodSummaryText();
+}
+
+let dashPeriodType = 'week';
+let dashAnchorDate = new Date();
+
+async function computeCashMovementForPeriod(from, to){
+  const inRange = d => { const dt=new Date(d); return dt>=from && dt<=to; };
+  let movement = 0;
+  for (const s of await getAllRecords('sales')) if (s.paymentStatus!=='CREDIT' && inRange(s.date)) movement += s.total||0;
+  for (const t of await getAllRecords('credit_transactions')) if (t.type==='PAYMENT' && inRange(t.date)) movement += t.amount||0;
+  for (const e of await getAllRecords('expenses')) if (inRange(e.date)) movement -= e.amount||0;
+  for (const r of (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE')){
+    if (!inRange(r.date)) continue;
+    const items = Array.isArray(r.items) ? r.items : [];
+    const cashPortion = items.length ? items.filter(i=>!i.onCredit).reduce((a,i)=>a+(i.lineTotalCost||0),0) : (r.totalAmount||0);
+    movement -= cashPortion;
+  }
+  for (const t of await getAllRecords('supplier_transactions')) if (t.type==='PAYMENT' && inRange(t.date)) movement -= t.amount||0;
+  for (const a of await getAllRecords('cash_adjustments')){
+    if (!inRange(a.date)) continue;
+    const amt = Number(a.amount)||0;
+    if (a.type==='owner_deposit'||a.type==='other_income'||a.type==='cash_surplus') movement += amt;
+    else if (a.type==='owner_withdrawal'||a.type==='cash_shortage') movement -= amt;
+  }
+  return movement;
+}
+
 async function refreshDashboard(){
  const drugs=(await getAllRecords('drugs')).filter(d=>d.active!==false);document.getElementById('sumCount').textContent=drugs.length;let low=0,value=0;for(const d of drugs){if(d.reorderLevel>0&&d.currentStockBase<=d.reorderLevel*d.baseUnitsPerStock)low++;value+=((d.wholesale||0)/(d.baseUnitsPerStock||1))*d.currentStockBase;}document.getElementById('sumLow').textContent=low;document.getElementById('sumValue').textContent=Math.round(value).toLocaleString();
- const r=rangeFor('today');const sales=(await getAllRecords('sales')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to);document.getElementById('sumSalesToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0),0)).toLocaleString();document.getElementById('sumProfitToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0)-(x.costOfGoods||0),0)-((await getAllRecords('expenses')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to).reduce((a,x)=>a+(x.amount||0),0))).toLocaleString();document.getElementById('sumTxnsToday').textContent=(await getAllRecords('receipts')).filter(x=>x.type==='SALE'&&new Date(x.date)>=r.from&&new Date(x.date)<=r.to).length;
+ const r=computeTrendPageRange(dashPeriodType, dashAnchorDate, document.getElementById('dashFrom')?.value, document.getElementById('dashTo')?.value);
+ const dashRangeLabelEl=document.getElementById('dashRangeLabel');
+ if(dashRangeLabelEl) dashRangeLabelEl.textContent=formatTrendRangeLabel(r.from,r.to);
+ updateDashPeriodSummaryText();
+ const sales=(await getAllRecords('sales')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to);document.getElementById('sumSalesToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0),0)).toLocaleString();document.getElementById('sumProfitToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0)-(x.costOfGoods||0),0)-((await getAllRecords('expenses')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to).reduce((a,x)=>a+(x.amount||0),0))).toLocaleString();
  document.getElementById('sumExpensesToday').textContent=Math.round((await getAllRecords('expenses')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to).reduce((a,x)=>a+(x.amount||0),0)).toLocaleString();
+ const cashMovement = await computeCashMovementForPeriod(r.from, r.to);
+ const cashMovementEl = document.getElementById('sumCashMovement');
+ if (cashMovementEl){
+   cashMovementEl.textContent = (cashMovement<0?'-':'') + Math.abs(Math.round(cashMovement)).toLocaleString();
+   cashMovementEl.closest('.metric-card')?.classList.toggle('alert', cashMovement<0);
+ }
+ const txnsPeriodEl = document.getElementById('sumTxnsPeriod');
+ if (txnsPeriodEl){
+   txnsPeriodEl.textContent = (await getAllRecords('receipts')).filter(x=>x.type==='SALE'&&new Date(x.date)>=r.from&&new Date(x.date)<=r.to).length;
+ }
  const configured=drugs.filter(d=>d.reorderLevel>0);const toBuyCount=configured.filter(d=>d.currentStockBase<=d.reorderLevel*d.baseUnitsPerStock).length;document.getElementById('sumToBuy').textContent=toBuyCount;
  document.getElementById('sumToBuy').closest('.chip-card')?.classList.toggle('alert',toBuyCount>0);
  const batches=await getAllRecords('batches'),expired=batches.filter(b=>b.remainingBase>0&&b.expiryDate&&daysUntil(b.expiryDate)<0),soon=batches.filter(b=>b.remainingBase>0&&b.expiryDate&&daysUntil(b.expiryDate)>=0&&daysUntil(b.expiryDate)<=30);document.getElementById('sumExpired').textContent=expired.length;document.getElementById('sumExpiringSoon').textContent=soon.length;
- const cs=await getAllRecords('credit_accounts');let outstanding=0,count=0,overdueCount=0;for(const c of cs){const b=await customerBalance(c.id);if(b>0){count++;outstanding+=b;const rating=await customerRating(c.id);if(rating==='OVERDUE')overdueCount++;}}document.getElementById('sumCreditCustomers').textContent=count;document.getElementById('sumCreditOutstanding').textContent=Math.round(outstanding).toLocaleString();
+ const cs=await getAllRecords('credit_accounts');let outstanding=0,overdueCount=0;for(const c of cs){const b=await customerBalance(c.id);if(b>0){outstanding+=b;const rating=await customerRating(c.id);if(rating==='OVERDUE')overdueCount++;}}document.getElementById('sumCreditOutstanding').textContent=Math.round(outstanding).toLocaleString();
  document.getElementById('sumCreditOutstanding').closest('.metric-card')?.classList.toggle('alert',outstanding>0);
+ const suppliers=await getAllRecords('suppliers');let supplierOwed=0;for(const s of suppliers){supplierOwed+=await supplierBalance(s.name);}document.getElementById('sumSupplierOwed').textContent=Math.round(supplierOwed).toLocaleString();
+ document.getElementById('sumSupplierOwed').closest('.metric-card')?.classList.toggle('alert',supplierOwed>0);
  const cashPos = await computeCashPosition();
  document.getElementById('sumRealCash').textContent = money(cashPos.realCash);
  checkLowStockImmediate(drugs);
  scheduleExpiryMilestones(batches, drugs);
  scheduleCreditDueMilestones(cs);
 }
+
+document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    dashPeriodType = btn.dataset.period;
+    document.getElementById('dashCustomRange').style.display = dashPeriodType==='custom' ? 'block' : 'none';
+    document.getElementById('dashRangeNav').style.display = dashPeriodType==='custom' ? 'none' : 'flex';
+    if (dashPeriodType==='custom' && !document.getElementById('dashFrom').value){
+      const {from,to} = computeTrendPageRange('week', dashAnchorDate);
+      document.getElementById('dashFrom').value = localDateStr(from);
+      document.getElementById('dashTo').value = localDateStr(to);
+    }
+    refreshDashboard();
+  });
+});
+document.getElementById('dashPrevBtn')?.addEventListener('click', ()=>{
+  if (dashPeriodType==='today') dashAnchorDate.setDate(dashAnchorDate.getDate()-1);
+  else if (dashPeriodType==='week') dashAnchorDate.setDate(dashAnchorDate.getDate()-7);
+  else if (dashPeriodType==='month') dashAnchorDate.setMonth(dashAnchorDate.getMonth()-1);
+  else if (dashPeriodType==='year') dashAnchorDate.setFullYear(dashAnchorDate.getFullYear()-1);
+  refreshDashboard();
+});
+document.getElementById('dashNextBtn')?.addEventListener('click', ()=>{
+  if (dashPeriodType==='today') dashAnchorDate.setDate(dashAnchorDate.getDate()+1);
+  else if (dashPeriodType==='week') dashAnchorDate.setDate(dashAnchorDate.getDate()+7);
+  else if (dashPeriodType==='month') dashAnchorDate.setMonth(dashAnchorDate.getMonth()+1);
+  else if (dashPeriodType==='year') dashAnchorDate.setFullYear(dashAnchorDate.getFullYear()+1);
+  refreshDashboard();
+});
+document.getElementById('dashFrom')?.addEventListener('change', refreshDashboard);
+document.getElementById('dashTo')?.addEventListener('change', refreshDashboard);
 
 // Low stock only ever becomes true as a result of something happening while
 // the app is open (a sale, a purchase, an edited reorder level) — so instead
@@ -4195,6 +5076,7 @@ async function showCreditCustomerMatch(){
 document.getElementById('creditCustomerName')?.addEventListener('input',()=>{refreshCreditCustomerSuggestions();showCreditCustomerMatch();});
 // Credit toggle.
 document.getElementById('sellOnCredit')?.addEventListener('change',e=>{document.getElementById('creditFields').style.display=e.target.checked?'block':'none';});
+document.getElementById('p_onCredit')?.addEventListener('change',e=>{document.getElementById('purchaseCreditFields').style.display=e.target.checked?'block':'none';});
 
 // Full backup export now lives solely on Settings > Share/Save Backup (see shareBackup() below).
 
@@ -4220,6 +5102,89 @@ function isNativeApp(){
 // to write the file with the native Filesystem plugin, then hand its real
 // file URI to the native Share plugin, which opens Android's actual share
 // sheet (Drive, WhatsApp, Files, Bluetooth, etc. all appear here correctly).
+async function buildReceiptText(receiptId){
+  const r = await getRecord('receipts', receiptId);
+  if (!r) return null;
+  const shopName = (await getRecord('settings','shop_shopName').catch(()=>null))?.value || 'MediStock Pro';
+  const shopPhone = (await getRecord('settings','shop_phone').catch(()=>null))?.value || '';
+  const shopAddress = (await getRecord('settings','shop_address').catch(()=>null))?.value || '';
+  const label = formatReceiptLabel(r);
+  const when = new Date(r.date).toLocaleString();
+  const items = Array.isArray(r.items) ? r.items : [];
+  const drugCache = new Map((await getAllRecords('drugs')).map(d=>[d.id,d]));
+
+  const lines = [];
+  lines.push(shopName);
+  if (shopAddress) lines.push(shopAddress);
+  if (shopPhone) lines.push('Tel: '+shopPhone);
+  lines.push('--------------------------------');
+  lines.push(`${r.type==='SALE'?'SALES':'PURCHASE'} RECEIPT #${label}`);
+  lines.push(when);
+  if (r.cashier) lines.push('Served by: '+r.cashier);
+  lines.push('--------------------------------');
+  for (const i of items){
+    const qtyText = r.type==='SALE' ? formatSaleQuantity(i, drugCache) : formatPurchaseQuantity(i);
+    const amt = i.total ?? i.lineTotalCost ?? 0;
+    lines.push(`${i.drugName}`);
+    lines.push(`  ${qtyText} - UGX ${Math.round(amt).toLocaleString()}`);
+  }
+  lines.push('--------------------------------');
+  lines.push(`TOTAL: UGX ${Math.round(r.totalAmount||0).toLocaleString()}`);
+  if (r.type==='SALE'){
+    lines.push(`Payment: ${r.paymentStatus==='CREDIT' ? 'ON CREDIT'+(r.customerName?' - '+r.customerName:'') : 'PAID (CASH)'}`);
+  }
+  lines.push('--------------------------------');
+  lines.push('Thank you for your business!');
+
+  const dateKey = new Date(r.date).toISOString().slice(0,10);
+  return { text: lines.join('\n'), filename: `Receipt-${label}-${dateKey}.txt`, label };
+}
+
+async function shareReceiptById(id){
+  const built = await buildReceiptText(id);
+  if (!built){ showToast('Receipt not found'); return; }
+  if (isNativeApp()){
+    try{
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const Share = window.Capacitor.Plugins.Share;
+      if (!Filesystem || !Share){ alert('This version of the app is missing a required component (Filesystem/Share). Please update to the latest build.'); return; }
+      const writeResult = await Filesystem.writeFile({ path: built.filename, data: built.text, directory: 'CACHE', encoding: 'utf8' });
+      await Share.share({ title: 'MediStock Pro Receipt', text: `Receipt #${built.label}`, url: writeResult.uri, dialogTitle: 'Share receipt' });
+      showToast('Receipt ready to share');
+    }catch(e){
+      if (String(e && e.message || e).toLowerCase().includes('cancel')) return;
+      alert('Could not share the receipt: ' + (e && e.message ? e.message : e));
+    }
+    return;
+  }
+  const file = new File([new Blob([built.text],{type:'text/plain'})], built.filename, {type:'text/plain'});
+  if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({title:'MediStock Pro Receipt', text:`Receipt #${built.label}`, files:[file]}); showToast('Receipt shared'); return; }
+    catch(e){ if (e.name==='AbortError') return; }
+  }
+  const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=built.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  showToast('Receipt downloaded');
+}
+
+async function saveReceiptById(id){
+  const built = await buildReceiptText(id);
+  if (!built){ showToast('Receipt not found'); return; }
+  if (!isNativeApp()){
+    const blob = new Blob([built.text],{type:'text/plain'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=built.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    showToast('Receipt downloaded');
+    return;
+  }
+  try{
+    const Filesystem = window.Capacitor.Plugins.Filesystem;
+    if (!Filesystem){ alert('This version of the app is missing a required component (Filesystem). Please update to the latest build.'); return; }
+    await Filesystem.writeFile({ path: built.filename, data: built.text, directory: 'DOCUMENTS', encoding: 'utf8' });
+    showToast(`Saved to phone: ${built.filename}`);
+  }catch(e){
+    alert('Could not save the receipt: ' + (e && e.message ? e.message : e));
+  }
+}
+
 async function nativeSaveOrShareBackup(file, toastMessage){
   try{
     const Filesystem = window.Capacitor.Plugins.Filesystem;
@@ -4238,6 +5203,30 @@ async function nativeSaveOrShareBackup(file, toastMessage){
     alert('Could not prepare the backup file: ' + (e && e.message ? e.message : e));
   }
 }
+
+async function saveBackupToPhone(){
+  const status = document.getElementById('saveBackupToPhoneStatus');
+  const file = await buildBackupFile();
+  if (!isNativeApp()){
+    const blob = new Blob([await file.text()],{type:'application/json'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    if (status) status.textContent = `Downloaded: ${file.name}`;
+    showToast('Backup downloaded');
+    return;
+  }
+  try{
+    const Filesystem = window.Capacitor.Plugins.Filesystem;
+    if (!Filesystem){ alert('This version of the app is missing a required component (Filesystem). Please update to the latest build.'); return; }
+    const text = await file.text();
+    await Filesystem.writeFile({ path: file.name, data: text, directory: 'DOCUMENTS', encoding: 'utf8' });
+    if (status) status.textContent = `Saved to phone: ${file.name}`;
+    showToast('Backup saved to phone storage');
+  }catch(e){
+    if (status) status.textContent = 'Could not save the backup: ' + (e && e.message ? e.message : e);
+    alert('Could not save the backup: ' + (e && e.message ? e.message : e));
+  }
+}
+document.getElementById('saveBackupToPhoneBtn')?.addEventListener('click',saveBackupToPhone);
 
 async function shareBackup(){
   const file=await buildBackupFile();
