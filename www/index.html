@@ -4397,7 +4397,7 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
   try {
     const text = await file.text();
     const backup = JSON.parse(text);
-    const storeNames = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log'];
+    const storeNames = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log','cash_adjustments','supplier_transactions'];
 
     // Safety check FIRST, before touching any existing data. A Bulk Import
     // drug list is a plain array — restoring one here used to silently wipe
@@ -4411,17 +4411,43 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
       return;
     }
 
-    for (const storeName of storeNames){
-      await clearStore(storeName);
-      if (!Array.isArray(backup[storeName])) continue;
-      for (const record of backup[storeName]){
-        await tx(storeName, 'readwrite').put(record);
-      }
+    function putRecordInTx(store, record){
+      return new Promise((resolve, reject) => {
+        const req = store.put(record);
+        req.onsuccess = () => resolve();
+        req.onerror = (e) => reject(e.target.error);
+      });
     }
 
-    statusBox.innerHTML = `<div class="badge ok">Restore complete</div>`;
-    showToast('Backup restored — reloading...');
-    setTimeout(() => location.reload(), 1200);
+    const results = [];
+    for (const storeName of storeNames){
+      await clearStore(storeName);
+      if (!Array.isArray(backup[storeName])){ results.push({storeName, total:0, failed:0}); continue; }
+      const store = tx(storeName, 'readwrite');
+      let failed = 0;
+      const failedDetails = [];
+      for (const record of backup[storeName]){
+        try {
+          await putRecordInTx(store, record);
+        } catch(err){
+          failed++;
+          failedDetails.push(err && err.message ? err.message : String(err));
+        }
+      }
+      results.push({storeName, total: backup[storeName].length, failed, failedDetails});
+    }
+
+    const anyFailed = results.some(r => r.failed > 0);
+    if (anyFailed){
+      const lines = results.filter(r=>r.failed>0).map(r=>`${r.storeName}: ${r.failed} of ${r.total} record(s) failed — ${r.failedDetails.slice(0,3).join('; ')}${r.failedDetails.length>3?' ...':''}`);
+      statusBox.innerHTML = `<div class="badge low">Restore completed with problems — some records could not be saved:<br>${lines.map(l=>escapeHtml(l)).join('<br>')}</div>`;
+      showToast('Restore finished, but some records failed — see the message above');
+      setTimeout(() => location.reload(), 4000);
+    } else {
+      statusBox.innerHTML = `<div class="badge ok">Restore complete — ${results.reduce((a,r)=>a+r.total,0)} record(s) restored across ${results.length} store(s).</div>`;
+      showToast('Backup restored — reloading...');
+      setTimeout(() => location.reload(), 1200);
+    }
   } catch (err){
     statusBox.innerHTML = `<div class="badge low">Restore failed: ${escapeHtml(err.message)}</div>`;
   }
@@ -5089,7 +5115,7 @@ restoreBtn?.addEventListener('change',()=>{});
 const originalRenderDrugList=renderDrugList;
 renderDrugList=async function(filterText=''){await originalRenderDrugList(filterText);await refreshDashboard();};
 
-async function buildBackupFile(){const names=['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log'];const data={exportedAt:new Date().toISOString(),appVersion:'MediStock Pro V2.5.0'};for(const n of names)data[n]=await getAllRecords(n);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});return new File([blob],`MediStockPro-Backup-${todayKey()}.json`,{type:'application/json'});}
+async function buildBackupFile(){const names=['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log','cash_adjustments','supplier_transactions'];const data={exportedAt:new Date().toISOString(),appVersion:'MediStock Pro V2.5.0'};for(const n of names)data[n]=await getAllRecords(n);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});return new File([blob],`MediStockPro-Backup-${todayKey()}.json`,{type:'application/json'});}
 
 function isNativeApp(){
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
