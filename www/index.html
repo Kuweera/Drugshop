@@ -255,6 +255,9 @@
   .quickaction-btn{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; background:var(--card); border:1px solid var(--line); border-radius:10px;}
   .quickaction-btn .qa-icon{font-size:17px; line-height:1;}
   .quickaction-btn .qa-lbl{font-size:10.5px; font-weight:600; color:var(--ink);}
+  .quickaction-btn.qa-featured{padding:10px 4px;}
+  .quickaction-btn.qa-featured .qa-icon{font-size:20px;}
+  .quickaction-btn.qa-featured .qa-lbl{font-size:11.5px;}
 
   .trend-range-nav{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 4px; background:var(--teal-tint); border-radius:10px;}
   .trend-range-nav span{font-size:13px; font-weight:600; color:var(--teal-dark); flex:1; text-align:center;}
@@ -372,7 +375,7 @@
   <section id="view-dashboard" class="view active">
     <div class="dashboard-section-label">⚡ Quick Actions</div>
     <div class="quickaction-grid">
-      <button class="quickaction-btn" onclick="goView('sell')"><span class="qa-icon">💊</span><span class="qa-lbl">Sell</span></button>
+      <button class="quickaction-btn qa-featured" onclick="goView('sell')"><span class="qa-icon">💊</span><span class="qa-lbl">Sell</span></button>
       <button class="quickaction-btn" onclick="goView('purchase')"><span class="qa-icon">📦</span><span class="qa-lbl">Purchase</span></button>
       <button class="quickaction-btn" onclick="goView('credit')"><span class="qa-icon">🤝</span><span class="qa-lbl">Credit</span></button>
       <button class="quickaction-btn" onclick="goView('form')"><span class="qa-icon">➕</span><span class="qa-lbl">Add Drug</span></button>
@@ -417,7 +420,6 @@
       <button class="metric-card" onclick="goView('trend')"><span class="num" id="sumCashMovement">0</span><span class="lbl">Cash Movement (UGX)</span></button>
       <button class="metric-card" onclick="goView('history'); setTimeout(()=>setHistoryFilter('SALE','all'),50)" style="grid-column:span 2;"><span class="num" id="sumTxnsPeriod">0</span><span class="lbl">Number of Sales</span></button>
     </div>
-    <p class="meta" style="margin-top:2px; margin-bottom:10px;">Real Cash Available (above) is your balance right now. Cash Movement is how much moved in or out specifically <b>during</b> the period selected above.</p>
 
     <div class="dashboard-section-label">📊 At a Glance</div>
     <div class="chip-grid">
@@ -4887,8 +4889,39 @@ function toggleDashPeriodPicker(){
   updateDashPeriodSummaryText();
 }
 
-let dashPeriodType = 'week';
-let dashAnchorDate = new Date();
+function getDashPeriodPref(){
+  try{ const raw = localStorage.getItem('mspDashPeriod'); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+function saveDashPeriodPref(){
+  try{
+    localStorage.setItem('mspDashPeriod', JSON.stringify({
+      type: dashPeriodType,
+      anchor: dashAnchorDate.toISOString(),
+      from: document.getElementById('dashFrom')?.value || '',
+      to: document.getElementById('dashTo')?.value || ''
+    }));
+  }catch(e){ /* ignore if storage unavailable */ }
+}
+const dashPeriodPref = getDashPeriodPref();
+let dashPeriodType = dashPeriodPref?.type || 'week';
+let dashAnchorDate = dashPeriodPref?.anchor ? new Date(dashPeriodPref.anchor) : new Date();
+if (isNaN(dashAnchorDate.getTime())) dashAnchorDate = new Date();
+
+// Reflect the restored period in the UI (the markup hard-codes "Week" as selected).
+if (dashPeriodPref?.type && dashPeriodPref.type !== 'week'){
+  document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.period===dashPeriodType);
+  });
+}
+if (dashPeriodType==='custom'){
+  const fromEl=document.getElementById('dashFrom'), toEl=document.getElementById('dashTo');
+  if (fromEl) fromEl.value = dashPeriodPref.from || '';
+  if (toEl) toEl.value = dashPeriodPref.to || '';
+  const customRangeEl=document.getElementById('dashCustomRange');
+  if (customRangeEl) customRangeEl.style.display='block';
+  const rangeNavEl=document.getElementById('dashRangeNav');
+  if (rangeNavEl) rangeNavEl.style.display='none';
+}
 
 async function computeCashMovementForPeriod(from, to){
   const inRange = d => { const dt=new Date(d); return dt>=from && dt<=to; };
@@ -4956,6 +4989,7 @@ document.querySelectorAll('#dashPeriodPills .pill-btn').forEach(btn=>{
       document.getElementById('dashFrom').value = localDateStr(from);
       document.getElementById('dashTo').value = localDateStr(to);
     }
+    saveDashPeriodPref();
     refreshDashboard();
   });
 });
@@ -4964,6 +4998,7 @@ document.getElementById('dashPrevBtn')?.addEventListener('click', ()=>{
   else if (dashPeriodType==='week') dashAnchorDate.setDate(dashAnchorDate.getDate()-7);
   else if (dashPeriodType==='month') dashAnchorDate.setMonth(dashAnchorDate.getMonth()-1);
   else if (dashPeriodType==='year') dashAnchorDate.setFullYear(dashAnchorDate.getFullYear()-1);
+  saveDashPeriodPref();
   refreshDashboard();
 });
 document.getElementById('dashNextBtn')?.addEventListener('click', ()=>{
@@ -4971,10 +5006,11 @@ document.getElementById('dashNextBtn')?.addEventListener('click', ()=>{
   else if (dashPeriodType==='week') dashAnchorDate.setDate(dashAnchorDate.getDate()+7);
   else if (dashPeriodType==='month') dashAnchorDate.setMonth(dashAnchorDate.getMonth()+1);
   else if (dashPeriodType==='year') dashAnchorDate.setFullYear(dashAnchorDate.getFullYear()+1);
+  saveDashPeriodPref();
   refreshDashboard();
 });
-document.getElementById('dashFrom')?.addEventListener('change', refreshDashboard);
-document.getElementById('dashTo')?.addEventListener('change', refreshDashboard);
+document.getElementById('dashFrom')?.addEventListener('change', ()=>{ saveDashPeriodPref(); refreshDashboard(); });
+document.getElementById('dashTo')?.addEventListener('change', ()=>{ saveDashPeriodPref(); refreshDashboard(); });
 
 // Low stock only ever becomes true as a result of something happening while
 // the app is open (a sale, a purchase, an edited reorder level) — so instead
