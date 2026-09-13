@@ -259,6 +259,15 @@
   .quickaction-btn.qa-featured .qa-icon{font-size:20px;}
   .quickaction-btn.qa-featured .qa-lbl{font-size:11.5px;}
 
+  .trend-chart-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .trend-hit{cursor:pointer;}
+  .trend-tooltip{
+    position:absolute; top:4px; display:none;
+    background:rgba(30,30,30,.92); color:#fff; font-size:11.5px; font-weight:600;
+    padding:5px 9px; border-radius:8px; white-space:nowrap; pointer-events:none; z-index:5;
+  }
+  .trend-zoom-hint{font-size:10.5px; color:var(--ink-soft); text-align:center; margin:-4px 0 8px;}
+
   .trend-range-nav{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:8px 4px; background:var(--teal-tint); border-radius:10px;}
   .trend-range-nav span{font-size:13px; font-weight:600; color:var(--teal-dark); flex:1; text-align:center;}
   .trend-summary-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center;}
@@ -765,6 +774,7 @@
         <span id="trendRangeLabel">—</span>
         <button type="button" class="btn secondary small" id="trendNextBtn">&#8594;</button>
       </div>
+      <div class="trend-zoom-hint">Tap a point on any chart below for its exact figure · scroll a chart sideways to zoom into a busy period</div>
     </div>
 
     <div class="card">
@@ -3130,7 +3140,13 @@ function renderTrendChart(containerId, labels, values, color, tint){
     return;
   }
   color = color || 'var(--teal)';
-  const width=320, height=190, padL=8, padR=8, padT=26, padB=22;
+  // Chart gets wider as there are more data points (day-by-day over a month,
+  // for example) instead of squeezing them together — the container scrolls
+  // horizontally, so tight/dense periods can be "zoomed" into by scrolling
+  // to a comfortable per-point spacing rather than reading overlapping labels.
+  const minPointGap = 34;
+  const width = values.length>1 ? Math.max(320, Math.round(values.length*minPointGap)) : 320;
+  const height=200, padL=10, padR=10, padT=28, padB=24;
   const innerW=width-padL-padR, innerH=height-padT-padB;
   const maxVal=Math.max(...values,0), minVal=Math.min(...values,0);
   const range=(maxVal-minVal)||1;
@@ -3142,12 +3158,11 @@ function renderTrendChart(containerId, labels, values, color, tint){
   });
   const zeroY = padT + innerH - ((0-minVal)/range)*innerH;
   const path = smoothPath(pts);
-  const maxAxisLabels=6, axisLabelStep=Math.max(1,Math.ceil(labels.length/maxAxisLabels));
+  const maxAxisLabels=Math.max(4,Math.floor(width/58)), axisLabelStep=Math.max(1,Math.ceil(labels.length/maxAxisLabels));
 
-  let svg = `<svg viewBox="0 0 ${width} ${height}" style="width:100%; height:auto; max-width:420px; display:block;">`;
+  let svg = `<svg viewBox="0 0 ${width} ${height}" style="width:${width}px; height:auto; display:block;">`;
   svg += `<line x1="${padL}" y1="${zeroY}" x2="${width-padR}" y2="${zeroY}" style="stroke:var(--line); stroke-dasharray:3,3;"/>`;
   svg += `<path d="${path}" style="fill:none; stroke:${color}; stroke-width:2.5;"/>`;
-  pts.forEach(([x,y])=>{ svg += `<circle cx="${x}" cy="${y}" r="2.5" style="fill:${color};"/>`; });
 
   // Value labels: skip repeated zeros (only show the first "0" in a zero-run),
   // and alternate label height slightly to reduce overlap between neighbors.
@@ -3159,15 +3174,57 @@ function renderTrendChart(containerId, labels, values, color, tint){
     const [x,y] = pts[i];
     const ly = altUp ? y-8 : y-16;
     altUp = !altUp;
-    svg += `<text x="${x}" y="${Math.max(10,ly)}" font-size="8.5" style="fill:${color};" text-anchor="middle">${Math.round(v).toLocaleString()}</text>`;
+    svg += `<text x="${x}" y="${Math.max(10,ly)}" font-size="8.5" style="fill:${color}; pointer-events:none;" text-anchor="middle">${Math.round(v).toLocaleString()}</text>`;
   });
 
   labels.forEach((lbl,i)=>{
     if (i%axisLabelStep!==0 && i!==labels.length-1) return;
-    svg += `<text x="${pts[i][0]}" y="${height-6}" font-size="9" style="fill:var(--ink-soft);" text-anchor="middle">${escapeHtml(lbl)}</text>`;
+    svg += `<text x="${pts[i][0]}" y="${height-6}" font-size="9" style="fill:var(--ink-soft); pointer-events:none;" text-anchor="middle">${escapeHtml(lbl)}</text>`;
   });
+
+  // Crosshair guide lines (hidden until a point is tapped).
+  svg += `<g class="trend-crosshair" style="display:none;">
+    <line class="ch-v" x1="0" y1="${padT}" x2="0" y2="${height-padB}" style="stroke:#e08a1e; stroke-width:1; stroke-dasharray:2,2;"/>
+    <line class="ch-h" x1="${padL}" y1="0" x2="${width-padR}" y2="0" style="stroke:#e08a1e; stroke-width:1; stroke-dasharray:2,2;"/>
+  </g>`;
+  // Invisible larger tap targets over each real point, plus the visible dot on top.
+  pts.forEach(([x,y],i)=>{ svg += `<circle cx="${x}" cy="${y}" r="10" data-idx="${i}" class="trend-hit" style="fill:transparent;"/>`; });
+  pts.forEach(([x,y])=>{ svg += `<circle cx="${x}" cy="${y}" r="2.5" style="fill:${color}; pointer-events:none;"/>`; });
   svg += `</svg>`;
-  container.innerHTML = svg;
+
+  container.style.position = 'relative';
+  container.innerHTML = `<div class="trend-chart-scroll">${svg}</div><div class="trend-tooltip"></div>`;
+
+  const svgEl = container.querySelector('svg');
+  const crosshair = svgEl.querySelector('.trend-crosshair');
+  const scrollWrap = container.querySelector('.trend-chart-scroll');
+  const tipEl = container.querySelector('.trend-tooltip');
+  function showPoint(idx){
+    const [x,y] = pts[idx];
+    crosshair.style.display = 'block';
+    crosshair.querySelector('.ch-v').setAttribute('x1', x);
+    crosshair.querySelector('.ch-v').setAttribute('x2', x);
+    crosshair.querySelector('.ch-h').setAttribute('y1', y);
+    crosshair.querySelector('.ch-h').setAttribute('y2', y);
+    tipEl.style.display = 'block';
+    tipEl.textContent = `${labels[idx]}: ${Math.round(values[idx]).toLocaleString()}`;
+    const scale = (svgEl.getBoundingClientRect().width || width) / width;
+    let left = x*scale - scrollWrap.scrollLeft - (tipEl.offsetWidth/2 || 40);
+    left = Math.max(2, Math.min(left, (scrollWrap.clientWidth||width) - (tipEl.offsetWidth||80) - 2));
+    tipEl.style.left = left+'px';
+  }
+  svgEl.querySelectorAll('.trend-hit').forEach(hit=>{
+    hit.addEventListener('click', ()=>showPoint(Number(hit.dataset.idx)));
+  });
+  // Scrolling to inspect a different part of a dense chart should move the
+  // crosshair/tooltip along, not leave them pinned to a stale screen position.
+  scrollWrap.addEventListener('scroll', ()=>{
+    if (crosshair.style.display==='block'){
+      const activeX = crosshair.querySelector('.ch-v').getAttribute('x1');
+      const idx = pts.findIndex(p=>String(p[0])===activeX);
+      if (idx>=0) showPoint(idx);
+    }
+  });
 }
 
 let trendPeriodType = 'month';
@@ -4553,13 +4610,26 @@ window.addEventListener('popstate',(e)=>{
 // Android hardware back button (Capacitor app only — no effect in a regular
 // browser tab). Without this, Capacitor's default behavior is to exit the
 // app immediately on back-press rather than navigate in-app history.
+// On any screen other than the Dashboard, back just navigates in-app.
+// On the Dashboard itself (the app's "home"), the first back-press only
+// warns the user; a second press within 2 seconds actually exits — the
+// familiar "press back again to exit" pattern, instead of exiting instantly
+// on a single press.
 if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App){
+  let backPressedOnce = false, backPressedTimer = null;
   window.Capacitor.Plugins.App.addListener('backButton', () => {
-    if (appViewStack.length > 1){
+    if (appCurrentView !== 'dashboard' && appViewStack.length > 1){
       window.history.back();
-    } else {
-      window.Capacitor.Plugins.App.exitApp();
+      return;
     }
+    if (backPressedOnce){
+      window.Capacitor.Plugins.App.exitApp();
+      return;
+    }
+    backPressedOnce = true;
+    showToast('Press back again to exit');
+    clearTimeout(backPressedTimer);
+    backPressedTimer = setTimeout(()=>{ backPressedOnce = false; }, 2000);
   });
 }
 
@@ -4894,9 +4964,12 @@ function getDashPeriodPref(){
 }
 function saveDashPeriodPref(){
   try{
+    // Deliberately NOT saving dashAnchorDate: Today/Week/Month/Year should
+    // always resolve to the actual current day/week/month/year on reopen,
+    // not resume wherever the anchor was last left. Only the period TYPE
+    // (and the explicit from/to for Custom) is worth remembering.
     localStorage.setItem('mspDashPeriod', JSON.stringify({
       type: dashPeriodType,
-      anchor: dashAnchorDate.toISOString(),
       from: document.getElementById('dashFrom')?.value || '',
       to: document.getElementById('dashTo')?.value || ''
     }));
@@ -4904,8 +4977,7 @@ function saveDashPeriodPref(){
 }
 const dashPeriodPref = getDashPeriodPref();
 let dashPeriodType = dashPeriodPref?.type || 'week';
-let dashAnchorDate = dashPeriodPref?.anchor ? new Date(dashPeriodPref.anchor) : new Date();
-if (isNaN(dashAnchorDate.getTime())) dashAnchorDate = new Date();
+let dashAnchorDate = new Date();
 
 // Reflect the restored period in the UI (the markup hard-codes "Week" as selected).
 if (dashPeriodPref?.type && dashPeriodPref.type !== 'week'){
