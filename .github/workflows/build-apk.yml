@@ -47,6 +47,11 @@ jobs:
       - name: Copy web assets into Android project
         run: npx cap sync android
 
+      - name: Use a fixed debug signing key
+        run: |
+          mkdir -p ~/.android
+          cp keystore/debug.keystore ~/.android/debug.keystore
+
       - name: Build debug APK
         working-directory: android
         run: |
