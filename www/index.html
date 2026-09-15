@@ -452,6 +452,7 @@
     <div class="search-wrap">
       <input type="text" id="searchBox" placeholder="Search by name, generic name, or class...">
     </div>
+    <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:6px 0 10px;"><input type="checkbox" id="listShowDeactivated" style="width:auto;"> Show deactivated medicines</label>
 
     <div id="drugListContainer"></div>
   </section>
@@ -460,9 +461,8 @@
   <section id="view-sell" class="view">
     <div class="card">
       <h2>Sell Drug</h2>
-      <p class="meta">Search the medicine, choose how it's being sold, and stock deducts automatically. You can never sell more than what's actually in stock.</p>
+      <p class="meta" style="font-size:11px; line-height:1.3; margin:2px 0 8px;">Search, choose how it's sold — stock deducts automatically, capped at what's in stock.</p>
 
-      <label>Search medicine</label>
       <input type="text" id="sellSearchBox" placeholder="Type a drug name...">
       <div id="frequentSellShortcuts" class="frequent-strip"></div>
       <div id="sellSearchResults"></div>
@@ -631,7 +631,7 @@
   <section id="view-whattobuy" class="view">
     <div class="card">
       <h2>What to Buy</h2>
-      <p class="meta">Generated automatically from each drug's reorder level — nothing here is added by hand. A drug drops off this list the moment a purchase brings it back above its threshold.</p>
+      <p class="meta">Generated automatically from each drug's reorder level — nothing here is added by hand. Suggested quantities target each drug's Target Stock Level, so they grow the further stock has fallen. A drug drops off this list the moment a purchase brings it back above its threshold.</p>
     </div>
     <div id="whatToBuyContainer"></div>
     <div class="card" id="unconfiguredCard" style="display:none;">
@@ -1049,10 +1049,10 @@
 
   <!-- ===================== HISTORY VIEW ===================== -->
   <section id="view-history" class="view">
-    <div class="card"><h2>Business History</h2><p class="meta">Records are retained permanently. Filter sales, purchases, expenses, credit, payments and stock adjustments by date.</p>
-      <div class="grid2"><div><label>Record type</label><select id="historyType"><option value="SALE">Sales</option><option value="PURCHASE">Purchases</option><option value="EXPENSE">Expenses</option><option value="CREDIT">Credit / Loans</option><option value="PAYMENT">Credit Payments</option><option value="STOCK">Stock Adjustments</option></select></div><div><label>Period</label><select id="historyPeriod"><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option><option value="custom">Custom</option><option value="all">All Time</option></select></div></div>
+    <div class="card"><h2>Business History</h2><p class="meta">Records are retained permanently. Filter sales, purchases, expenses, credit, payments, stock and cash adjustments by date — filters apply automatically as you change them.</p>
+      <div class="grid2"><div><label>Record type</label><select id="historyType"><option value="SALE">Sales</option><option value="PURCHASE">Purchases</option><option value="EXPENSE">Expenses</option><option value="CREDIT">Credit / Loans</option><option value="PAYMENT">Credit Payments</option><option value="STOCK">Stock Adjustments</option><option value="CASH">Cash Adjustments</option></select></div><div><label>Period</label><select id="historyPeriod"><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option><option value="year">This Year</option><option value="custom">Custom</option><option value="all">All Time</option></select></div></div>
       <div id="historyCustom" style="display:none"><div class="grid2"><div><label>From</label><input id="historyFrom" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10"></div><div><label>To</label><input id="historyTo" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10"></div></div></div>
-      <input id="historySearch" placeholder="Search records..."><button class="btn" id="historyRefreshBtn">Apply Filter</button>
+      <input id="historySearch" placeholder="Search records...">
     </div><div class="card"><h2>Results</h2><div id="historyResults"></div></div>
   </section>
 
@@ -1079,7 +1079,7 @@
 
     <div class="card"><h2>5. Selling</h2><p><b>Sell Drug</b> → search, or tap one of the "Frequently sold" shortcuts above the search box (based on your last 30 days of sales) → tap the packet/strip/tablet option that matches the sale → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts, Business History, and Reports alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p><p><b>Sharing a receipt:</b> right after completing a sale, a "Share Receipt" / "Save to Phone" bar appears — Share sends a proper formatted receipt (your shop name, phone, items, total) straight to WhatsApp or any app you pick; Save to Phone keeps a copy on the device without opening a share sheet. Any past receipt can also be shared or saved from Business History.</p></div>
 
-    <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
+    <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p><b>Target Stock Level:</b> also set per medicine, this is the amount you want back on the shelf once restocked — not a fixed order size. The suggested purchase quantity shown in What To Buy is always <i>Target Stock Level minus current stock</i>, recalculated live, so it grows the further stock has fallen and shrinks again as you partially restock. It only appears at all while stock is at or below the reorder level.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
 
     <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine, see the system's current stock, enter the real physical count (in base units), and give a short reason. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
 
@@ -1105,7 +1105,7 @@
       <p><b>Manual adjustments</b> (on the Cash Position screen) exist for money movements the app can't see on its own: <b>Owner deposit</b> (you put personal money into the shop), <b>Owner withdrawal</b> (you took cash out for personal use), <b>Other income</b> (e.g. rent from a spare room), <b>Cash surplus</b> (you counted more physical cash than the app expects), <b>Cash shortage</b> (you counted less than expected). Use these sparingly and honestly — they exist to keep Real Cash Available matching what's actually in the drawer.</p>
     </div>
 
-    <div class="card"><h2>14. Business History</h2><p>Every sale, purchase, expense, credit transaction, payment and stock adjustment is kept permanently. Filter by record type and by date range (today, week, month, year, custom, or all-time), and use the search box to narrow further — it searches names, customers, and item details together. Sales get their own receipt numbers (S-1, S-2...) and Purchases get their own (P-1, P-2...) so the two never mix. Any receipt can be shared or saved to your phone straight from here too.</p></div>
+    <div class="card"><h2>14. Business History</h2><p>Every sale, purchase, expense, credit transaction, payment, stock adjustment and cash adjustment (owner deposits/withdrawals, other income, cash surplus/shortage) is kept permanently. Filter by record type and by date range (today, week, month, year, custom, or all-time), and use the search box to narrow further — it searches names, customers, and item details together. Every filter applies the moment you change it — there's no separate "Apply" step. Sales get their own receipt numbers (S-1, S-2...) and Purchases get their own (P-1, P-2...) so the two never mix. Any receipt can be shared or saved to your phone straight from here too.</p></div>
 
     <div class="card"><h2>15. Expiring Drugs</h2><p>Built from your actual purchase batches, not guesses — as soon as a batch is added on Purchase with an expiry date, it's tracked here automatically. Sales always use the earliest-expiring batch first (FEFO), and stock that's already expired is blocked from normal sales. Set your own Critical / Warning / Watch day thresholds at the top to match how far ahead you like to plan.</p></div>
 
@@ -1246,10 +1246,11 @@
             <input type="number" id="f_reorderLevel" min="0" placeholder="e.g. 5">
           </div>
           <div>
-            <label>Suggested reorder qty (stock units)</label>
-            <input type="number" id="f_reorderQty" min="0" placeholder="e.g. 20">
+            <label>Target stock level (stock units)</label>
+            <input type="number" id="f_targetStock" min="0" placeholder="e.g. 20">
           </div>
         </div>
+        <p class="meta" style="margin-top:4px;">The level you want back on the shelf once restocked — not a fixed order size. What To Buy works out how much to order by comparing this to the current stock, so the suggestion grows automatically the lower stock has fallen.</p>
       </fieldset>
 
       <fieldset>
@@ -1792,7 +1793,8 @@ function showToast(msg){
 async function renderDrugList(filterText=''){
   const container = document.getElementById('drugListContainer');
   let drugs = await getAllRecords('drugs');
-  drugs = drugs.filter(d => d.active !== false);
+  const showDeactivated = document.getElementById('listShowDeactivated')?.checked;
+  drugs = drugs.filter(d => showDeactivated ? d.active===false : d.active !== false);
 
   if (filterText){
     const f = filterText.toLowerCase();
@@ -1806,6 +1808,8 @@ async function renderDrugList(filterText=''){
   if (drugs.length === 0){
     if (filterText.trim()){
       container.innerHTML = `<div class="empty">No medicine found for "${escapeHtml(filterText.trim())}".<br><button type="button" class="btn secondary small" style="margin-top:6px;" onclick="goToAddDrugWithName(document.getElementById('searchBox').value.trim())">+ Add as a new drug</button></div>`;
+    } else if (showDeactivated){
+      container.innerHTML = `<div class="empty">No deactivated medicines.</div>`;
     } else {
       container.innerHTML = `<div class="empty">No medicines yet. Go to "Add / Edit Drug" to create one.</div>`;
     }
@@ -1828,7 +1832,7 @@ async function renderDrugList(filterText=''){
             <h3>${escapeHtml(d.name)}</h3>
             <div class="meta">${escapeHtml(d.generic || '—')}</div>
           </div>
-          <span class="badge ${isLow ? 'low' : 'ok'}">${isLow ? 'LOW STOCK' : 'OK'}</span>
+          <span class="badge ${d.active===false ? 'low' : (isLow ? 'low' : 'ok')}">${d.active===false ? 'DEACTIVATED' : (isLow ? 'LOW STOCK' : 'OK')}</span>
         </div>
         <div>
           <span class="badge class">${escapeHtml(d.drugClass || 'Other')}</span>
@@ -1841,10 +1845,11 @@ async function renderDrugList(filterText=''){
         <div class="meta">
           1 ${d.stockUnit} = ${d.baseUnitsPerStock} ${d.baseUnit}(s)${d.hasIntermediate ? ` (${d.intermediatePerStock} ${d.intermediateUnit} × ${d.basePerIntermediate} ${d.baseUnit})` : ''}<br>
           Wholesale: UGX ${Number(d.wholesale||0).toLocaleString()} / ${d.stockUnit} &nbsp;·&nbsp; Retail: UGX ${Number(d.retailStock||0).toLocaleString()} / ${d.stockUnit}<br>
-          Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) · Supplier: ${escapeHtml(d.supplier || '—')}
+          Reorder level: ${d.reorderLevel} ${d.stockUnit}(s) &nbsp;·&nbsp; Target: ${d.targetStock ?? '—'} ${d.stockUnit}(s)<br>
+          Supplier: ${escapeHtml(d.supplier || '—')}
         </div>
         <div class="btn-row">
-          <button class="btn secondary small" type="button" onclick="editDrug(${d.id},'list')">Edit</button>
+          <button class="btn secondary small" type="button" onclick="editDrug(${d.id},'list')">${d.active===false ? 'View / Reactivate' : 'Edit'}</button>
         </div>
       </div>
     `;
@@ -1925,6 +1930,7 @@ function escapeHtml(str){
 
 document.getElementById('searchBox').addEventListener('input', (e) => renderDrugList(e.target.value));
 document.getElementById('searchBox').addEventListener('focus', (e) => e.target.select());
+document.getElementById('listShowDeactivated')?.addEventListener('change', () => renderDrugList(document.getElementById('searchBox').value));
 
 
 /* =========================================================================
@@ -2055,7 +2061,7 @@ function resetForm(){
   ['f_name','f_generic','f_supplier','f_stockUnit','f_intermediateUnit','f_baseUnit',
    'f_intermediatePerStock','f_basePerIntermediate','f_basePerStockDirect',
    'f_wholesale','f_retailStock','f_retailIntermediate','f_retailBase',
-   'f_reorderLevel','f_reorderQty','f_openStock','f_openIntermediate','f_openBase'
+   'f_reorderLevel','f_targetStock','f_openStock','f_openIntermediate','f_openBase'
   ].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f_hasIntermediate').checked = true;
   toggleIntermediateBlock();
@@ -2187,7 +2193,7 @@ async function editDrug(id, origin){
   document.getElementById('f_retailIntermediate').value = d.retailIntermediate || 0;
   document.getElementById('f_retailBase').value = d.retailBase || 0;
   document.getElementById('f_reorderLevel').value = d.reorderLevel || 0;
-  document.getElementById('f_reorderQty').value = d.reorderQty || 0;
+  document.getElementById('f_targetStock').value = (d.targetStock ?? ((d.reorderLevel||0)+(d.reorderQty||0))) || 0;
 
   // For editing, show current stock as complete stock units + remainder (read-only-ish re-entry)
   const breakdown = PackagingEngine.baseToBreakdown(d.currentStockBase, d.baseUnitsPerStock, d.basePerIntermediate);
@@ -2217,6 +2223,13 @@ document.getElementById('saveDrugBtn').addEventListener('click', async () => {
   const validationError = validatePackagingInputs(p);
   if (validationError){ alert(validationError); return; }
 
+  const reorderLevelVal = Number(document.getElementById('f_reorderLevel').value) || 0;
+  const targetStockVal = Number(document.getElementById('f_targetStock').value) || 0;
+  if (targetStockVal > 0 && reorderLevelVal > 0 && targetStockVal <= reorderLevelVal){
+    alert(`Target stock level (${targetStockVal}) should be set higher than the reorder level (${reorderLevelVal}) — otherwise this medicine would always look like it needs restocking, even right after you've restocked it. Try a target above ${reorderLevelVal}.`);
+    return;
+  }
+
   const editId = document.getElementById('editId').value;
 
   const openStock = Number(document.getElementById('f_openStock').value) || 0;
@@ -2243,7 +2256,7 @@ document.getElementById('saveDrugBtn').addEventListener('click', async () => {
     retailIntermediate: Number(document.getElementById('f_retailIntermediate').value) || 0,
     retailBase: Number(document.getElementById('f_retailBase').value) || 0,
     reorderLevel: Number(document.getElementById('f_reorderLevel').value) || 0,
-    reorderQty: Number(document.getElementById('f_reorderQty').value) || 0,
+    targetStock: Number(document.getElementById('f_targetStock').value) || 0,
     currentStockBase,
     createdAt: new Date().toISOString()
   };
@@ -2403,10 +2416,21 @@ async function renderFrequentSellShortcuts(){
   if (!sales.length){ container.innerHTML=''; return; }
   const counts = {};
   for (const s of sales){
-    if (!counts[s.drugId]) counts[s.drugId] = { drugId: s.drugId, name: s.drugName, count: 0 };
+    if (!counts[s.drugId]) counts[s.drugId] = { drugId: s.drugId, count: 0 };
     counts[s.drugId].count++;
   }
-  const top = Object.values(counts).sort((a,b)=>b.count-a.count).slice(0,6);
+  // Sales store the drug's name as it was AT THE TIME of that sale (so old
+  // receipts stay historically accurate even after a rename) — but these
+  // quick-sell shortcuts are for selling right now, so they need the drug's
+  // current name, looked up live rather than reused from the old sale.
+  const ranked = Object.values(counts).sort((a,b)=>b.count-a.count);
+  const top = [];
+  for (const t of ranked){
+    if (top.length>=6) break;
+    const d = await getRecord('drugs', t.drugId);
+    if (!d || d.active===false) continue; // deactivated/deleted drugs can't be sold
+    top.push({ drugId: t.drugId, name: d.name });
+  }
   if (!top.length){ container.innerHTML=''; return; }
   container.innerHTML = top.map(t=>
     `<button type="button" class="freq-chip" onclick="selectSellDrug(${t.drugId})">${escapeHtml(t.name)}</button>`
@@ -2714,6 +2738,34 @@ async function renderRecentSales(){
    live drug records, so it's always in sync with the current stock.
    ========================================================================= */
 
+/* -------------------------------------------------------------------------
+   Adaptive reorder quantity: each drug carries a Target Stock Level (in
+   stock units) — the amount wanted on hand once fully restocked. The
+   suggested purchase quantity is (target - current), computed fresh every
+   time, so it grows the further stock has fallen below the reorder level
+   instead of staying frozen at a fixed number.
+   ------------------------------------------------------------------------- */
+function computeSuggestedReorderQty(d){
+  const baseUnitsPerStock = Number(d.baseUnitsPerStock||1);
+  const currentStockUnits = Number(d.currentStockBase||0) / baseUnitsPerStock;
+  const target = Number(d.targetStock||0);
+  return Math.max(1, Math.ceil(target - currentStockUnits));
+}
+
+// One-time migration: older drugs only had reorderLevel + a fixed reorderQty.
+// Their first Target Stock Level is derived from those (reorderLevel +
+// reorderQty), preserving whatever they were already comfortable with —
+// nothing changes for them until stock actually moves.
+async function migrateTargetStockLevels(){
+  const allDrugs = await getAllRecords('drugs');
+  for (const d of allDrugs){
+    if (d.targetStock === undefined || d.targetStock === null){
+      d.targetStock = (Number(d.reorderLevel)||0) + (Number(d.reorderQty)||0);
+      await putRecord('drugs', d);
+    }
+  }
+}
+
 let whatToBuySelected = new Set();
 
 async function renderWhatToBuy(){
@@ -2725,7 +2777,7 @@ async function renderWhatToBuy(){
   const needsRestock=configured.map(d=>{
     const thresholdBase=Number(d.reorderLevel)*Number(d.baseUnitsPerStock||1);
     const deficitBase=thresholdBase-Number(d.currentStockBase||0);
-    const suggestedQty=Number(d.reorderQty)>0?Number(d.reorderQty):Number(d.reorderLevel);
+    const suggestedQty=computeSuggestedReorderQty(d);
     return {d,thresholdBase,deficitBase,suggestedQty};
   }).filter(x=>x.deficitBase>=0).sort((a,b)=>(b.deficitBase/b.thresholdBase)-(a.deficitBase/a.thresholdBase));
 
@@ -2777,7 +2829,7 @@ function selectAllWhatToBuy(){document.querySelectorAll('#whatToBuyContainer inp
 function clearWhatToBuySelection(){whatToBuySelected.clear();renderWhatToBuy();}
 async function purchaseSelectedWhatToBuy(){
   const ids=[...whatToBuySelected]; if(!ids.length){alert('Select at least one medicine.');return;}
-  for(const id of ids){const d=await getRecord('drugs',Number(id));if(!d)continue;const qty=Number(d.reorderQty)>0?Number(d.reorderQty):Number(d.reorderLevel);await addSuggestedPurchaseToCart(d,qty);}
+  for(const id of ids){const d=await getRecord('drugs',Number(id));if(!d)continue;const qty=computeSuggestedReorderQty(d);await addSuggestedPurchaseToCart(d,qty);}
   whatToBuySelected.clear();goView('purchase');renderPurchaseCart();
 }
 async function addSuggestedPurchaseToCart(d,qty){
@@ -4159,6 +4211,7 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
       retailBase: Number(raw.retailBase) || 0,
       reorderLevel: Number(raw.reorderLevel) || 0,
       reorderQty: Number(raw.reorderQty) || 0,
+      targetStock: Number(raw.targetStock) || (Number(raw.reorderLevel)||0) + (Number(raw.reorderQty)||0),
       currentStockBase,
       createdAt: new Date().toISOString()
     };
@@ -4934,6 +4987,10 @@ async function renderHistory(){
     }
     return `<details class="history-receipt"><summary><b>Credit Payment</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Payment amount: <b>${money(x.amount||0)}</b><br>Transaction type: PAYMENT<br>Recorded: ${new Date(x.date).toLocaleString()}</div><div style="margin-top:8px">${escapeHtml(x.description||'Customer credit payment')}</div></div></details>`;
   }).join(''):'<div class="empty">No records in this period.</div>';
+ } else if(type==='CASH'){
+  const rows=(await getAllRecords('cash_adjustments')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const isOut=(t)=>t==='owner_withdrawal'||t==='cash_shortage';
+  html=rows.length?rows.map(x=>`<div class="history-row"><b>${escapeHtml(CASH_ADJUSTMENT_LABELS[x.type]||'Adjustment')}</b> <b>${isOut(x.type)?'−':'+'}${money(Number(x.amount)||0)}</b><br><span class="meta">${new Date(x.date).toLocaleString()}${x.reason?' · '+escapeHtml(x.reason):''}</span></div>`).join(''):'<div class="empty">No records in this period.</div>';
  } else {
   const rows=(await getAllRecords('stock_adjustments')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   html=rows.length?rows.map(x=>`<div class="history-row"><b>${escapeHtml(x.drugName||'Stock')} — ${x.differenceBase>0?'+':''}${x.differenceBase}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${escapeHtml(x.reason||'')}</span></div>`).join(''):'<div class="empty">No records in this period.</div>';
@@ -4941,7 +4998,11 @@ async function renderHistory(){
  document.getElementById('historyResults').innerHTML=html;
 }
 
-document.getElementById('historyPeriod')?.addEventListener('change',()=>{document.getElementById('historyCustom').style.display=document.getElementById('historyPeriod').value==='custom'?'block':'none';});document.getElementById('historyRefreshBtn')?.addEventListener('click',renderHistory);document.getElementById('historySearch')?.addEventListener('input',renderHistory);
+document.getElementById('historyType')?.addEventListener('change',renderHistory);
+document.getElementById('historyPeriod')?.addEventListener('change',()=>{document.getElementById('historyCustom').style.display=document.getElementById('historyPeriod').value==='custom'?'block':'none';renderHistory();});
+document.getElementById('historyFrom')?.addEventListener('input',renderHistory);
+document.getElementById('historyTo')?.addEventListener('input',renderHistory);
+document.getElementById('historySearch')?.addEventListener('input',renderHistory);
 
 // Dashboard metrics.
 function updateDashPeriodSummaryText(){
@@ -5423,6 +5484,7 @@ async function boot(){
     await openDatabase();
     await seedReferenceData();
     await seedDefaultUser();
+    await migrateTargetStockLevels();
     await populateSelects();
     await populateExpenseCategories();
     await populateExpenseItemSuggestions();
