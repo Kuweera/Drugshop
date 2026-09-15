@@ -49,14 +49,27 @@ jobs:
 
       - name: Use a fixed debug signing key
         run: |
+          echo "--- Source keystore in repo ---"
+          ls -la keystore/debug.keystore
+          sha256sum keystore/debug.keystore
           mkdir -p ~/.android
           cp keystore/debug.keystore ~/.android/debug.keystore
+          echo "--- Copied keystore at ~/.android/debug.keystore ---"
+          ls -la ~/.android/debug.keystore
+          sha256sum ~/.android/debug.keystore
+          echo "--- Verifying it's readable and printing its fingerprint ---"
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256|Alias name|Valid from"
 
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Confirm which key actually signed the APK
+        run: |
+          echo "--- Signer info baked into the built APK ---"
+          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA256|Owner|Valid"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
