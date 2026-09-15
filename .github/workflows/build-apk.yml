@@ -47,18 +47,35 @@ jobs:
       - name: Copy web assets into Android project
         run: npx cap sync android
 
-      - name: Use a fixed debug signing key
+      - name: Force the build to use our fixed debug keystore
         run: |
-          echo "--- Source keystore in repo ---"
-          ls -la keystore/debug.keystore
-          sha256sum keystore/debug.keystore
-          mkdir -p ~/.android
-          cp keystore/debug.keystore ~/.android/debug.keystore
-          echo "--- Copied keystore at ~/.android/debug.keystore ---"
-          ls -la ~/.android/debug.keystore
-          sha256sum ~/.android/debug.keystore
-          echo "--- Verifying it's readable and printing its fingerprint ---"
-          keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA256|Alias name|Valid from"
+          cp keystore/debug.keystore android/app/debug.keystore
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('android/app/build.gradle')
+          src = p.read_text()
+
+          signing_block = '''
+              signingConfigs {
+                  debug {
+                      storeFile file('debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+          '''
+
+          if 'signingConfigs' not in src:
+              src = src.replace('android {', 'android {' + signing_block, 1)
+
+          if 'signingConfig signingConfigs.debug' not in src:
+              src = re.sub(r'(buildTypes\s*\{)', r'\1\n        debug {\n            signingConfig signingConfigs.debug\n        }', src, count=1)
+
+          p.write_text(src)
+          print("--- Patched android/app/build.gradle ---")
+          print(src)
+          PY
 
       - name: Build debug APK
         working-directory: android
