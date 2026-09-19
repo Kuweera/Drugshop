@@ -729,6 +729,8 @@
       </div>
     </div>
 
+    <div class="btn-row"><button class="btn secondary" type="button" onclick="shareReportSummary()">Share Summary</button><button class="btn secondary" type="button" onclick="saveReportSummary()">Save to Phone</button></div>
+
     <div class="card">
       <h2>💰 Profit Summary</h2>
       <p class="meta">What you <b>earned</b> — counts every sale made in this period, whether it was paid in cash or given on credit.</p>
@@ -3665,6 +3667,7 @@ document.getElementById('categoryNextBtn')?.addEventListener('click', ()=>{
   renderCategorySection();
 });
 
+let lastReportSummary = null;
 async function renderReports(){
   const { from, to } = periodRange();
   const allSales = await getAllRecords('sales');
@@ -3761,6 +3764,18 @@ async function renderReports(){
   document.getElementById('highestProfit').innerHTML = byProfit.length ? byProfit.map(x => `
     <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()} (revenue UGX ${Math.round(x.revenue).toLocaleString()} − cost UGX ${Math.round(x.cogs).toLocaleString()})</div>
   `).join('') : `<div class="empty">No sales in this period.</div>`;
+
+  // Keep the figures behind this render available for Share/Save Summary,
+  // rather than re-deriving them (and risking drift) from scratch there.
+  const periodSelectEl = document.getElementById('r_period');
+  lastReportSummary = {
+    periodLabel: periodSelectEl?.selectedOptions?.[0]?.textContent || 'Selected period',
+    from, to, revenue, cogs, grossProfit, expensesTotal, netProfit, anyEstimated,
+    cashSales, creditPayments, purchaseCash, supplierPaymentsPeriod,
+    cashInAdjustments, cashOutAdjustments, cashMovement, creditSales,
+    bySales: bySales.slice(0,5).map(x=>({name:x.name, qtyLabel:formatReportQty(x), revenue:x.revenue})),
+    byProfit: byProfit.slice(0,5).map(x=>({name:x.name, profit:x.profit, revenue:x.revenue, cogs:x.cogs}))
+  };
 
   const classTotals = {};
   for (const x of perDrugArr){
@@ -5167,7 +5182,7 @@ async function renderHistory(){
  if(type==='SALE'||type==='PURCHASE'){
   const rs=(await getAllRecords('receipts')).filter(x=>x.type===type).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   const drugCacheForHistory=type==='SALE'?await getAllRecords('drugs'):null;
-  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}</span></summary><div style="margin-top:8px">${lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${type==='SALE' ? formatSaleQuantity(i,drugCacheForHistory) : formatPurchaseQuantity(i)}</span><strong>${money(i.total??i.lineTotalCost??0)}</strong></div>`).join(''):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button></div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
+  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}${x.paymentStatus==='CREDIT'?' · <b>CREDIT</b>':''}</span></summary><div style="margin-top:8px">${lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${type==='SALE' ? formatSaleQuantity(i,drugCacheForHistory) : formatPurchaseQuantity(i)}</span><strong>${money(i.total??i.lineTotalCost??0)}</strong></div>`).join(''):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button>${type==='SALE'?`<button class="btn secondary small" type="button" onclick="correctSalePaymentType(${x.id})">${x.paymentStatus==='CREDIT'?'Reclassify as Cash':'Reclassify as Credit'}</button>`:''}</div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
  } else if(type==='EXPENSE'){
   const rows=(await getAllRecords('expenses')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   html=rows.length?rows.map(x=>`<details class="history-receipt"><summary><b>${escapeHtml(x.category||'Expense')}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)}${x.note?' · '+escapeHtml(x.note):''}</span></summary><div style="margin-top:8px">${Array.isArray(x.items)&&x.items.length?x.items.map(i=>`<div class="line"><span>${escapeHtml(i.item||'Item')}<br>${i.qty??''} ${escapeHtml(i.unit||'unit')}(s)</span><strong>${money(i.amount||0)}</strong></div>`).join(''):'<div class="meta">Single-line expense</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.amount||0)}</b></div></div></details>`).join(''):'<div class="empty">No records in this period.</div>';
@@ -5540,6 +5555,133 @@ async function buildReceiptText(receiptId){
 
   const dateKey = new Date(r.date).toISOString().slice(0,10);
   return { text: lines.join('\n'), filename: `Receipt-${label}-${dateKey}.txt`, label };
+}
+
+// Fixes a sale recorded with the wrong payment type (e.g. rung up as cash
+// when it was actually credit, or vice versa) — updates the receipt and its
+// sale lines, and adds a correcting credit-ledger entry rather than deleting
+// or rewriting the original one, so the customer's balance history stays
+// a complete, honest audit trail.
+async function correctSalePaymentType(receiptId){
+  const r = await getRecord('receipts', receiptId);
+  if (!r || r.type !== 'SALE'){ showToast('This can only be used on a Sale receipt'); return; }
+  const relatedSales = (await getAllRecords('sales')).filter(s=>s.receiptId===receiptId);
+  const label = formatReceiptLabel(r);
+
+  if (r.paymentStatus === 'CREDIT'){
+    if (!confirm(`Reclassify receipt #${label} (${money(r.totalAmount||0)}) as a CASH sale instead of credit?\n\nThis removes it from ${r.customerName || 'the customer'}'s outstanding balance.`)) return;
+    const custId = r.customerId;
+    r.paymentStatus = 'PAID';
+    r.customerName = '';
+    r.customerId = null;
+    await putRecord('receipts', r);
+    for (const s of relatedSales){ s.paymentStatus='PAID'; s.customerId=null; await putRecord('sales', s); }
+    if (custId){
+      await addRecord('credit_transactions',{customerId:custId,type:'CORRECTION',amount:r.totalAmount,paidAmount:0,balanceChange:-(r.totalAmount||0),receiptId,date:new Date().toISOString(),description:`Correction: receipt #${label} was recorded on credit by mistake — reclassified as cash`});
+    }
+    showToast('Sale reclassified as cash');
+  } else {
+    const customerName = prompt('This was actually a credit sale — enter the customer name:');
+    if (!customerName || !customerName.trim()) return;
+    const name = customerName.trim();
+    const customers = await getAllRecords('credit_accounts');
+    const existing = customers.find(x=>x.name.toLowerCase()===name.toLowerCase());
+    const customerId = existing ? existing.id : await addRecord('credit_accounts',{name,phone:'',creditLimit:0,active:true,createdAt:new Date().toISOString()});
+    if (!confirm(`Reclassify receipt #${label} (${money(r.totalAmount||0)}) as a CREDIT sale for ${name}?`)) return;
+    r.paymentStatus='CREDIT'; r.customerId=customerId; r.customerName=name;
+    await putRecord('receipts', r);
+    for (const s of relatedSales){ s.paymentStatus='CREDIT'; s.customerId=customerId; await putRecord('sales', s); }
+    await addRecord('credit_transactions',{customerId,type:'CREDIT_SALE',amount:r.totalAmount,paidAmount:0,balanceChange:r.totalAmount||0,receiptId,date:new Date().toISOString(),description:`Credit sale receipt #${label} (corrected from cash)`});
+    showToast(`Sale reclassified as credit — added to ${name}'s balance`);
+  }
+  renderHistory();
+}
+
+function buildReportSummaryText(){
+  if (!lastReportSummary) return null;
+  const s = lastReportSummary;
+  const fmt = n => `UGX ${Math.round(n||0).toLocaleString()}`;
+  const dateKey = d => new Date(d).toLocaleDateString();
+  const lines = [];
+  lines.push('MEDISTOCK PRO — BUSINESS SUMMARY');
+  lines.push(`Period: ${s.periodLabel} (${dateKey(s.from)} – ${dateKey(s.to)})`);
+  lines.push('--------------------------------');
+  lines.push('PROFIT SUMMARY');
+  lines.push(`Revenue: ${fmt(s.revenue)}`);
+  lines.push(`Cost of goods sold: ${fmt(s.cogs)}`);
+  lines.push(`Gross profit: ${fmt(s.grossProfit)}`);
+  lines.push(`Expenses: ${fmt(s.expensesTotal)}`);
+  lines.push(`Net profit: ${fmt(s.netProfit)}`);
+  if (s.anyEstimated) lines.push('(Some older sales use an estimated cost.)');
+  lines.push('--------------------------------');
+  lines.push('CASH & INVENTORY MOVEMENT');
+  lines.push(`Sales collected: ${fmt(s.cashSales)}`);
+  lines.push(`Credit payments collected: ${fmt(s.creditPayments)}`);
+  lines.push(`Stock purchases paid: -${fmt(s.purchaseCash)}`);
+  if (s.supplierPaymentsPeriod) lines.push(`Supplier credit paid off: -${fmt(s.supplierPaymentsPeriod)}`);
+  if (s.cashInAdjustments) lines.push(`Owner deposits/other income/surplus: +${fmt(s.cashInAdjustments)}`);
+  if (s.cashOutAdjustments) lines.push(`Owner withdrawals/shortages: -${fmt(s.cashOutAdjustments)}`);
+  lines.push(`Operating expenses: -${fmt(s.expensesTotal)}`);
+  lines.push(`Net cash movement: ${fmt(s.cashMovement)}`);
+  if (s.bySales.length){
+    lines.push('--------------------------------');
+    lines.push('TOP SELLING (by quantity)');
+    s.bySales.forEach((x,i)=>lines.push(`${i+1}. ${x.name} — ${x.qtyLabel} sold, ${fmt(x.revenue)} revenue`));
+  }
+  if (s.byProfit.length){
+    lines.push('--------------------------------');
+    lines.push('MOST PROFITABLE');
+    s.byProfit.forEach((x,i)=>lines.push(`${i+1}. ${x.name} — ${fmt(x.profit)} profit`));
+  }
+  lines.push('--------------------------------');
+  lines.push(`Generated ${new Date().toLocaleString()}`);
+  const filename = `MediStockPro-Summary-${todayKey()}.txt`;
+  return { text: lines.join('\n'), filename };
+}
+
+async function shareReportSummary(){
+  const built = buildReportSummaryText();
+  if (!built){ showToast('Nothing to share yet — open Reports first'); return; }
+  if (isNativeApp()){
+    try{
+      const Filesystem = window.Capacitor.Plugins.Filesystem;
+      const Share = window.Capacitor.Plugins.Share;
+      if (!Filesystem || !Share){ alert('This version of the app is missing a required component (Filesystem/Share). Please update to the latest build.'); return; }
+      const writeResult = await Filesystem.writeFile({ path: built.filename, data: built.text, directory: 'CACHE', encoding: 'utf8' });
+      await Share.share({ title: 'MediStock Pro Summary', text: 'Business summary', url: writeResult.uri, dialogTitle: 'Share summary' });
+      showToast('Summary ready to share');
+    }catch(e){
+      if (String(e && e.message || e).toLowerCase().includes('cancel')) return;
+      alert('Could not share the summary: ' + (e && e.message ? e.message : e));
+    }
+    return;
+  }
+  const file = new File([new Blob([built.text],{type:'text/plain'})], built.filename, {type:'text/plain'});
+  if (navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({title:'MediStock Pro Summary', text:'Business summary', files:[file]}); showToast('Summary shared'); return; }
+    catch(e){ if (e.name==='AbortError') return; }
+  }
+  const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=built.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  showToast('Summary downloaded');
+}
+
+async function saveReportSummary(){
+  const built = buildReportSummaryText();
+  if (!built){ showToast('Nothing to save yet — open Reports first'); return; }
+  if (!isNativeApp()){
+    const blob = new Blob([built.text],{type:'text/plain'});
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=built.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    showToast('Summary downloaded');
+    return;
+  }
+  try{
+    const Filesystem = window.Capacitor.Plugins.Filesystem;
+    if (!Filesystem){ alert('This version of the app is missing a required component (Filesystem). Please update to the latest build.'); return; }
+    await Filesystem.writeFile({ path: built.filename, data: built.text, directory: 'DOCUMENTS', encoding: 'utf8' });
+    showToast(`Saved to phone: ${built.filename}`);
+  }catch(e){
+    alert('Could not save the summary: ' + (e && e.message ? e.message : e));
+  }
 }
 
 async function shareReceiptById(id){
