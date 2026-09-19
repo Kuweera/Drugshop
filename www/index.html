@@ -453,6 +453,10 @@
       <input type="text" id="searchBox" placeholder="Search by name, generic name, or class...">
     </div>
     <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:6px 0 10px;"><input type="checkbox" id="listShowDeactivated" style="width:auto;"> Show deactivated medicines</label>
+    <div id="listFilterBanner" style="display:none; align-items:center; justify-content:space-between; gap:8px; background:var(--teal-tint); border-radius:10px; padding:8px 12px; margin-bottom:10px;">
+      <span class="meta" style="margin:0;">Showing: low stock only</span>
+      <button type="button" class="btn secondary small" onclick="clearDrugListLowStockFilter()">✕ Clear</button>
+    </div>
 
     <div id="drugListContainer"></div>
   </section>
@@ -734,7 +738,7 @@
 
     <div class="card"><h2>🧾 Cash &amp; Inventory Movement</h2><p class="meta">What actually <b>moved in or out of your hand</b> — includes old credit payments collected today, and new stock bought today (even if it hasn't sold yet).</p><div class="stock-line" id="cashMovement">—</div></div>
 
-    <div class="card"><h2>Why don't these two match?</h2><p class="meta">Net Profit and Net Cash Movement rarely match exactly — that's normal, not an error. Three common reasons:</p><p class="meta">① <b>Sold on credit:</b> counted as profit the moment you sell it, even though the cash hasn't arrived yet.</p><p class="meta">② <b>Old credit paid off:</b> cash arrives now, but the profit was already counted back on the day of the original sale.</p><p class="meta">③ <b>New stock bought:</b> cash goes out now, but it doesn't reduce profit until that stock is actually sold — today or later.</p><div class="stock-line" id="reconciliationDetail" style="margin-top:8px;">—</div></div>
+    <div class="card"><h2>Why don't these two match?</h2><p class="meta">Net Profit and Net Cash Movement rarely match exactly — that's normal, not an error. Common reasons:</p><p class="meta">① <b>Sold on credit:</b> counted as profit the moment you sell it, even though the cash hasn't arrived yet.</p><p class="meta">② <b>Old credit paid off:</b> cash arrives now, but the profit was already counted back on the day of the original sale.</p><p class="meta">③ <b>New stock bought:</b> cash goes out now, but it doesn't reduce profit until that stock is actually sold — today or later.</p><p class="meta">④ <b>Owner deposits/withdrawals, other income, cash surplus/shortage:</b> these move real cash in or out of the till but aren't part of the business's profit at all.</p><div class="stock-line" id="reconciliationDetail" style="margin-top:8px;">—</div></div>
 
     <div class="card">
       <h2>Best Selling (by quantity)</h2>
@@ -1009,10 +1013,17 @@
 
   <!-- ===================== CREDIT / LOANS VIEW ===================== -->
   <section id="view-credit" class="view">
-    <div class="card"><h2>Credit / Loans</h2><p class="meta">Record medicines taken on credit, partial payments, due dates and permanent customer balances.</p>
-      <div class="grid2"><div><label>Customer name</label><input id="creditNewName" placeholder="e.g. John Doe"></div><div><label>Phone</label><input id="creditNewPhone" placeholder="Optional"></div></div>
-      <div class="grid2"><div><label>Credit limit (UGX)</label><input id="creditNewLimit" type="number" min="0" value="0"></div><div><label>Note</label><input id="creditNewNote" placeholder="Optional"></div></div>
-      <button class="btn" id="addCreditCustomerBtn">Add Customer</button>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <h2 style="margin:0;">Credit / Loans</h2>
+        <button class="btn secondary small" type="button" id="toggleAddCustomerBtn">+ Add Customer</button>
+      </div>
+      <div id="addCustomerFormBlock" style="display:none; margin-top:10px;">
+        <p class="meta">Record medicines taken on credit, partial payments, due dates and permanent customer balances.</p>
+        <div class="grid2"><div><label>Customer name</label><input id="creditNewName" placeholder="e.g. John Doe"></div><div><label>Phone</label><input id="creditNewPhone" placeholder="Optional"></div></div>
+        <div class="grid2"><div><label>Credit limit (UGX)</label><input id="creditNewLimit" type="number" min="0" value="0"></div><div><label>Note</label><input id="creditNewNote" placeholder="Optional"></div></div>
+        <button class="btn" id="addCreditCustomerBtn">Add Customer</button>
+      </div>
     </div>
     <div class="card"><h2>Customers</h2><input id="creditSearch" placeholder="Search customer...">
       <div class="grid2" style="margin-top:8px;"><div><label>Filter by rating</label><select id="creditRatingFilter"><option value="all">All customers</option><option value="OVERDUE">⚠ Overdue only</option><option value="GOOD">✓ Good standing</option><option value="SETTLED">★ Settled (fully paid)</option></select></div><div><label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin-top:22px;"><input type="checkbox" id="creditShowDeactivated" style="width:auto;"> Show deactivated customers</label></div></div>
@@ -1037,13 +1048,25 @@
   <section id="view-suppliers" class="view">
     <div class="card"><h2>Suppliers</h2><p class="meta">Suppliers are added automatically the first time you use their name on a Purchase. This screen tracks what you owe each one from credit purchases.</p>
       <input id="supplierSearch" placeholder="Search supplier...">
+      <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:8px 0;"><input type="checkbox" id="supplierShowDeactivated" style="width:auto;"> Show deactivated suppliers</label>
       <div id="suppliersList"></div>
     </div>
     <div class="card" id="supplierAccountCard" style="display:none">
       <h2 id="supplierAccountTitle">Supplier</h2>
       <div id="supplierAccountSummary"></div>
-      <div class="btn-row"><button class="btn" id="recordSupplierPaymentBtn">Record Payment</button><button class="btn secondary" id="editSupplierPhoneBtn">Edit Phone</button></div>
+      <div class="btn-row"><button class="btn" id="recordSupplierPaymentBtn">Record Payment</button><button class="btn secondary" id="editSupplierBtn">Edit Details</button><button class="btn danger" id="toggleSupplierActiveBtn">Deactivate Supplier</button></div>
+      <div id="editSupplierBlock" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);">
+        <label>Name</label>
+        <input type="text" id="editSupplierName">
+        <label>Phone</label>
+        <input type="text" id="editSupplierPhone" placeholder="e.g. 0772123456">
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn" id="saveSupplierEditBtn">Save Changes</button>
+          <button class="btn secondary" id="cancelSupplierEditBtn">Cancel</button>
+        </div>
+      </div>
       <div id="supplierAccountTransactions"></div>
+      <div class="btn-row" style="margin-top:10px;"><button class="btn danger" id="deleteSupplierBtn">Delete Supplier</button></div>
     </div>
   </section>
 
@@ -1079,7 +1102,7 @@
 
     <div class="card"><h2>5. Selling</h2><p><b>Sell Drug</b> → search, or tap one of the "Frequently sold" shortcuts above the search box (based on your last 30 days of sales) → tap the packet/strip/tablet option that matches the sale → enter quantity and price. You can edit an item already on the receipt before completing the sale.</p><p><b>Reading receipts:</b> Quantities are always shown in the clearest combination of units — for example, selling 50 loose tablets from a drug packaged 10 tablets per strip shows as "5 Strip(s)" on the receipt, not "50 Tablet(s)." This applies in Recent Receipts, Business History, and Reports alike.</p><p><b>Stock protection:</b> You can never sell more than what's actually in stock, and older batches (by expiry) are always sold before newer ones automatically (FEFO).</p><p><b>Sharing a receipt:</b> right after completing a sale, a "Share Receipt" / "Save to Phone" bar appears — Share sends a proper formatted receipt (your shop name, phone, items, total) straight to WhatsApp or any app you pick; Save to Phone keeps a copy on the device without opening a share sheet. Any past receipt can also be shared or saved from Business History.</p></div>
 
-    <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p><b>Target Stock Level:</b> also set per medicine, this is the amount you want back on the shelf once restocked — not a fixed order size. The suggested purchase quantity shown in What To Buy is always <i>Target Stock Level minus current stock</i>, recalculated live, so it grows the further stock has fallen and shrinks again as you partially restock. It only appears at all while stock is at or below the reorder level.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p></div>
+    <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p><b>Target Stock Level:</b> also set per medicine, this is the amount you want back on the shelf once restocked — not a fixed order size. The suggested purchase quantity shown in What To Buy is always <i>Target Stock Level minus current stock</i>, recalculated live, so it grows the further stock has fallen and shrinks again as you partially restock. It only appears at all while stock is at or below the reorder level.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p><p><b>Batches and pricing:</b> every purchase creates its own batch record (its own price, supplier, quantity, and expiry date), auto-numbered if you don't type a batch number yourself. Profit is always calculated from each batch's own actual purchase price — never the latest price — so selling older, cheaper stock still shows the correct margin even after you've bought a new, pricier batch. Stock is sold oldest-expiry-first automatically. On any existing medicine's edit page, tap "Purchase / Batch History" to see every batch ever bought, newest first, so you can compare prices across time and suppliers.</p></div>
 
     <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine, see the system's current stock, enter the real physical count (in base units), and give a short reason. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
 
@@ -1141,6 +1164,7 @@
 
       <label>Drug name *</label>
       <input type="text" id="f_name" placeholder="e.g. Paracetamol 500mg">
+      <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:4px 0 10px;"><input type="checkbox" id="f_pinnedQuickSell" style="width:auto;"> Always show in Sell screen's quick-sell shortcuts</label>
 
       <label>Generic name</label>
       <input type="text" id="f_generic" placeholder="e.g. Paracetamol">
@@ -1276,7 +1300,13 @@
       </div>
       <div class="btn-row" id="deleteRow" style="display:none;">
         <button class="btn danger" id="deactivateBtn">Deactivate Drug</button>
+        <button class="btn secondary" id="viewBatchHistoryBtn">Purchase / Batch History</button>
       </div>
+    </div>
+    <div class="card" id="batchHistoryCard" style="display:none;">
+      <h2>Purchase / Batch History</h2>
+      <p class="meta">Every purchase of this drug, newest first — compare what you paid at different times and from different suppliers. Profit already uses each batch's own price automatically; this is just for your reference.</p>
+      <div id="batchHistoryResults"></div>
     </div>
   </section>
 
@@ -1758,7 +1788,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     window.scrollTo({top:0});
     closeNavPanels();
     if (btn.dataset.view === 'dashboard') refreshDashboard();
-    if (btn.dataset.view === 'list') renderDrugList();
+    if (btn.dataset.view === 'list'){ drugListLowStockOnly = false; renderDrugList(); }
     if (btn.dataset.view === 'purchase') { renderRecentPurchases(); populateSupplierList(); populateBatchNumberList(); }
     if (btn.dataset.view === 'form' && !document.getElementById('editId').value) { resetForm(); populateSupplierList(); }
     if (btn.dataset.view === 'sell') { renderRecentSales(); renderFrequentSellShortcuts(); }
@@ -1790,6 +1820,8 @@ function showToast(msg){
    UI — DRUG LIST
    ========================================================================= */
 
+let drugListLowStockOnly = false;
+
 async function renderDrugList(filterText=''){
   const container = document.getElementById('drugListContainer');
   let drugs = await getAllRecords('drugs');
@@ -1805,9 +1837,20 @@ async function renderDrugList(filterText=''){
     );
   }
 
+  if (drugListLowStockOnly){
+    drugs = drugs.filter(d => d.currentStockBase <= (d.reorderLevel||0) * (d.baseUnitsPerStock||1));
+  }
+
+  const filterBanner = document.getElementById('listFilterBanner');
+  if (filterBanner){
+    filterBanner.style.display = drugListLowStockOnly ? 'flex' : 'none';
+  }
+
   if (drugs.length === 0){
     if (filterText.trim()){
       container.innerHTML = `<div class="empty">No medicine found for "${escapeHtml(filterText.trim())}".<br><button type="button" class="btn secondary small" style="margin-top:6px;" onclick="goToAddDrugWithName(document.getElementById('searchBox').value.trim())">+ Add as a new drug</button></div>`;
+    } else if (drugListLowStockOnly){
+      container.innerHTML = `<div class="empty">No low-stock medicines right now.</div>`;
     } else if (showDeactivated){
       container.innerHTML = `<div class="empty">No deactivated medicines.</div>`;
     } else {
@@ -1850,7 +1893,9 @@ async function renderDrugList(filterText=''){
         </div>
         <div class="btn-row">
           <button class="btn secondary small" type="button" onclick="editDrug(${d.id},'list')">${d.active===false ? 'View / Reactivate' : 'Edit'}</button>
+          <button class="btn secondary small" type="button" onclick="toggleListBatchHistory(${d.id})">Batch History</button>
         </div>
+        <div id="listBatchHistory_${d.id}" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);"></div>
       </div>
     `;
   }).join('');
@@ -2056,6 +2101,7 @@ function resetForm(){
   if(document.getElementById('formDrugSearch')){document.getElementById('formDrugSearch').value='';document.getElementById('formDrugSearchResults').innerHTML='';}
   document.getElementById('editId').value = '';
   document.getElementById('deleteRow').style.display = 'none';
+  document.getElementById('batchHistoryCard').style.display = 'none';
   const deactivateBtn=document.getElementById('deactivateBtn');
   if(deactivateBtn){deactivateBtn.textContent='Deactivate Drug';deactivateBtn.classList.add('danger');deactivateBtn.dataset.mode='deactivate';}
   ['f_name','f_generic','f_supplier','f_stockUnit','f_intermediateUnit','f_baseUnit',
@@ -2064,6 +2110,7 @@ function resetForm(){
    'f_reorderLevel','f_targetStock','f_openStock','f_openIntermediate','f_openBase'
   ].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f_hasIntermediate').checked = true;
+  document.getElementById('f_pinnedQuickSell').checked = false;
   toggleIntermediateBlock();
   updateCalcPreview();
 }
@@ -2193,6 +2240,7 @@ async function editDrug(id, origin){
   document.getElementById('f_retailIntermediate').value = d.retailIntermediate || 0;
   document.getElementById('f_retailBase').value = d.retailBase || 0;
   document.getElementById('f_reorderLevel').value = d.reorderLevel || 0;
+  document.getElementById('f_pinnedQuickSell').checked = !!d.pinnedQuickSell;
   document.getElementById('f_targetStock').value = (d.targetStock ?? ((d.reorderLevel||0)+(d.reorderQty||0))) || 0;
 
   // For editing, show current stock as complete stock units + remainder (read-only-ish re-entry)
@@ -2256,6 +2304,7 @@ document.getElementById('saveDrugBtn').addEventListener('click', async () => {
     retailIntermediate: Number(document.getElementById('f_retailIntermediate').value) || 0,
     retailBase: Number(document.getElementById('f_retailBase').value) || 0,
     reorderLevel: Number(document.getElementById('f_reorderLevel').value) || 0,
+    pinnedQuickSell: document.getElementById('f_pinnedQuickSell').checked,
     targetStock: Number(document.getElementById('f_targetStock').value) || 0,
     currentStockBase,
     createdAt: new Date().toISOString()
@@ -2411,11 +2460,19 @@ function updateFrequentShortcutsVisibility(){
 async function renderFrequentSellShortcuts(){
   const container = document.getElementById('frequentSellShortcuts');
   if (!container) return;
+  const MAX_CHIPS = 10;
+  const allDrugs = await getAllRecords('drugs');
+  const pinned = allDrugs
+    .filter(d => d.pinnedQuickSell && d.active!==false)
+    .sort((a,b) => a.name.localeCompare(b.name))
+    .map(d => ({ drugId: d.id, name: d.name }));
+  const pinnedIds = new Set(pinned.map(p=>p.drugId));
+
   const since = new Date(); since.setDate(since.getDate()-30);
   const sales = (await getAllRecords('sales')).filter(s=>new Date(s.date)>=since);
-  if (!sales.length){ container.innerHTML=''; return; }
   const counts = {};
   for (const s of sales){
+    if (pinnedIds.has(s.drugId)) continue; // already shown via pinning, don't duplicate
     if (!counts[s.drugId]) counts[s.drugId] = { drugId: s.drugId, count: 0 };
     counts[s.drugId].count++;
   }
@@ -2424,13 +2481,14 @@ async function renderFrequentSellShortcuts(){
   // quick-sell shortcuts are for selling right now, so they need the drug's
   // current name, looked up live rather than reused from the old sale.
   const ranked = Object.values(counts).sort((a,b)=>b.count-a.count);
-  const top = [];
+  const frequent = [];
   for (const t of ranked){
-    if (top.length>=6) break;
+    if (pinned.length + frequent.length >= MAX_CHIPS) break;
     const d = await getRecord('drugs', t.drugId);
     if (!d || d.active===false) continue; // deactivated/deleted drugs can't be sold
-    top.push({ drugId: t.drugId, name: d.name });
+    frequent.push({ drugId: t.drugId, name: d.name });
   }
+  const top = [...pinned, ...frequent];
   if (!top.length){ container.innerHTML=''; return; }
   container.innerHTML = top.map(t=>
     `<button type="button" class="freq-chip" onclick="selectSellDrug(${t.drugId})">${escapeHtml(t.name)}</button>`
@@ -2816,6 +2874,60 @@ function toggleUnconfiguredList(btn){
   list.style.display=isOpen?'none':'block';
   btn.innerHTML=isOpen?'View &amp; set up now &#9662;':'Hide &#9652;';
 }
+async function buildBatchHistoryHtml(drugId){
+  const drug = await getRecord('drugs', drugId);
+  if (!drug) return { drug: null, html: '<div class="empty">Medicine not found.</div>' };
+  const batches = (await getRecordsByIndex('batches','drugId',drugId))
+    .sort((a,b)=>new Date(b.purchaseDate)-new Date(a.purchaseDate));
+  if (!batches.length){
+    return { drug, html: '<div class="empty">No purchases recorded yet for this drug.</div>' };
+  }
+  const prices = batches.map(b=>Number(b.purchasePricePerStockUnit)||0).filter(p=>p>0);
+  const minPrice = prices.length ? Math.min(...prices) : 0;
+  const maxPrice = prices.length ? Math.max(...prices) : 0;
+  const summary = prices.length && maxPrice!==minPrice
+    ? `<div class="stock-line" style="margin-bottom:8px;">Price has ranged from ${money(minPrice)} to ${money(maxPrice)} per ${escapeHtml(drug.stockUnit)} across these purchases.</div>`
+    : '';
+  const html = summary + batches.map(b=>{
+    const isDepleted = (b.remainingBase||0) <= 0;
+    return `<div class="history-row">
+      <b>${escapeHtml(b.batchNumber || 'Batch —')}</b> — ${money(b.purchasePricePerStockUnit||0)} / ${escapeHtml(drug.stockUnit)}${isDepleted ? ' <span class="pill">Depleted</span>' : ''}
+      <br><span class="meta">${new Date(b.purchaseDate).toLocaleDateString()}${b.supplier ? ' · ' + escapeHtml(b.supplier) : ' · No supplier recorded'}${b.expiryDate ? ' · exp ' + escapeHtml(b.expiryDate) : ''}</span>
+      <br><span class="meta">Bought: ${(b.quantityBase||0).toLocaleString()} ${escapeHtml(drug.baseUnit)}(s) · Remaining: ${(b.remainingBase||0).toLocaleString()} ${escapeHtml(drug.baseUnit)}(s)</span>
+    </div>`;
+  }).join('');
+  return { drug, html };
+}
+
+async function renderBatchHistory(drugId){
+  const card = document.getElementById('batchHistoryCard');
+  const box = document.getElementById('batchHistoryResults');
+  const { drug, html } = await buildBatchHistoryHtml(drugId);
+  if (!drug){ card.style.display='none'; return; }
+  card.style.display = 'block';
+  box.innerHTML = html;
+  card.scrollIntoView({behavior:'smooth', block:'start'});
+}
+document.getElementById('viewBatchHistoryBtn')?.addEventListener('click', ()=>{
+  const id = Number(document.getElementById('editId').value);
+  if (id) renderBatchHistory(id);
+});
+
+// Batch History directly on a Drug List card — expands inline right where the
+// medicine already is, instead of requiring a trip into its edit form.
+async function toggleListBatchHistory(drugId){
+  const box = document.getElementById('listBatchHistory_'+drugId);
+  if (!box) return;
+  const isOpen = box.style.display !== 'none';
+  if (isOpen){ box.style.display = 'none'; return; }
+  document.querySelectorAll('[id^="listBatchHistory_"]').forEach(el=>{ if(el!==box) el.style.display='none'; });
+  box.innerHTML = '<div class="empty">Loading…</div>';
+  box.style.display = 'block';
+  const { html } = await buildBatchHistoryHtml(drugId);
+  box.innerHTML = html;
+}
+
+
 async function goSetReorderLevel(id){
   whatToBuyScrollY = window.scrollY;
   await editDrug(id, 'whattobuy');
@@ -3578,17 +3690,43 @@ async function renderReports(){
   const expensesTotal = periodExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
   const netProfit = grossProfit - expensesTotal;
   const purchasesPeriod = (await getAllRecords('receipts')).filter(r=>r.type==='PURCHASE' && new Date(r.date)>=from && new Date(r.date)<=to);
-  const purchaseCash = purchasesPeriod.reduce((a,r)=>a+(r.totalAmount||0),0);
+  let purchaseCash = 0;
+  for (const r of purchasesPeriod){
+    const items = Array.isArray(r.items) ? r.items : [];
+    // Only the portion NOT taken on supplier credit is cash actually paid now —
+    // otherwise a credit purchase would overstate cash going out this period.
+    purchaseCash += items.length ? items.filter(i=>!i.onCredit).reduce((a,i)=>a+(i.lineTotalCost||0),0) : (r.totalAmount || 0);
+  }
   const creditSales = periodSales.filter(s=>s.paymentStatus==='CREDIT').reduce((a,s)=>a+(s.total||0),0);
   const creditPayments = (await getAllRecords('credit_transactions')).filter(t=>t.type==='PAYMENT'&&new Date(t.date)>=from&&new Date(t.date)<=to).reduce((a,t)=>a+(t.amount||0),0);
+  const supplierPaymentsPeriod = (await getAllRecords('supplier_transactions')).filter(t=>t.type==='PAYMENT'&&new Date(t.date)>=from&&new Date(t.date)<=to).reduce((a,t)=>a+(t.amount||0),0);
   const cashSales = revenue - creditSales;
-  const cashMovement = cashSales + creditPayments - purchaseCash - expensesTotal;
-  document.getElementById('cashMovement').innerHTML = `Sales collected: <b>${money(cashSales)}</b><br>Credit payments collected: <b>${money(creditPayments)}</b><br>Stock purchases paid: <b>−${money(purchaseCash)}</b><br>Operating expenses: <b>−${money(expensesTotal)}</b><br><b>Net cash movement: ${money(cashMovement)}</b><br><span class="meta">Drug purchases are inventory purchases, not ordinary operating expenses.</span>`;
+
+  // Owner deposits/withdrawals, other income, and cash surplus/shortage are
+  // real physical cash moving in or out of the till too — the Cash Position
+  // screen and Business History already account for these; this dashboard
+  // summary previously left them out entirely.
+  const periodAdjustments = (await getAllRecords('cash_adjustments')).filter(a=>{const d=new Date(a.date);return d>=from&&d<=to;});
+  let ownerDeposits=0, ownerWithdrawals=0, otherIncome=0, cashSurplus=0, cashShortage=0;
+  for (const a of periodAdjustments){
+    const amt = Number(a.amount)||0;
+    if (a.type==='owner_deposit') ownerDeposits+=amt;
+    else if (a.type==='owner_withdrawal') ownerWithdrawals+=amt;
+    else if (a.type==='other_income') otherIncome+=amt;
+    else if (a.type==='cash_surplus') cashSurplus+=amt;
+    else if (a.type==='cash_shortage') cashShortage+=amt;
+  }
+  const cashInAdjustments = ownerDeposits + otherIncome + cashSurplus;
+  const cashOutAdjustments = ownerWithdrawals + cashShortage;
+
+  const cashMovement = cashSales + creditPayments + cashInAdjustments - purchaseCash - supplierPaymentsPeriod - expensesTotal - cashOutAdjustments;
+  document.getElementById('cashMovement').innerHTML = `Sales collected: <b>${money(cashSales)}</b><br>Credit payments collected: <b>${money(creditPayments)}</b><br>Stock purchases paid: <b>−${money(purchaseCash)}</b>${supplierPaymentsPeriod?`<br>Supplier credit paid off: <b>−${money(supplierPaymentsPeriod)}</b>`:''}${cashInAdjustments?`<br>Owner deposits / other income / surplus: <b>+${money(cashInAdjustments)}</b>`:''}${cashOutAdjustments?`<br>Owner withdrawals / shortages: <b>−${money(cashOutAdjustments)}</b>`:''}<br>Operating expenses: <b>−${money(expensesTotal)}</b><br><b>Net cash movement: ${money(cashMovement)}</b><br><span class="meta">Drug purchases are inventory purchases, not ordinary operating expenses.</span>`;
 
   document.getElementById('reconciliationDetail').innerHTML =
     `New credit sales this period (①): ${money(creditSales)}<br>` +
     `Old credit payments collected (②): ${money(creditPayments)}<br>` +
     `New stock purchased, cash out (③): ${money(purchaseCash)}<br>` +
+    (cashInAdjustments||cashOutAdjustments ? `Owner deposits/withdrawals, other income, surplus/shortage (④): +${money(cashInAdjustments)} / −${money(cashOutAdjustments)}<br>` : '') +
     `<b>Net Profit: ${money(netProfit)}  ·  Net Cash Movement: ${money(cashMovement)}</b>`;
 
   document.getElementById('profitSummary').innerHTML =
@@ -3957,8 +4095,14 @@ guardedClick('completePurchaseBtn', async () => {
     if (item.supplier) freshDrug.supplier = item.supplier;
     await putRecord('drugs', freshDrug);
 
+    // If the user didn't type a batch number, auto-fill one instead of leaving
+    // it blank — every batch needs a visible label so its price/date/supplier
+    // can be told apart from other purchases of the same drug later.
+    const internalBatchId = await generateInternalBatchId();
+    const displayBatchNumber = item.batchNumber || internalBatchId;
+
     const batchId = await addRecord('batches', {
-      drugId: item.drugId, batchNumber: item.batchNumber || '', internalBatchId: await generateInternalBatchId(), expiryDate: item.expiryDate,
+      drugId: item.drugId, batchNumber: displayBatchNumber, internalBatchId, expiryDate: item.expiryDate,
       quantityBase: item.addedBase, remainingBase: item.addedBase,
       purchasePricePerStockUnit: item.costPerStockUnit, supplier: item.supplier,
       purchaseDate: new Date().toISOString()
@@ -3966,7 +4110,7 @@ guardedClick('completePurchaseBtn', async () => {
 
     await addRecord('stock_transactions', {
       drugId: item.drugId, type: 'PURCHASE', baseUnitsChange: item.addedBase,
-      note: `Purchase${item.batchNumber ? ' — batch ' + item.batchNumber : ''}${item.supplier ? ' from ' + item.supplier : ''} (receipt #${purchaseLabel})${item.onCredit ? ' — ON CREDIT' : ''}`,
+      note: `Purchase — batch ${displayBatchNumber}${item.supplier ? ' from ' + item.supplier : ''} (receipt #${purchaseLabel})${item.onCredit ? ' — ON CREDIT' : ''}`,
       batchId, date: new Date().toISOString(), receiptId, user: activeUserName
     });
 
@@ -4719,8 +4863,22 @@ function rangeFor(period,fromVal,toVal){
 function setHistoryFilter(type,period){document.getElementById('historyType').value=type;document.getElementById('historyPeriod').value=period;renderHistory();}
 function setExpiryFilter(f){expiryCurrentFilter=f; renderExpiringDrugs();}
 async function showDashboardFilter(mode){
-  goView('list'); const box=document.getElementById('searchBox'); box.value=''; await renderDrugList();
-  if(mode==='low'){document.querySelectorAll('#drugListContainer .drug-card').forEach(card=>{const b=card.querySelector('.badge.low');card.style.display=b?'':'none';});document.getElementById('drugListContainer').scrollIntoView({behavior:'smooth'});showToast('Low-stock medicines are shown.');}
+  if (mode === 'low'){
+    // goView() simulates a real click on the Drug List tab, which runs the
+    // tab's own click handler (that handler resets this same flag whenever
+    // someone taps into Drug List normally) — so the flag has to be set
+    // AFTER goView(), not before, or that click immediately clears it again.
+    goView('list');
+    drugListLowStockOnly = true;
+    document.getElementById('searchBox').value = '';
+    await renderDrugList();
+    document.getElementById('drugListContainer').scrollIntoView({behavior:'smooth'});
+    showToast('Low-stock medicines are shown.');
+  }
+}
+function clearDrugListLowStockFilter(){
+  drugListLowStockOnly = false;
+  renderDrugList(document.getElementById('searchBox').value);
 }
 async function showDashboardStockValue(){goView('list');showToast('Stock value is calculated from current stock and latest known wholesale cost.');}
 
@@ -4888,7 +5046,8 @@ async function recordCreditPayment(id){
   showToast(amount===bal?'Credit fully paid':'Payment recorded');
   openCreditAccount(id);renderCreditCustomers();refreshDashboard();
 }
-document.getElementById('addCreditCustomerBtn')?.addEventListener('click',async()=>{const name=document.getElementById('creditNewName').value.trim();if(!name){showToast('Enter customer name');return;}await addRecord('credit_accounts',{name,phone:document.getElementById('creditNewPhone').value.trim(),creditLimit:Number(document.getElementById('creditNewLimit').value)||0,note:document.getElementById('creditNewNote').value.trim(),active:true,createdAt:new Date().toISOString()});document.getElementById('creditNewName').value='';showToast('Customer added');renderCreditCustomers();});
+document.getElementById('toggleAddCustomerBtn')?.addEventListener('click',()=>{const block=document.getElementById('addCustomerFormBlock');const isOpen=block.style.display!=='none';block.style.display=isOpen?'none':'block';document.getElementById('toggleAddCustomerBtn').textContent=isOpen?'+ Add Customer':'– Close';if(!isOpen)document.getElementById('creditNewName').focus();});
+document.getElementById('addCreditCustomerBtn')?.addEventListener('click',async()=>{const name=document.getElementById('creditNewName').value.trim();if(!name){showToast('Enter customer name');return;}await addRecord('credit_accounts',{name,phone:document.getElementById('creditNewPhone').value.trim(),creditLimit:Number(document.getElementById('creditNewLimit').value)||0,note:document.getElementById('creditNewNote').value.trim(),active:true,createdAt:new Date().toISOString()});document.getElementById('creditNewName').value='';document.getElementById('creditNewPhone').value='';document.getElementById('creditNewLimit').value='0';document.getElementById('creditNewNote').value='';document.getElementById('addCustomerFormBlock').style.display='none';document.getElementById('toggleAddCustomerBtn').textContent='+ Add Customer';showToast('Customer added');renderCreditCustomers();});
 document.getElementById('creditSearch')?.addEventListener('input',renderCreditCustomers);
 
 async function supplierBalance(name){
@@ -4899,6 +5058,8 @@ async function supplierBalance(name){
 async function renderSuppliersList(){
   const box=document.getElementById('suppliersList'); if(!box) return;
   let suppliers = await getAllRecords('suppliers');
+  const showDeactivated = document.getElementById('supplierShowDeactivated')?.checked;
+  suppliers = suppliers.filter(s => showDeactivated ? s.active===false : s.active!==false);
   const q=(document.getElementById('supplierSearch')?.value||'').toLowerCase();
   suppliers = suppliers.filter(s=>!q || s.name.toLowerCase().includes(q) || (s.phone||'').includes(q));
   const rows=[];
@@ -4907,21 +5068,36 @@ async function renderSuppliersList(){
     rows.push({s,b});
   }
   rows.sort((a,b)=>b.b-a.b); // largest balance owed first
-  box.innerHTML = rows.map(({s,b})=>`<div class="history-row supplier-row" data-name="${escapeHtml(s.name)}"><b>${escapeHtml(s.name)}</b>${b>0?' <span class="pill danger">Owed</span>':''}<br><span class="meta">${escapeHtml(s.phone||'No phone')} · Balance owed: <b>${money(b)}</b></span></div>`).join('') || '<div class="empty">No suppliers yet — add one during a Purchase.</div>';
+  box.innerHTML = rows.map(({s,b})=>`<div class="history-row supplier-row" data-name="${escapeHtml(s.name)}"><b>${escapeHtml(s.name)}</b>${s.active===false?' <span class="pill">Deactivated</span>':(b>0?' <span class="pill danger">Owed</span>':'')}<br><span class="meta">${escapeHtml(s.phone||'No phone')} · Balance owed: <b>${money(b)}</b></span></div>`).join('') || (showDeactivated?'<div class="empty">No deactivated suppliers.</div>':'<div class="empty">No suppliers yet — add one during a Purchase.</div>');
   box.querySelectorAll('.supplier-row').forEach(row=>{
     row.addEventListener('click', ()=>openSupplierAccount(row.dataset.name));
   });
 }
 document.getElementById('supplierSearch')?.addEventListener('input',renderSuppliersList);
+document.getElementById('supplierShowDeactivated')?.addEventListener('change',renderSuppliersList);
 
 async function openSupplierAccount(name){
   const b = await supplierBalance(name);
   const s = (await getAllRecords('suppliers')).find(x=>x.name===name) || {name};
   document.getElementById('supplierAccountCard').style.display='block';
-  document.getElementById('supplierAccountTitle').textContent = s.name;
+  document.getElementById('supplierAccountCard').dataset.name = name;
+  document.getElementById('supplierAccountTitle').textContent = s.name + (s.active===false ? ' (Deactivated)' : '');
   document.getElementById('supplierAccountSummary').innerHTML = `Phone: ${escapeHtml(s.phone||'—')}<br>Balance owed: <b>${money(b)}</b>`;
+  document.getElementById('editSupplierBlock').style.display = 'none';
   document.getElementById('recordSupplierPaymentBtn').onclick = ()=>recordSupplierPayment(name);
-  document.getElementById('editSupplierPhoneBtn').onclick = ()=>editSupplierPhone(name, s.phone||'');
+  document.getElementById('editSupplierBtn').onclick = ()=>{
+    document.getElementById('editSupplierName').value = s.name;
+    document.getElementById('editSupplierPhone').value = s.phone||'';
+    document.getElementById('editSupplierBlock').style.display = 'block';
+  };
+  document.getElementById('toggleSupplierActiveBtn').textContent = s.active===false ? 'Reactivate Supplier' : 'Deactivate Supplier';
+  document.getElementById('toggleSupplierActiveBtn').onclick = async ()=>{
+    await putRecord('suppliers', { ...s, active: s.active===false ? true : false });
+    showToast(s.active===false ? 'Supplier reactivated' : 'Supplier deactivated');
+    renderSuppliersList();
+    document.getElementById('supplierAccountCard').style.display='none';
+  };
+  document.getElementById('deleteSupplierBtn').onclick = ()=>deleteSupplier(name, b);
   const txs = (await getRecordsByIndex('supplier_transactions','supplierName',name)).sort((a,b)=>new Date(b.date)-new Date(a.date));
   document.getElementById('supplierAccountTransactions').innerHTML = txs.map(t=>
     `<div class="history-row"><span class="pill">${escapeHtml(t.type)}</span> ${money(t.amount||0)}<br><span class="meta">${new Date(t.date).toLocaleString()} · ${escapeHtml(t.description||'')}${t.dueDate?' · due '+escapeHtml(t.dueDate):''}</span></div>`
@@ -4945,13 +5121,44 @@ async function recordSupplierPayment(name){
   openSupplierAccount(name); renderSuppliersList(); refreshDashboard();
 }
 
-async function editSupplierPhone(name, currentPhone){
-  const raw = prompt(`Phone number for ${name}:`, currentPhone);
-  if (raw===null) return;
-  const existing = await getRecord('suppliers', name).catch(()=>null);
-  await putRecord('suppliers', { ...(existing||{name}), phone: raw.trim() });
-  showToast('Phone updated');
-  openSupplierAccount(name); renderSuppliersList();
+document.getElementById('cancelSupplierEditBtn')?.addEventListener('click', ()=>{
+  document.getElementById('editSupplierBlock').style.display='none';
+});
+document.getElementById('saveSupplierEditBtn')?.addEventListener('click', async ()=>{
+  const oldName = document.getElementById('supplierAccountCard').dataset.name;
+  const newName = document.getElementById('editSupplierName').value.trim();
+  const newPhone = document.getElementById('editSupplierPhone').value.trim();
+  if (!newName){ showToast('Enter a supplier name'); return; }
+  const existing = await getRecord('suppliers', oldName).catch(()=>null);
+  if (newName === oldName){
+    await putRecord('suppliers', { ...(existing||{name:oldName}), phone:newPhone });
+  } else {
+    // The supplier's name is its database key, so renaming means creating the
+    // new record and re-pointing every ledger entry at it — otherwise the
+    // supplier's existing balance/history would be orphaned under the old name.
+    const clash = await getRecord('suppliers', newName).catch(()=>null);
+    if (clash){ alert(`A supplier named "${newName}" already exists.`); return; }
+    await putRecord('suppliers', { ...(existing||{}), name:newName, phone:newPhone });
+    const txs = await getRecordsByIndex('supplier_transactions','supplierName',oldName);
+    for (const t of txs){ t.supplierName = newName; await putRecord('supplier_transactions', t); }
+    await deleteRecordByKey('suppliers', oldName);
+  }
+  showToast('Supplier updated');
+  document.getElementById('editSupplierBlock').style.display='none';
+  openSupplierAccount(newName); renderSuppliersList();
+});
+
+async function deleteSupplier(name, balance){
+  const txs = await getRecordsByIndex('supplier_transactions','supplierName',name);
+  if (balance !== 0 || txs.length > 0){
+    alert(`"${name}" has ${txs.length} transaction(s) on record${balance!==0?' and an outstanding balance':''}, so deleting it would break that history. Deactivate it instead if you no longer buy from them — it'll stop appearing on Purchase suggestions but its records stay intact.`);
+    return;
+  }
+  if (!confirm(`Delete "${name}"? This supplier has no transaction history, so this can't be undone but won't affect any other records.`)) return;
+  await deleteRecordByKey('suppliers', name);
+  showToast('Supplier deleted');
+  document.getElementById('supplierAccountCard').style.display='none';
+  renderSuppliersList();
 }
 
 async function renderHistory(){
