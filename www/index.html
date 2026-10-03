@@ -158,9 +158,8 @@
 
   .pill-row{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 4px;}
 
-  .frequent-strip{display:flex; gap:6px; overflow-x:auto; white-space:nowrap; padding:4px 0; margin:2px 0 2px; -ms-overflow-style:none; scrollbar-width:none;}
-  .frequent-strip::-webkit-scrollbar{display:none;}
-  .frequent-strip .freq-chip{flex-shrink:0; font-size:12px; padding:4px 10px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .frequent-strip{display:flex; flex-wrap:wrap; gap:6px; padding:4px 0; margin:2px 0 2px;}
+  .frequent-strip .freq-chip{font-size:12px; padding:4px 10px; border-radius:14px; border:1px solid var(--line); background:var(--paper); color:var(--ink-soft); cursor:pointer; -webkit-tap-highlight-color:transparent;}
   .frequent-strip .freq-chip:active{background:var(--teal-tint); color:var(--teal-dark); border-color:var(--teal);}
   .pill-btn{display:flex; align-items:center; gap:7px; padding:8px 14px; border-radius:20px; border:1.5px solid var(--line); background:var(--paper); color:var(--ink); font-size:14px; cursor:pointer; -webkit-tap-highlight-color:transparent;}
   .pill-btn .pill-dot{width:14px; height:14px; border-radius:50%; border:2px solid var(--line-strong, var(--line)); flex-shrink:0; transition:.15s;}
@@ -233,6 +232,36 @@
     transition:all .25s ease; z-index:50;
   }
   .toast.show{opacity:1; transform:translateY(0);}
+
+  /* Calculator — a self-contained floating tool. It has its own isolated
+     state and never touches sellCart/expenseCart/any app data, and opening
+     or closing it never navigates views — so whatever the person was in the
+     middle of (an unfinished sale, a half-built expense) is exactly as they
+     left it underneath. */
+  .calc-overlay{
+    display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:160;
+    align-items:flex-end; justify-content:center;
+  }
+  .calc-overlay.show{display:flex;}
+  .calc-panel{
+    width:100%; max-width:420px; background:var(--card); border-radius:18px 18px 0 0;
+    padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.3);
+  }
+  .calc-panel .row-top{margin-bottom:8px;}
+  .calc-display{
+    background:var(--paper); border-radius:10px; padding:14px 12px; text-align:right;
+    margin-bottom:10px; min-height:66px;
+  }
+  .calc-display .calc-prev{font-size:13px; color:var(--ink-soft); min-height:16px; word-break:break-all;}
+  .calc-display .calc-current{font-size:28px; font-weight:700; word-break:break-all;}
+  .calc-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .calc-grid button{
+    padding:16px 0; font-size:18px; border-radius:10px; border:1px solid var(--line);
+    background:var(--paper); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .calc-grid button.calc-op{background:var(--teal-tint); color:var(--teal-dark); font-weight:700;}
+  .calc-grid button.calc-eq{background:var(--teal-dark); color:#fff; font-weight:700;}
+  .calc-grid button.calc-clear{background:var(--red); color:#fff;}
 
   .summary-strip{display:flex; gap:8px; margin-bottom:14px;}
   .summary-strip .box{
@@ -368,6 +397,7 @@
 </nav>
 <nav class="tabs nav-panel nav-panel-right" id="navPanelRight">
   <div class="nav-panel-title">Menu</div>
+  <button type="button" onclick="closeNavPanels(); openCalculator();">🧮 Calculator</button>
   <button data-view="dashboard" class="active">Dashboard</button>
   <button data-view="sell">Sell Drug</button>
   <button data-view="purchase">Purchase Drug</button>
@@ -1342,6 +1372,44 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="calc-overlay" id="calcOverlay">
+  <div class="calc-panel">
+    <div class="row-top" style="display:flex;justify-content:space-between;align-items:center;">
+      <h2 style="margin:0;">Calculator</h2>
+      <button type="button" class="btn secondary small" id="calcCloseBtn">Close</button>
+    </div>
+    <div class="calc-display">
+      <div class="calc-prev" id="calcPrev">&nbsp;</div>
+      <div class="calc-current" id="calcCurrent">0</div>
+    </div>
+    <div class="calc-grid">
+      <button type="button" class="calc-clear" data-calc="clear">C</button>
+      <button type="button" class="calc-op" data-calc="backspace">⌫</button>
+      <button type="button" class="calc-op" data-calc="%">%</button>
+      <button type="button" class="calc-op" data-calc="/">÷</button>
+
+      <button type="button" data-calc="7">7</button>
+      <button type="button" data-calc="8">8</button>
+      <button type="button" data-calc="9">9</button>
+      <button type="button" class="calc-op" data-calc="*">×</button>
+
+      <button type="button" data-calc="4">4</button>
+      <button type="button" data-calc="5">5</button>
+      <button type="button" data-calc="6">6</button>
+      <button type="button" class="calc-op" data-calc="-">−</button>
+
+      <button type="button" data-calc="1">1</button>
+      <button type="button" data-calc="2">2</button>
+      <button type="button" data-calc="3">3</button>
+      <button type="button" class="calc-op" data-calc="+">+</button>
+
+      <button type="button" data-calc="0" style="grid-column:span 2;">0</button>
+      <button type="button" data-calc=".">.</button>
+      <button type="button" class="calc-eq" data-calc="=">=</button>
+    </div>
+  </div>
+</div>
+
 <script>
 /* =========================================================================
    PACKAGING / INVENTORY ENGINE
@@ -1783,6 +1851,7 @@ document.getElementById('navOverlay')?.addEventListener('click', closeNavPanels)
 
 document.querySelectorAll('nav.tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (!btn.dataset.view) return; // a menu action (e.g. Calculator), not a screen to navigate to
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     btn.classList.add('active');
@@ -3122,21 +3191,41 @@ function resetExpenseItemForm(){document.getElementById('e_item').value='';docum
 function renderExpenseCart(){
   const card=document.getElementById('expenseCartCard'),box=document.getElementById('expenseCartItems');
   if(!expenseCart.length){card.style.display='none';return;} card.style.display='block';
-  box.innerHTML=expenseCart.map((i,idx)=>`<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${escapeHtml(i.item)}</b><br>${i.qty} ${escapeHtml(i.unit||'unit')}(s) · ${money(i.amount)}</span><span><button class="btn secondary small" type="button" onclick="editExpenseItem(${idx})">EDIT</button> <button class="btn danger small" type="button" onclick="removeExpenseItem(${idx})">✕</button></span></div>`).join('');
+  box.innerHTML=expenseCart.map((i,idx)=>`<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center"><span><b>${escapeHtml(i.item)}</b> <span class="pill">${escapeHtml(i.category||'—')}</span><br>${i.qty} ${escapeHtml(i.unit||'unit')}(s) · ${money(i.amount)}</span><span><button class="btn secondary small" type="button" onclick="editExpenseItem(${idx})">EDIT</button> <button class="btn danger small" type="button" onclick="removeExpenseItem(${idx})">✕</button></span></div>`).join('');
   const total=expenseCart.reduce((a,i)=>a+Number(i.amount||0),0); document.getElementById('expenseCartTotal').textContent=`Total Expense: ${money(total)}`;
 }
 document.getElementById('addExpenseItemBtn').addEventListener('click',()=>{
   const item=document.getElementById('e_item').value.trim(),qty=Number(document.getElementById('e_qty').value)||0,unit=document.getElementById('e_unit').value.trim(),amount=Number(document.getElementById('e_amount').value)||0;
+  const category=document.getElementById('e_category').value;
   if(!item){showToast('Enter an expense item');return;} if(qty<=0){showToast('Enter a quantity greater than zero');return;} if(amount<=0){showToast('Enter an amount greater than zero');return;}
-  const rec={item,qty,unit,amount}; if(editingExpenseIndex!==null)expenseCart[editingExpenseIndex]=rec; else expenseCart.push(rec); resetExpenseItemForm(); renderExpenseCart();
+  // Each item keeps the category that was selected AT THE MOMENT it was added
+  // — so switching categories partway through one transaction, then adding
+  // more items, no longer silently reassigns everything to whichever
+  // category happens to be selected when "Complete Expense" is tapped.
+  const rec={item,qty,unit,amount,category}; if(editingExpenseIndex!==null)expenseCart[editingExpenseIndex]=rec; else expenseCart.push(rec); resetExpenseItemForm(); renderExpenseCart();
 });
-function editExpenseItem(idx){const i=expenseCart[idx];if(!i)return;editingExpenseIndex=idx;document.getElementById('e_item').value=i.item;document.getElementById('e_qty').value=i.qty;document.getElementById('e_unit').value=i.unit||'';document.getElementById('e_amount').value=i.amount;document.getElementById('addExpenseItemBtn').textContent='Save Item Changes';}
+function editExpenseItem(idx){const i=expenseCart[idx];if(!i)return;editingExpenseIndex=idx;document.getElementById('e_item').value=i.item;document.getElementById('e_qty').value=i.qty;document.getElementById('e_unit').value=i.unit||'';document.getElementById('e_amount').value=i.amount;if(i.category)document.getElementById('e_category').value=i.category;document.getElementById('addExpenseItemBtn').textContent='Save Item Changes';}
 function removeExpenseItem(idx){expenseCart.splice(idx,1);renderExpenseCart();}
 document.getElementById('clearExpenseCartBtn').addEventListener('click',()=>{if(expenseCart.length){expenseCart=[];resetExpenseItemForm();renderExpenseCart();}});
 guardedClick('completeExpenseBtn', async () => {
-  if(!expenseCart.length){showToast('Add at least one expense item');return;} const category=document.getElementById('e_category').value; const date=document.getElementById('e_date').value||todayKey(); const note=document.getElementById('e_note').value.trim(); const total=expenseCart.reduce((a,i)=>a+Number(i.amount||0),0);
-  if(!confirm(`Save this expense?\n\n${expenseCart.map(i=>`${i.item} — ${i.qty} ${i.unit||'unit'} — ${money(i.amount)}`).join('\n')}\n\nTotal: ${money(total)}`))return;
-  await addRecord('expenses',{category,amount:total,date,note,items:expenseCart.map(i=>({...i})),createdAt:new Date().toISOString()}); showToast('Expense saved'); expenseCart=[];document.getElementById('e_note').value='';resetExpenseItemForm();renderExpenseCart();populateExpenseItemSuggestions();renderRecentExpenses();refreshDashboard();
+  if(!expenseCart.length){showToast('Add at least one expense item');return;}
+  const date=document.getElementById('e_date').value||todayKey(); const note=document.getElementById('e_note').value.trim();
+  const total=expenseCart.reduce((a,i)=>a+Number(i.amount||0),0);
+  // Group by each item's own saved category — a transaction spanning several
+  // categories becomes one expense record per category (so existing
+  // category-based reports keep working correctly), not one record stamped
+  // with a single category for everything.
+  const groups={};
+  for(const i of expenseCart){ const cat=i.category||document.getElementById('e_category').value; if(!groups[cat])groups[cat]=[]; groups[cat].push(i); }
+  const catNames=Object.keys(groups);
+  const breakdown = catNames.map(cat=>`${cat}:\n${groups[cat].map(i=>`  ${i.item} — ${i.qty} ${i.unit||'unit'} — ${money(i.amount)}`).join('\n')}`).join('\n\n');
+  if(!confirm(`Save this expense?\n\n${breakdown}\n\nTotal: ${money(total)}${catNames.length>1?`\n\n(Will be saved as ${catNames.length} separate records — one per category)`:''}`))return;
+  for(const cat of catNames){
+    const items=groups[cat]; const amount=items.reduce((a,i)=>a+Number(i.amount||0),0);
+    await addRecord('expenses',{category:cat,amount,date,note,items:items.map(i=>({...i})),createdAt:new Date().toISOString()});
+  }
+  showToast(catNames.length>1 ? `Expense saved across ${catNames.length} categories` : 'Expense saved');
+  expenseCart=[];document.getElementById('e_note').value='';resetExpenseItemForm();renderExpenseCart();populateExpenseItemSuggestions();renderRecentExpenses();refreshDashboard();
 });
 async function renderRecentExpenses(){
   const container=document.getElementById('recentExpenses'),all=await getAllRecords('expenses'); const recent=all.sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,15);
@@ -4803,6 +4892,7 @@ function goView(view,push=true){
 }
 document.querySelectorAll('nav.tabs button').forEach(btn=>btn.addEventListener('click',()=>{
   const target=btn.dataset.view;
+  if(!target) return; // a menu action (e.g. Calculator), not a screen to navigate to
   if(target!==appCurrentView && !appNavigating){appPreviousView=appCurrentView||'dashboard';appViewStack.push(target);history.pushState({view:target},'','#'+target);}
   appCurrentView=target;
 },true));
@@ -5850,6 +5940,120 @@ async function boot(){
   }
 }
 boot();
+
+/* -------------------------------------------------------------------------
+   Calculator — entirely self-contained. It reads and writes only its own
+   local variables below; it never touches sellCart, expenseCart, or any
+   IndexedDB data, and opening/closing it is a pure CSS toggle (no goView,
+   no re-render of any other screen). Whatever the person was doing
+   underneath — an unfinished sale, a half-entered expense — is completely
+   untouched the whole time this is open.
+   ------------------------------------------------------------------------- */
+(function(){
+  // calcCurrent is always exactly what's been typed for the number in
+  // progress — it's never overwritten by a live result, so the entered
+  // expression stays visible and editable the whole time. calcCurrentTouched
+  // tracks whether the person has actually typed a digit for it yet (vs.
+  // just having pressed an operator), so a live preview only appears once
+  // there's really a second number to compute against.
+  let calcCurrent = '0';
+  let calcPrevValue = null;
+  let calcOperator = null;
+  let calcJustEvaluated = false;
+  let calcCurrentTouched = false;
+
+  const calcOpSymbol = op => ({'+':'+','-':'−','*':'×','/':'÷'})[op] || '';
+
+  function calcCompute(a, b, op){
+    a = parseFloat(a); b = parseFloat(b);
+    if (op === '+') return a + b;
+    if (op === '-') return a - b;
+    if (op === '*') return a * b;
+    if (op === '/') return b === 0 ? NaN : a / b;
+    return b;
+  }
+  function calcLiveResult(){
+    if (calcOperator === null || !calcCurrentTouched) return null;
+    const r = calcCompute(calcPrevValue, calcCurrent, calcOperator);
+    return Number.isFinite(r) ? String(Math.round(r * 1e8) / 1e8) : 'Error';
+  }
+  function calcRender(){
+    if (calcOperator !== null){
+      // Top line: the expression exactly as typed, e.g. "500 ÷ 10" — this
+      // never gets replaced by the answer, only cleared once "=" is pressed.
+      document.getElementById('calcPrev').textContent = `${calcPrevValue} ${calcOpSymbol(calcOperator)} ${calcCurrentTouched ? calcCurrent : ''}`;
+      // Bottom line: the live answer, updating as they type — or the first
+      // number itself, until a second number has actually been started.
+      const live = calcLiveResult();
+      document.getElementById('calcCurrent').textContent = calcCurrentTouched ? (live !== null ? live : 'Error') : calcPrevValue;
+    } else {
+      document.getElementById('calcPrev').textContent = '\u00A0';
+      document.getElementById('calcCurrent').textContent = calcCurrent;
+    }
+  }
+  function calcPress(key){
+    if (key === 'clear'){
+      calcCurrent = '0'; calcPrevValue = null; calcOperator = null; calcJustEvaluated = false; calcCurrentTouched = false;
+    } else if (key === 'backspace'){
+      calcCurrent = calcCurrent.length > 1 ? calcCurrent.slice(0, -1) : '0';
+      if (calcCurrent === '0') calcCurrentTouched = false;
+    } else if (key === '%'){
+      calcCurrent = String(parseFloat(calcCurrent || '0') / 100);
+      calcCurrentTouched = true;
+    } else if (key === '.'){
+      if (calcJustEvaluated){ calcCurrent = '0.'; calcJustEvaluated = false; }
+      else if (!calcCurrent.includes('.')) calcCurrent += '.';
+      calcCurrentTouched = true;
+    } else if (['+','-','*','/'].includes(key)){
+      // Chaining: if a number has already been typed for the current
+      // operator, fold it in first (500 ÷ 10 × ... becomes 50 × ...).
+      // If the operator was just pressed/changed with nothing typed yet,
+      // simply swap which operator is pending instead.
+      if (calcOperator && calcCurrentTouched && !calcJustEvaluated){
+        const r = calcCompute(calcPrevValue, calcCurrent, calcOperator);
+        calcPrevValue = Number.isFinite(r) ? String(Math.round(r * 1e8) / 1e8) : '0';
+      } else if (!calcOperator){
+        calcPrevValue = calcCurrent;
+      }
+      calcOperator = key;
+      calcCurrent = '0';
+      calcCurrentTouched = false;
+      calcJustEvaluated = false;
+    } else if (key === '='){
+      if (calcOperator && calcCurrentTouched){
+        const result = calcCompute(calcPrevValue, calcCurrent, calcOperator);
+        calcCurrent = Number.isFinite(result) ? String(Math.round(result * 1e8) / 1e8) : 'Error';
+        calcPrevValue = null; calcOperator = null; calcCurrentTouched = false; calcJustEvaluated = true;
+      }
+    } else {
+      // digit
+      if (calcJustEvaluated){ calcCurrent = key; calcJustEvaluated = false; }
+      else calcCurrent = (!calcCurrentTouched || calcCurrent === '0') ? key : calcCurrent + key;
+      calcCurrentTouched = true;
+    }
+    calcRender();
+  }
+  document.querySelectorAll('.calc-grid [data-calc]').forEach(btn=>{
+    btn.addEventListener('click', ()=>calcPress(btn.dataset.calc));
+  });
+  document.getElementById('calcCloseBtn')?.addEventListener('click', ()=>{
+    document.getElementById('calcOverlay').classList.remove('show');
+  });
+  document.getElementById('calcOverlay')?.addEventListener('click', (e)=>{
+    if (e.target.id === 'calcOverlay') document.getElementById('calcOverlay').classList.remove('show');
+  });
+  // Exposed globally so the Calculator menu button (and anywhere else) can
+  // open it directly — opening/closing is purely this CSS class toggle, so
+  // it never touches any other screen's state.
+  window.openCalculator = function(){
+    calcCurrent='0'; calcPrevValue=null; calcOperator=null; calcJustEvaluated=false; calcCurrentTouched=false; calcRender();
+    document.getElementById('calcOverlay').classList.add('show');
+  };
+  window.closeCalculator = function(){
+    document.getElementById('calcOverlay').classList.remove('show');
+  };
+})();
 </script>
+
 </body>
 </html>
