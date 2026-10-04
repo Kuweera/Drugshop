@@ -5102,6 +5102,31 @@ async function renderCreditCustomers(){
 }
 document.getElementById('creditRatingFilter')?.addEventListener('change',renderCreditCustomers);
 document.getElementById('creditShowDeactivated')?.addEventListener('change',renderCreditCustomers);
+// Credit ledger entries tied to an actual sale (CREDIT_SALE, CORRECTION) get
+// a foldable dropdown showing exactly what was bought on that receipt —
+// not just its number — so the customer's history is easy to verify at a
+// glance. Payments (no receipt behind them) stay as plain rows.
+async function renderCreditTransactionRows(txs){
+  if (!txs.length) return '<div class="empty">No transactions.</div>';
+  const drugCache = await getAllRecords('drugs');
+  const rows = [];
+  for (const t of txs){
+    const pillRow = `<span class="pill">${escapeHtml(t.type)}</span> ${money(t.amount||0)}<br><span class="meta">${new Date(t.date).toLocaleString()}${t.dueDate?' · due '+escapeHtml(t.dueDate):''}</span>`;
+    if (!t.receiptId){
+      rows.push(`<div class="history-row">${pillRow}<br><span class="meta">${escapeHtml(t.description||'')}</span></div>`);
+      continue;
+    }
+    const r = await getRecord('receipts', t.receiptId).catch(()=>null);
+    const lines = r && Array.isArray(r.items) ? r.items : [];
+    if (!r || !lines.length){
+      rows.push(`<div class="history-row">${pillRow}<br><span class="meta">${escapeHtml(t.description||'')}</span></div>`);
+      continue;
+    }
+    rows.push(`<details class="history-receipt"><summary>${pillRow}<br><span class="meta">${escapeHtml(t.description||'')} — tap to view items</span></summary><div style="margin-top:8px">${lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${formatSaleQuantity(i,drugCache)}</span><strong>${money(i.total??0)}</strong></div>`).join('')}<div style="text-align:right;margin-top:7px"><b>Total: ${money(r.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${r.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${r.id})">Save to Phone</button></div></div></details>`);
+  }
+  return rows.join('');
+}
+
 async function openCreditAccount(id){const c=await getRecord('credit_accounts',id);if(!c)return;const b=await customerBalance(id);const rating=await customerRating(id);document.getElementById('creditAccountCard').style.display='block';document.getElementById('editCustomerBlock').style.display='none';document.getElementById('creditAccountTitle').textContent=c.name;document.getElementById('creditAccountSummary').innerHTML=`Phone: ${escapeHtml(c.phone||'—')}<br>Outstanding: <b>${money(b)}</b><br>Credit limit: ${c.creditLimit?money(c.creditLimit):'Not set'}<br>Rating: <span class="pill ${rating.cls}">${rating.label}</span>`;document.getElementById('recordCreditPaymentBtn').onclick=()=>recordCreditPayment(id);
   const toggleBtn=document.getElementById('toggleCreditActiveBtn');
   if(c.active===false){toggleBtn.textContent='Reactivate Customer';toggleBtn.classList.remove('danger');}else{toggleBtn.textContent='Deactivate Customer';toggleBtn.classList.add('danger');}
@@ -5133,7 +5158,8 @@ async function openCreditAccount(id){const c=await getRecord('credit_accounts',i
     openCreditAccount(id);
     renderCreditCustomers();
   };
-  const txs=(await getRecordsByIndex('credit_transactions','customerId',id)).sort((a,b)=>new Date(b.date)-new Date(a.date));document.getElementById('creditAccountTransactions').innerHTML=txs.map(t=>`<div class="history-row"><span class="pill">${escapeHtml(t.type)}</span> ${money(t.amount||0)}<br><span class="meta">${new Date(t.date).toLocaleString()} · ${escapeHtml(t.description||'')}</span></div>`).join('')||'<div class="empty">No transactions.</div>';
+  const txs=(await getRecordsByIndex('credit_transactions','customerId',id)).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  document.getElementById('creditAccountTransactions').innerHTML = await renderCreditTransactionRows(txs);
   document.getElementById('creditAccountCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function recordCreditPayment(id){
