@@ -233,35 +233,28 @@
   }
   .toast.show{opacity:1; transform:translateY(0);}
 
-  /* Calculator — a self-contained floating tool. It has its own isolated
-     state and never touches sellCart/expenseCart/any app data, and opening
-     or closing it never navigates views — so whatever the person was in the
-     middle of (an unfinished sale, a half-built expense) is exactly as they
-     left it underneath. */
-  .calc-overlay{
-    display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:160;
-    align-items:flex-end; justify-content:center;
-  }
+  /* Calculator — floating button + bottom sheet. Self-contained: it keeps its
+     own state and never touches the sell cart, expense cart or any saved
+     data, and opening/closing it never navigates away from the current
+     screen. */
+  .calc-fab{position:fixed; right:12px; top:56px; width:46px; height:46px; border-radius:50%; background:var(--teal-dark); color:#fff; font-size:22px; border:2px solid rgba(255,255,255,.35); box-shadow:0 6px 18px rgba(0,0,0,.3); z-index:32; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; padding:0;}
+  .calc-overlay{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:160; align-items:flex-end; justify-content:center;}
   .calc-overlay.show{display:flex;}
-  .calc-panel{
-    width:100%; max-width:420px; background:var(--card); border-radius:18px 18px 0 0;
-    padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.3);
-  }
-  .calc-panel .row-top{margin-bottom:8px;}
-  .calc-display{
-    background:var(--paper); border-radius:10px; padding:14px 12px; text-align:right;
-    margin-bottom:10px; min-height:66px;
-  }
-  .calc-display .calc-prev{font-size:13px; color:var(--ink-soft); min-height:16px; word-break:break-all;}
-  .calc-display .calc-current{font-size:28px; font-weight:700; word-break:break-all;}
+  .calc-panel{width:100%; max-width:440px; background:var(--card); border-radius:18px 18px 0 0; padding:10px 14px 16px; box-shadow:0 -8px 24px rgba(0,0,0,.3);}
+  .calc-handle{width:44px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 8px;}
+  .calc-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;}
+  .calc-head h2{margin:0; font-size:17px;}
+  .calc-x{background:none; border:none; font-size:26px; color:var(--ink); cursor:pointer; padding:0 6px; line-height:1;}
+  .calc-display{padding:6px 4px 10px; text-align:right; min-height:70px;}
+  .calc-display .calc-prev{font-size:14px; color:var(--ink-soft); min-height:18px; word-break:break-all;}
+  .calc-display .calc-current{font-size:34px; font-weight:700; word-break:break-all;}
   .calc-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
-  .calc-grid button{
-    padding:16px 0; font-size:18px; border-radius:10px; border:1px solid var(--line);
-    background:var(--paper); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;
-  }
-  .calc-grid button.calc-op{background:var(--teal-tint); color:var(--teal-dark); font-weight:700;}
-  .calc-grid button.calc-eq{background:var(--teal-dark); color:#fff; font-weight:700;}
-  .calc-grid button.calc-clear{background:var(--red); color:#fff;}
+  .calc-grid button{padding:15px 0; font-size:19px; border-radius:12px; border:none; background:var(--paper); color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .calc-grid button:active{filter:brightness(.9);}
+  .calc-grid button.calc-op{background:var(--teal); color:#fff; font-weight:700;}
+  .calc-grid button.calc-clear{background:#6b3a3a; color:#fff;}
+  .calc-actions{display:grid; grid-template-columns:56px 1fr 1fr; gap:8px; margin-top:10px;}
+  .calc-actions button{padding:13px 0; border-radius:12px; border:1.5px solid var(--teal); background:transparent; color:var(--teal-dark); font-size:16px; font-weight:700; cursor:pointer;}
 
   .summary-strip{display:flex; gap:8px; margin-bottom:14px;}
   .summary-strip .box{
@@ -329,6 +322,11 @@
 .history-receipt{margin:7px 0;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .history-receipt .line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .history-receipt .line:last-child{border-bottom:0}
+.sheet-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:170; display:flex; align-items:flex-end; justify-content:center;}
+.sheet-panel{width:100%; max-width:480px; background:var(--card); border-radius:18px 18px 0 0; padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.3); max-height:90vh; overflow:auto;}
+.sheet-panel .pick-row{display:block; width:100%; text-align:left; padding:10px 12px; margin-bottom:8px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); font-size:15px;}
+.history-receipt .btn-row{flex-direction:column;}
+.history-receipt .btn-row .btn{width:100%;}
 .v21-buy-tools{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .v21-buy-tools .btn{flex:1;min-width:110px}
 .v21-check{margin-right:7px;transform:scale(1.15)}
@@ -422,7 +420,7 @@
       <button class="quickaction-btn" onclick="goView('stocktake')"><span class="qa-icon">📋</span><span class="qa-lbl">Stocktake</span></button>
     </div>
     <button class="cash-headline" onclick="goView('cash')">
-      <span class="cash-label">💵 Real Cash Available</span>
+      <span class="cash-label">💵 Real Cash Available <span role="button" aria-label="Show or hide cash" class="cash-eye" onclick="event.stopPropagation(); toggleCashHidden();" style="margin-left:6px;padding:2px 6px;font-size:1.1em;cursor:pointer;"></span></span>
       <span class="cash-num" id="sumRealCash">UGX 0</span>
       <span class="cash-sub">Actual business cash currently available</span>
     </button>
@@ -868,7 +866,7 @@
   <!-- ===================== CASH POSITION VIEW ===================== -->
   <section id="view-cash" class="view">
     <div class="card" style="text-align:center;">
-      <p class="meta" style="margin-bottom:2px;">💵 REAL CASH AVAILABLE</p>
+      <p class="meta" style="margin-bottom:2px;">💵 REAL CASH AVAILABLE <span role="button" aria-label="Show or hide cash" class="cash-eye" onclick="toggleCashHidden()" style="margin-left:6px;padding:2px 6px;font-size:1.1em;cursor:pointer;"></span></p>
       <div id="realCashAvailable" style="font-size:2rem;font-weight:800;color:var(--teal-dark);">UGX 0</div>
       <p class="meta">Actual business cash currently available — not the same as Profit, Revenue, or Today's Sales.</p>
     </div>
@@ -1039,7 +1037,7 @@
     <div class="card"><h2>Stock Taking</h2><p class="meta">Compare the system quantity with the physical count. Differences are recorded permanently with a reason.</p>
       <label>Search medicine</label><input id="stocktakeSearch" placeholder="Type medicine name..."><div id="stocktakeResults"></div>
     </div>
-    <div class="card" id="stocktakeFormCard" style="display:none"><h2 id="stocktakeDrugTitle">—</h2><div class="stock-line" id="stocktakeSystem">System stock: —</div><label>Physical count (base units)</label><input id="stocktakePhysical" type="number" min="0"><label>Reason</label><input id="stocktakeReason" placeholder="e.g. Physical stock count"><button class="btn" id="saveStocktakeBtn">Save Stock Adjustment</button></div>
+    <div class="card" id="stocktakeFormCard" style="display:none"><h2 id="stocktakeDrugTitle">—</h2><div class="stock-line" id="stocktakeSystem">System stock: —</div><label>Physical count — enter what you counted, by package</label><div class="grid2" id="stocktakeCountFields"></div><div class="stock-line" id="stocktakeCountedPreview" style="margin-top:8px;">—</div><label style="margin-top:10px;">Reason * (required)</label><div class="frequent-strip" id="stocktakeReasonChips"><button type="button" class="freq-chip" data-reason="Counted again and found a different quantity">Recount</button><button type="button" class="freq-chip" data-reason="Damaged/broken">Damage</button><button type="button" class="freq-chip" data-reason="Expired and removed">Expired</button><button type="button" class="freq-chip" data-reason="Lost/missing/stolen">Missing</button><button type="button" class="freq-chip" data-reason="Found extra stock">Found extra</button><button type="button" class="freq-chip" data-reason="Opening quantity was entered wrongly">Wrong entry</button></div><textarea id="stocktakeReason" rows="3" placeholder="Tap a reason above or type your own" required style="width:100%;min-height:84px;resize:vertical;"></textarea><button class="btn" id="saveStocktakeBtn">Save Stock Adjustment</button></div>
     <div class="card"><h2>Recent Stock Adjustments</h2><div id="stocktakeHistory"></div></div>
   </section>
 
@@ -1114,47 +1112,34 @@
   <!-- ===================== RETURN / EXCHANGE VIEW ===================== -->
   <section id="view-exchange" class="view">
     <div class="card">
-      <h2>Return / Exchange Item</h2>
+      <h2>Return / Exchange</h2>
       <p class="meta" id="exchangeReceiptInfo">—</p>
-      <label>Which item was returned?</label>
+      <label>Tick every item being returned</label>
+      <label style="font-weight:normal;display:flex;align-items:center;gap:8px;margin:2px 0 10px;"><input type="checkbox" id="exchangeSelectAll" style="width:auto;"> <b>Select all items</b> (everything on this receipt is coming back)</label>
       <div id="exchangeLineItems"></div>
     </div>
-    <div class="card" id="exchangeDetailsCard" style="display:none;">
-      <label>Quantity returned</label>
-      <input type="number" id="exchangeReturnQty" min="0" step="any">
-      <p class="meta" id="exchangeReturnValue" style="margin-top:4px;">—</p>
-
-      <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:12px 0 4px;"><input type="checkbox" id="exchangeWantsReplacement" style="width:auto;"> Customer wants a different item instead of a refund</label>
-
+    <div class="card">
+      <div class="stock-line" id="exchangeReturnSummary">Nothing selected yet — tick the item(s) above.</div>
+      <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:12px 0 4px;"><input type="checkbox" id="exchangeWantsReplacement" style="width:auto;"> Customer wants replacement medicine(s)</label>
       <div id="exchangeReplacementBlock" style="display:none; margin-top:8px; padding-top:10px; border-top:1px dashed var(--line);">
-        <label>Search replacement medicine</label>
+        <label>Search replacement medicine (add as many as needed)</label>
         <input type="text" id="exchangeDrugSearch" placeholder="Type a drug name...">
         <div id="exchangeDrugResults"></div>
-        <div id="exchangeSelectedDrug" style="display:none; margin-top:8px;">
-          <p class="stock-line" id="exchangeSelectedDrugLabel">—</p>
-          <div class="grid2">
-            <div><label>Quantity</label><input type="number" id="exchangeReplQty" min="0" step="any"></div>
-            <div><label>Unit</label><select id="exchangeReplUnitLevel"></select></div>
-          </div>
-          <label>Price (total for this quantity)</label>
-          <input type="number" id="exchangeReplPrice" min="0">
-        </div>
+        <div id="exchangeAddForm" class="stock-line" style="display:none;margin-top:8px;"></div>
+        <label style="margin-top:12px;">Replacement list</label>
+        <div id="exchangeReplacementList"></div>
       </div>
-
-      <div class="stock-line" id="exchangeSummary" style="margin-top:14px;">—</div>
-
-      <div class="btn-row" style="margin-top:10px;">
-        <button class="btn" id="completeExchangeBtn">Complete</button>
-        <button class="btn secondary" id="cancelExchangeBtn">Cancel</button>
-      </div>
+      <div class="stock-line" id="exchangeSummary" style="margin-top:14px;">Select what is being returned.</div>
+      <button class="btn" id="completeExchangeBtn" style="margin-top:10px;width:100%;">Complete return / exchange</button>
     </div>
+    <button class="btn secondary" id="cancelExchangeBtn" style="width:100%;">← Back to history</button>
   </section>
 
   <!-- ===================== USER GUIDE VIEW ===================== -->
   <section id="view-help" class="view">
     <div class="card"><h2>Getting Around</h2><p><b>Navigation:</b> tap the ☰ icon on either side of the "🏠 Home" bar to open a menu. The <b>right</b> menu holds the screens you use most while actually running the shop (Dashboard, Sell, Purchase, Drug List, What to Buy, Add/Edit Drug, Stock Taking, Expenses). The <b>left</b> menu holds everything else — reports, money-tracking, and admin screens. Tapping any item closes the menu automatically. Your phone's own back button/gesture moves you back through screens you've visited — there's no separate "Back" button in the app.</p><p>Tapping "🏠 Home" in the middle of that bar always takes you straight to the Dashboard, from anywhere in the app.</p></div>
 
-    <div class="card"><h2>1. Dashboard</h2><p>This is the screen you land on when you open the app. From top to bottom:</p><p><b>⚡ Quick Actions</b> — one-tap shortcuts to Sell, Purchase, Credit, Add Drug, To Buy, and Stocktake.</p><p><b>💵 Real Cash Available</b> — your actual cash balance right now. This never changes based on the period you pick below it — a balance is always "as of this moment," not "as of a date range." Tap it to open Cash Position.</p><p><b>📈 Activity</b> — tap the "Week ▾" line to expand a Day / Week / Month / Year / Custom picker with prev/next arrows to page through time. Sales, Profit, Expenses, Cash Movement, and Number of Sales below it all update to match whatever period you've selected — unlike Real Cash Available above, these genuinely change per period.</p><p><b>📊 At a Glance</b> — stock value, medicine count, low stock, to buy, expired, and expiring-soon counts. These are always "right now" figures too, regardless of the period picker.</p><p><b>🤝 Debts</b> — what customers owe you (credit sales) side by side with what you owe suppliers (credit purchases), so both directions of debt are visible at a glance.</p></div>
+    <div class="card"><h2>1. Dashboard</h2><p>This is the screen you land on when you open the app. From top to bottom:</p><p><b>⚡ Quick Actions</b> — one-tap shortcuts to Sell, Purchase, Credit, Add Drug, To Buy, and Stocktake.</p><p><b>💵 Real Cash Available</b> — your actual cash balance right now. This never changes based on the period you pick below it — a balance is always "as of this moment," not "as of a date range." Tap it to open Cash Position. Tap the eye beside the title to hide or show the amount — your choice is remembered.</p><p><b>📈 Activity</b> — tap the "Week ▾" line to expand a Day / Week / Month / Year / Custom picker with prev/next arrows to page through time. Sales, Profit, Expenses, Cash Movement, and Number of Sales below it all update to match whatever period you've selected — unlike Real Cash Available above, these genuinely change per period.</p><p><b>📊 At a Glance</b> — stock value, medicine count, low stock, to buy, expired, and expiring-soon counts. These are always "right now" figures too, regardless of the period picker.</p><p><b>🤝 Debts</b> — what customers owe you (credit sales) side by side with what you owe suppliers (credit purchases), so both directions of debt are visible at a glance.</p></div>
 
     <div class="card"><h2>2. Adding &amp; Managing Medicines</h2><p><b>Add a medicine:</b> Add / Edit Drug → enter name, class, dosage form, packaging, prices and reorder level.</p><p><b>Packaging:</b> Configure the real relationship for each medicine — nothing is assumed. Example: Paracetamol 1 packet = 10 strips × 10 tablets = 100 tablets. Fluconazole might be 5 strips × 4 capsules = 20 capsules.</p><p><b>Quick-add while searching:</b> If you search for a medicine in Sell, Purchase, or the Drug List and it isn't found, a "+ Add as a new drug" button appears — tap it and the name is pre-filled on the Add Drug form, ready to complete.</p><p><b>Editing:</b> Edit a drug from the Drug List and saving returns you to the list. Edit it any other way (searching within the form, or via quick-add) and saving keeps you on the form so you can add the next one without extra taps.</p><p><b>Deactivating a medicine:</b> Open it for editing and tap "Deactivate Drug" — it disappears from the active catalogue but its history is kept. To find and bring it back: go to Add / Edit Drug, tick "Show deactivated medicines" above the search box, find it, and tap "View / Reactivate."</p><p><b>Deleting a drug class or dosage form:</b> tap "Manage classes" or "Manage forms" below the Add class/form buttons. If a class or form is still used by active medicines, you'll be asked to pick a replacement first — those medicines are automatically reassigned to it before the original is deleted.</p><p><b>Drug List</b> now always shows every detail on each card — generic name, class, dosage form, full packaging, both prices, reorder level, and supplier — nothing is hidden behind a "Details" toggle anymore, since Dashboard moved to its own screen and Drug List no longer needs to save space for it.</p></div>
 
@@ -1175,7 +1160,7 @@
 
     <div class="card"><h2>6. What To Buy &amp; Reorder Levels</h2><p>Each medicine's Reorder Level (set on its Add/Edit Drug page, in stock units) decides when it appears in What To Buy. A medicine appears as soon as its stock reaches or drops below that level — not only once it drops strictly below it. For example, a reorder level of 2 packets means the medicine will show up in What To Buy as soon as only 2 packets remain, not after it drops to 1.</p><p><b>Target Stock Level:</b> also set per medicine, this is the amount you want back on the shelf once restocked — not a fixed order size. The suggested purchase quantity shown in What To Buy is always <i>Target Stock Level minus current stock</i>, recalculated live, so it grows the further stock has fallen and shrinks again as you partially restock. It only appears at all while stock is at or below the reorder level.</p><p>"Purchase Now" on the What To Buy screen carries the suggested quantity straight into the Purchase form.</p><p><b>Medicines with no reorder level set:</b> these can never appear in What To Buy automatically. The "Not yet configured" card at the bottom of that screen lists them by name with a "Set reorder level" button next to each one — tap it to jump straight to that medicine's edit form, instead of having to search for it yourself.</p><p><b>Batches and pricing:</b> every purchase creates its own batch record (its own price, supplier, quantity, and expiry date), auto-numbered if you don't type a batch number yourself. Profit is always calculated from each batch's own actual purchase price — never the latest price — so selling older, cheaper stock still shows the correct margin even after you've bought a new, pricier batch. Stock is sold oldest-expiry-first automatically. On any existing medicine's edit page, tap "Purchase / Batch History" to see every batch ever bought, newest first, so you can compare prices across time and suppliers.</p></div>
 
-    <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine, see the system's current stock, enter the real physical count (in base units), and give a short reason. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
+    <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine and see the system's stock shown the way it's packaged (for example "1 Packet, 5 Strips and 8 Tablets"). Enter what you counted in those same packages, then give a reason — it's required, and you can tap a quick reason (Recount, Damage, Expired, Missing, Found extra, Wrong entry) to fill it in. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
 
     <div class="card"><h2>8. Credit / Loans</h2><p><b>Selling on credit:</b> Tick "Sell on credit" on the Sell Drug screen, enter the customer name (existing names autocomplete) and an optional due date.</p><p><b>Customer ratings:</b> Each customer is automatically rated — <span class="pill ok">★ Settled</span> (fully paid), <span class="pill ok">✓ Good standing</span> (has a balance, nothing overdue), or <span class="pill danger">⚠ Overdue</span> (a due date has passed unpaid). Use the rating filter on the Credit / Loans screen to quickly see who's overdue.</p><p><b>Managing a customer:</b> Open their name to record a payment, or tap "Edit Details" to update their name, phone number, and credit limit. Deactivate/reactivate their account from the same screen. Deactivated customers are hidden by default — tick "Show deactivated customers" to find and reactivate them.</p><p><b>Searching:</b> The search box on Credit / Loans and in Business History's Credit/Loans filter matches by customer name, not just amounts or dates.</p></div>
 
@@ -1411,41 +1396,23 @@
 
 <div class="toast" id="toast"></div>
 
+<button type="button" class="calc-fab" id="calcFab" aria-label="Calculator">🧮</button>
 <div class="calc-overlay" id="calcOverlay">
   <div class="calc-panel">
-    <div class="row-top" style="display:flex;justify-content:space-between;align-items:center;">
-      <h2 style="margin:0;">Calculator</h2>
-      <button type="button" class="btn secondary small" id="calcCloseBtn">Close</button>
-    </div>
-    <div class="calc-display">
-      <div class="calc-prev" id="calcPrev">&nbsp;</div>
-      <div class="calc-current" id="calcCurrent">0</div>
-    </div>
+    <div class="calc-handle"></div>
+    <div class="calc-head"><h2>Calculator</h2><button type="button" class="calc-x" id="calcCloseBtn" aria-label="Close">✕</button></div>
+    <div class="calc-display"><div class="calc-prev" id="calcPrev">&nbsp;</div><div class="calc-current" id="calcCurrent">0</div></div>
     <div class="calc-grid">
       <button type="button" class="calc-clear" data-calc="clear">C</button>
-      <button type="button" class="calc-op" data-calc="backspace">⌫</button>
+      <button type="button" class="calc-clear" data-calc="backspace">⌫</button>
       <button type="button" class="calc-op" data-calc="%">%</button>
       <button type="button" class="calc-op" data-calc="/">÷</button>
-
-      <button type="button" data-calc="7">7</button>
-      <button type="button" data-calc="8">8</button>
-      <button type="button" data-calc="9">9</button>
-      <button type="button" class="calc-op" data-calc="*">×</button>
-
-      <button type="button" data-calc="4">4</button>
-      <button type="button" data-calc="5">5</button>
-      <button type="button" data-calc="6">6</button>
-      <button type="button" class="calc-op" data-calc="-">−</button>
-
-      <button type="button" data-calc="1">1</button>
-      <button type="button" data-calc="2">2</button>
-      <button type="button" data-calc="3">3</button>
-      <button type="button" class="calc-op" data-calc="+">+</button>
-
-      <button type="button" data-calc="0" style="grid-column:span 2;">0</button>
-      <button type="button" data-calc=".">.</button>
-      <button type="button" class="calc-eq" data-calc="=">=</button>
+      <button type="button" data-calc="7">7</button><button type="button" data-calc="8">8</button><button type="button" data-calc="9">9</button><button type="button" class="calc-op" data-calc="*">×</button>
+      <button type="button" data-calc="4">4</button><button type="button" data-calc="5">5</button><button type="button" data-calc="6">6</button><button type="button" class="calc-op" data-calc="-">−</button>
+      <button type="button" data-calc="1">1</button><button type="button" data-calc="2">2</button><button type="button" data-calc="3">3</button><button type="button" class="calc-op" data-calc="+">+</button>
+      <button type="button" data-calc="0">0</button><button type="button" data-calc=".">.</button><button type="button" data-calc="(">(</button><button type="button" data-calc=")">)</button>
     </div>
+    <div class="calc-actions"><button type="button" id="calcEq">=</button><button type="button" id="calcUse">Use in field</button><button type="button" id="calcCopy">Copy</button></div>
   </div>
 </div>
 
@@ -3969,14 +3936,40 @@ async function computeCashPosition(){
             ownerDeposits, ownerWithdrawals, otherIncome, cashSurplus, cashShortage, realCash };
 }
 
+/* Real Cash Available can be hidden (eye icon) so it isn't on show while
+   customers are standing at the counter. The preference is remembered. */
+let lastRealCashValue = 0;
+const EYE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+function isCashHidden(){ try{ return localStorage.getItem('mspCashHidden')==='1'; }catch(e){ return false; } }
+function setRealCashDisplay(value){
+  lastRealCashValue = value;
+  const hidden = isCashHidden();
+  const text = hidden ? 'UGX ••••••' : money(value);
+  const a = document.getElementById('sumRealCash'); if (a) a.textContent = text;
+  const b = document.getElementById('realCashAvailable'); if (b) b.textContent = text;
+  document.querySelectorAll('.cash-eye').forEach(el => { el.innerHTML = hidden ? EYE_OFF_SVG : EYE_SVG; });
+  ['cashBreakdown','cashLedger'].forEach(id => { const el = document.getElementById(id); if (el) el.style.visibility = hidden ? 'hidden' : 'visible'; });
+}
+function toggleCashHidden(){
+  try{ localStorage.setItem('mspCashHidden', isCashHidden() ? '0' : '1'); }catch(e){}
+  setRealCashDisplay(lastRealCashValue);
+}
+
 const CASH_ADJUSTMENT_LABELS = {
   owner_deposit: 'Owner deposit', owner_withdrawal: 'Owner withdrawal', other_income: 'Other income',
   cash_surplus: 'Cash surplus', cash_shortage: 'Cash shortage'
 };
 
+// Expenses store only a date (YYYY-MM-DD); use the moment they were actually
+// entered for ledger ordering when it falls on that same day.
+function ledgerStamp(dateStr, createdAt){
+  if (createdAt && String(dateStr).length<=10 && localDateStr(new Date(createdAt))===String(dateStr).slice(0,10)) return createdAt;
+  return dateStr;
+}
 async function renderCashPosition(){
   const pos = await computeCashPosition();
-  document.getElementById('realCashAvailable').textContent = money(pos.realCash);
+  setRealCashDisplay(pos.realCash);
   document.getElementById('cashBreakdown').innerHTML =
     `Starting cash: ${money(pos.startingCash)}<br>` +
     `Cash sales (all-time): +${money(pos.cashSalesTotal)}<br>` +
@@ -4013,7 +4006,7 @@ async function renderCashPosition(){
     entries.push({ date: t.date, desc: `Supplier payment — ${t.supplierName||'Supplier'}`, amount: -(t.amount||0) });
   }
   for (const e of (await getAllRecords('expenses'))){
-    entries.push({ date: e.date, desc: `Expense — ${e.item||e.category||'Expense'}`, amount: -(e.amount||0) });
+    entries.push({ date: ledgerStamp(e.date, e.createdAt), desc: `Expense — ${e.item||e.category||'Expense'}`, amount: -(e.amount||0) });
   }
   for (const a of (await getAllRecords('cash_adjustments'))){
     const isOut = a.type==='owner_withdrawal' || a.type==='cash_shortage';
@@ -4035,9 +4028,18 @@ guardedClick('addCashAdjustmentBtn', async () => {
   const type = document.getElementById('ca_type').value;
   const amount = Number(document.getElementById('ca_amount').value);
   const reason = document.getElementById('ca_reason').value.trim();
-  const date = document.getElementById('ca_date').value ? new Date(document.getElementById('ca_date').value).toISOString() : new Date().toISOString();
+  // A date-only field alone would stamp the entry at midnight (03:00 local),
+  // so it showed up in the ledger BEFORE that day's sales. Combine the chosen
+  // day with the current time so the ledger order matches when it happened.
+  const dsel = document.getElementById('ca_date').value;
+  const nowD = new Date();
+  let date = nowD.toISOString();
+  if (dsel){
+    const [yy,mm,dd] = dsel.split('-').map(Number);
+    date = new Date(yy, mm-1, dd, nowD.getHours(), nowD.getMinutes(), nowD.getSeconds()).toISOString();
+  }
   if (!amount || amount <= 0){ showToast('Enter a valid amount'); return; }
-  await addRecord('cash_adjustments', { type, amount, reason, date });
+  await addRecord('cash_adjustments', { type, amount, reason, date, createdAt: nowD.toISOString() });
   document.getElementById('ca_amount').value = '';
   document.getElementById('ca_reason').value = '';
   showToast('Cash adjustment saved');
@@ -4856,11 +4858,66 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
 
 /* STOCK TAKING */
 let selectedStocktakeDrug=null;
-async function renderStocktakeResults(){const q=(document.getElementById('stocktakeSearch')?.value||'').toLowerCase();const box=document.getElementById('stocktakeResults');if(!box)return;let ds=(await getAllRecords('drugs')).filter(d=>d.active!==false);if(q)ds=ds.filter(d=>d.name.toLowerCase().includes(q)||(d.generic||'').toLowerCase().includes(q));box.innerHTML=ds.slice(0,15).map(d=>`<div class="search-result-item" onclick="selectStocktakeDrug(${d.id})"><div class="name">${escapeHtml(d.name)}</div><div class="sub">System: ${d.currentStockBase.toLocaleString()} ${escapeHtml(d.baseUnit)}(s)</div></div>`).join('')||'<div class="empty">No medicines found.</div>';}
-async function selectStocktakeDrug(id){selectedStocktakeDrug=await getRecord('drugs',id);if(!selectedStocktakeDrug)return;document.getElementById('stocktakeFormCard').style.display='block';scrollFormIntoView('stocktakeFormCard');document.getElementById('stocktakeDrugTitle').textContent=selectedStocktakeDrug.name;document.getElementById('stocktakeSystem').textContent=`System stock: ${selectedStocktakeDrug.currentStockBase.toLocaleString()} ${selectedStocktakeDrug.baseUnit}(s) = ${JSON.stringify(PackagingEngine.baseToBreakdown(selectedStocktakeDrug.currentStockBase,selectedStocktakeDrug.baseUnitsPerStock,selectedStocktakeDrug.basePerIntermediate))}`;document.getElementById('stocktakePhysical').value=selectedStocktakeDrug.currentStockBase;document.getElementById('stocktakeReason').value='Physical stock count';}
+/* Show a base-unit quantity the way the drug is actually packaged, using the
+   unit names filled in on its form — e.g. "1 Packet, 5 Strips and 8 Tablets". */
+function pluralUnit(name, qty){ name=String(name||'').trim(); if(!name) return ''; if(qty===1||/s$/i.test(name)) return name; if(/(x|z|ch|sh)$/i.test(name)) return name+'es'; if(/[^aeiou]y$/i.test(name)) return name.slice(0,-1)+'ies'; return name+'s'; }
+function formatPackaging(d, baseQty){
+  baseQty=Math.max(0,Math.round(Number(baseQty)||0));
+  const b=PackagingEngine.baseToBreakdown(baseQty,d.baseUnitsPerStock,d.hasIntermediate?d.basePerIntermediate:0);
+  const parts=[];
+  if(b.stockUnits>0) parts.push(`${b.stockUnits.toLocaleString()} ${pluralUnit(d.stockUnit,b.stockUnits)}`);
+  if(d.hasIntermediate && b.intermediateUnits>0) parts.push(`${b.intermediateUnits.toLocaleString()} ${pluralUnit(d.intermediateUnit,b.intermediateUnits)}`);
+  if(b.looseBase>0) parts.push(`${b.looseBase.toLocaleString()} ${pluralUnit(d.baseUnit,b.looseBase)}`);
+  if(!parts.length) return `0 ${pluralUnit(d.baseUnit,0)}`;
+  return parts.length>1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
+}
+function formatSignedPackaging(d, diffBase){ return (diffBase>0?'+':diffBase<0?'−':'')+formatPackaging(d,Math.abs(diffBase)); }
+function stocktakeCountedBase(){
+  const d=selectedStocktakeDrug; if(!d) return 0;
+  const n=id=>Math.max(0,Math.floor(Number(document.getElementById(id)?.value)||0));
+  let total=n('stk_stock')*(Number(d.baseUnitsPerStock)||0)+n('stk_base');
+  if(d.hasIntermediate) total+=n('stk_inter')*(Number(d.basePerIntermediate)||0);
+  return total;
+}
+function updateStocktakePreview(){
+  const d=selectedStocktakeDrug; if(!d) return;
+  const counted=stocktakeCountedBase(), diff=counted-d.currentStockBase;
+  document.getElementById('stocktakeCountedPreview').innerHTML=`Counted: <b>${escapeHtml(formatPackaging(d,counted))}</b><br>${diff===0?'Matches the system — no difference.':`Difference: <b>${escapeHtml(formatSignedPackaging(d,diff))}</b>`}`;
+}
+async function renderStocktakeResults(){const q=(document.getElementById('stocktakeSearch')?.value||'').toLowerCase();const box=document.getElementById('stocktakeResults');if(!box)return;let ds=(await getAllRecords('drugs')).filter(d=>d.active!==false);if(q)ds=ds.filter(d=>d.name.toLowerCase().includes(q)||(d.generic||'').toLowerCase().includes(q));box.innerHTML=ds.slice(0,15).map(d=>`<div class="search-result-item" onclick="selectStocktakeDrug(${d.id})"><div class="name">${escapeHtml(d.name)}</div><div class="sub">System: ${escapeHtml(formatPackaging(d,d.currentStockBase))}</div></div>`).join('')||'<div class="empty">No medicines found.</div>';}
+async function selectStocktakeDrug(id){
+  selectedStocktakeDrug=await getRecord('drugs',id); const d=selectedStocktakeDrug; if(!d)return;
+  document.getElementById('stocktakeFormCard').style.display='block';
+  scrollFormIntoView('stocktakeFormCard');
+  document.getElementById('stocktakeDrugTitle').textContent=d.name;
+  document.getElementById('stocktakeSystem').textContent=`System stock: ${formatPackaging(d,d.currentStockBase)}`;
+  const b=PackagingEngine.baseToBreakdown(d.currentStockBase,d.baseUnitsPerStock,d.hasIntermediate?d.basePerIntermediate:0);
+  let fields=`<div><label>${escapeHtml(pluralUnit(d.stockUnit,2))}</label><input id="stk_stock" type="number" min="0" step="1" value="${b.stockUnits}"></div>`;
+  if(d.hasIntermediate) fields+=`<div><label>${escapeHtml(pluralUnit(d.intermediateUnit,2))}</label><input id="stk_inter" type="number" min="0" step="1" value="${b.intermediateUnits}"></div>`;
+  fields+=`<div><label>${escapeHtml(pluralUnit(d.baseUnit,2))}</label><input id="stk_base" type="number" min="0" step="1" value="${b.looseBase}"></div>`;
+  document.getElementById('stocktakeCountFields').innerHTML=fields;
+  document.querySelectorAll('#stocktakeCountFields input').forEach(i=>i.addEventListener('input',updateStocktakePreview));
+  document.getElementById('stocktakeReason').value='';
+  updateStocktakePreview();
+}
 document.getElementById('stocktakeSearch')?.addEventListener('input',renderStocktakeResults);
-document.getElementById('saveStocktakeBtn')?.addEventListener('click',async()=>{if(!selectedStocktakeDrug)return;const d=await getRecord('drugs',selectedStocktakeDrug.id),physical=Math.max(0,Math.floor(Number(document.getElementById('stocktakePhysical').value)||0)),diff=physical-d.currentStockBase;if(diff===0){showToast('No difference — nothing to adjust');return;}const reason=document.getElementById('stocktakeReason').value.trim()||'Physical stock count';if(!confirm(`${d.name}\nSystem: ${d.currentStockBase} ${d.baseUnit}(s)\nPhysical: ${physical} ${d.baseUnit}(s)\nDifference: ${diff>0?'+':''}${diff}\n\nRecord this adjustment?`))return;d.currentStockBase=physical;await putRecord('drugs',d);await addRecord('stock_transactions',{drugId:d.id,type:'EDIT_RESYNC',baseUnitsChange:diff,note:`Stock taking adjustment: ${reason}`,date:new Date().toISOString(),user:activeUserName});await addRecord('stock_adjustments',{drugId:d.id,drugName:d.name,previousBase:physical-diff,physicalBase:physical,differenceBase:diff,reason,date:new Date().toISOString(),user:activeUserName});showToast('Stock adjustment recorded');renderStocktakeHistory();renderStocktakeResults();refreshDashboard();});
-async function renderStocktakeHistory(){const box=document.getElementById('stocktakeHistory');if(!box)return;const rows=(await getAllRecords('stock_adjustments')).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);box.innerHTML=rows.map(x=>`<div class="history-row"><b>${escapeHtml(x.drugName)}</b> · ${x.differenceBase>0?'+':''}${x.differenceBase} ${escapeHtml((x.baseUnit||'base'))}<br><span class="meta">${new Date(x.date).toLocaleString()} · ${escapeHtml(x.reason||'')}</span></div>`).join('')||'<div class="empty">No stock adjustments yet.</div>';}
+document.getElementById('stocktakeReasonChips')?.addEventListener('click',e=>{const c=e.target.closest('[data-reason]'); if(c) document.getElementById('stocktakeReason').value=c.dataset.reason;});
+document.getElementById('saveStocktakeBtn')?.addEventListener('click',async()=>{
+  if(!selectedStocktakeDrug)return;
+  const d=await getRecord('drugs',selectedStocktakeDrug.id);
+  const physical=stocktakeCountedBase(), diff=physical-d.currentStockBase;
+  const reason=document.getElementById('stocktakeReason').value.trim();
+  if(!reason){showToast('A reason is required — tap one above or type your own');document.getElementById('stocktakeReason').focus();return;}
+  if(diff===0){showToast('No difference — nothing to adjust');return;}
+  if(!confirm(`${d.name}\nSystem: ${formatPackaging(d,d.currentStockBase)}\nCounted: ${formatPackaging(d,physical)}\nDifference: ${formatSignedPackaging(d,diff)}\nReason: ${reason}\n\nRecord this adjustment?`))return;
+  d.currentStockBase=physical;await putRecord('drugs',d);
+  await addRecord('stock_transactions',{drugId:d.id,type:'EDIT_RESYNC',baseUnitsChange:diff,note:`Stock taking adjustment: ${reason}`,date:new Date().toISOString(),user:activeUserName});
+  await addRecord('stock_adjustments',{drugId:d.id,drugName:d.name,baseUnit:d.baseUnit,previousBase:physical-diff,physicalBase:physical,differenceBase:diff,reason,date:new Date().toISOString(),user:activeUserName});
+  showToast('Stock adjustment recorded');
+  document.getElementById('stocktakeFormCard').style.display='none'; selectedStocktakeDrug=null;
+  renderStocktakeHistory();renderStocktakeResults();refreshDashboard();
+});
+async function renderStocktakeHistory(){const box=document.getElementById('stocktakeHistory');if(!box)return;const drugs=await getAllRecords('drugs');const rows=(await getAllRecords('stock_adjustments')).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,20);box.innerHTML=rows.map(x=>{const d=drugs.find(z=>z.id===x.drugId);const amt=d?formatSignedPackaging(d,x.differenceBase):`${x.differenceBase>0?'+':''}${x.differenceBase} ${x.baseUnit||'base'}`;return `<div class="history-row"><b>${escapeHtml(x.drugName)}</b> · ${escapeHtml(amt)}<br><span class="meta">${new Date(x.date).toLocaleString()} · ${escapeHtml(x.reason||'')}</span></div>`;}).join('')||'<div class="empty">No stock adjustments yet.</div>';}
 
 /* APP PIN + RECOVERY */
 async function hashPin(pin){const data=new TextEncoder().encode(String(pin));const buf=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
@@ -5370,7 +5427,8 @@ async function renderHistory(){
   html=rows.length?rows.map(x=>`<div class="history-row"><b>${escapeHtml(CASH_ADJUSTMENT_LABELS[x.type]||'Adjustment')}</b> <b>${isOut(x.type)?'−':'+'}${money(Number(x.amount)||0)}</b><br><span class="meta">${new Date(x.date).toLocaleString()}${x.reason?' · '+escapeHtml(x.reason):''}</span></div>`).join(''):'<div class="empty">No records in this period.</div>';
  } else {
   const rows=(await getAllRecords('stock_adjustments')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
-  html=rows.length?rows.map(x=>`<div class="history-row"><b>${escapeHtml(x.drugName||'Stock')} — ${x.differenceBase>0?'+':''}${x.differenceBase}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${escapeHtml(x.reason||'')}</span></div>`).join(''):'<div class="empty">No records in this period.</div>';
+  const _stkDrugs=await getAllRecords('drugs');
+  html=rows.length?rows.map(x=>{const _d=_stkDrugs.find(z=>z.id===x.drugId);const _amt=_d?formatSignedPackaging(_d,x.differenceBase):`${x.differenceBase>0?'+':''}${x.differenceBase}`;return `<div class="history-row"><b>${escapeHtml(x.drugName||'Stock')} — ${escapeHtml(_amt)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${escapeHtml(x.reason||'')}</span></div>`;}).join(''):'<div class="empty">No records in this period.</div>';
  }
  document.getElementById('historyResults').innerHTML=html;
 }
@@ -5481,7 +5539,7 @@ async function refreshDashboard(){
  const suppliers=await getAllRecords('suppliers');let supplierOwed=0;for(const s of suppliers){supplierOwed+=await supplierBalance(s.name);}document.getElementById('sumSupplierOwed').textContent=Math.round(supplierOwed).toLocaleString();
  document.getElementById('sumSupplierOwed').closest('.metric-card')?.classList.toggle('alert',supplierOwed>0);
  const cashPos = await computeCashPosition();
- document.getElementById('sumRealCash').textContent = money(cashPos.realCash);
+ setRealCashDisplay(cashPos.realCash);
  checkLowStockImmediate(drugs);
  scheduleExpiryMilestones(batches, drugs);
  scheduleCreditDueMilestones(cs);
@@ -5717,6 +5775,35 @@ async function buildReceiptText(receiptId){
 // sale lines, and adds a correcting credit-ledger entry rather than deleting
 // or rewriting the original one, so the customer's balance history stays
 // a complete, honest audit trail.
+// Bottom sheet listing saved Credit / Loans customers (with what each owes),
+// filtered as you type; typing a name that isn't saved offers it as a new one.
+function pickCreditCustomer(){
+  return new Promise(async resolve => {
+    const customers = (await getAllRecords('credit_accounts')).filter(c => c.active !== false).sort((a,b)=>a.name.localeCompare(b.name));
+    const balances = {}; for (const c of customers) balances[c.id] = await customerBalance(c.id);
+    const ov = document.createElement('div'); ov.className = 'sheet-overlay';
+    ov.innerHTML = `<div class="sheet-panel"><h2 style="margin:0 0 4px;">Which customer owes this?</h2><p class="meta" style="margin:0 0 10px;">Pick a saved Credit / Loans customer, or type a new name.</p><input id="pickCustSearch" placeholder="Search saved customers or type a new name…" autocomplete="off"><div id="pickCustList" style="margin-top:10px;"></div><button type="button" class="btn secondary" id="pickCustCancel" style="width:100%;">Cancel</button></div>`;
+    document.body.appendChild(ov);
+    const done = v => { ov.remove(); resolve(v); };
+    const render = () => {
+      const q = ov.querySelector('#pickCustSearch').value.trim(); const ql = q.toLowerCase();
+      const list = customers.filter(c => !ql || c.name.toLowerCase().includes(ql) || (c.phone||'').includes(ql));
+      let html = list.map(c => `<button type="button" class="pick-row" data-id="${c.id}"><b>${escapeHtml(c.name)}</b>${c.phone?' · '+escapeHtml(c.phone):''}<br><span class="meta">Currently owes ${money(balances[c.id]||0)}</span></button>`).join('');
+      if (q && !customers.some(c => c.name.toLowerCase() === ql)) html += `<button type="button" class="pick-row" data-new="1"><b>+ Add “${escapeHtml(q)}” as a new customer</b></button>`;
+      ov.querySelector('#pickCustList').innerHTML = html || '<div class="empty">No saved customers yet — type a name above.</div>';
+    };
+    ov.querySelector('#pickCustSearch').addEventListener('input', render);
+    ov.querySelector('#pickCustList').addEventListener('click', e => {
+      const row = e.target.closest('.pick-row'); if (!row) return;
+      if (row.dataset.new) done({ id:null, name: ov.querySelector('#pickCustSearch').value.trim() });
+      else { const c = customers.find(x => x.id === Number(row.dataset.id)); done({ id:c.id, name:c.name }); }
+    });
+    ov.querySelector('#pickCustCancel').addEventListener('click', () => done(null));
+    ov.addEventListener('click', e => { if (e.target === ov) done(null); });
+    render();
+  });
+}
+
 async function correctSalePaymentType(receiptId){
   const r = await getRecord('receipts', receiptId);
   if (!r || r.type !== 'SALE'){ showToast('This can only be used on a Sale receipt'); return; }
@@ -5736,13 +5823,11 @@ async function correctSalePaymentType(receiptId){
     }
     showToast('Sale reclassified as cash');
   } else {
-    const customerName = prompt('This was actually a credit sale — enter the customer name:');
-    if (!customerName || !customerName.trim()) return;
-    const name = customerName.trim();
-    const customers = await getAllRecords('credit_accounts');
-    const existing = customers.find(x=>x.name.toLowerCase()===name.toLowerCase());
-    const customerId = existing ? existing.id : await addRecord('credit_accounts',{name,phone:'',creditLimit:0,active:true,createdAt:new Date().toISOString()});
+    const picked = await pickCreditCustomer();
+    if (!picked) return;
+    const name = picked.name;
     if (!confirm(`Reclassify receipt #${label} (${money(r.totalAmount||0)}) as a CREDIT sale for ${name}?`)) return;
+    const customerId = picked.id != null ? picked.id : await addRecord('credit_accounts',{name,phone:'',creditLimit:0,active:true,createdAt:new Date().toISOString()});
     r.paymentStatus='CREDIT'; r.customerId=customerId; r.customerName=name;
     await putRecord('receipts', r);
     for (const s of relatedSales){ s.paymentStatus='CREDIT'; s.customerId=customerId; await putRecord('sales', s); }
@@ -5840,245 +5925,287 @@ async function saveReportSummary(){
 }
 
 /* -------------------------------------------------------------------------
-   Return / Exchange Item.
-   Each sale line already stored its exact cost-of-goods separately from its
-   price (see depleteBatchesFEFO), so a return can be reversed precisely —
-   not estimated. Returned stock goes back in as a new batch valued at that
-   SAME original cost, so reselling it later still produces correct profit.
-   Revenue/COGS for the return (and, when applicable, the replacement item)
-   are corrected via offsetting `sales` records — existing reports already
-   just sum that store, so nothing else needs to change to stay accurate.
+   Return / Exchange — several returned items and several replacement items
+   in one go. Each sale line already stored its exact cost-of-goods, so a
+   return is reversed precisely: stock goes back in as a batch valued at that
+   SAME original cost, and an offsetting negative `sales` row corrects revenue
+   and COGS (reports simply sum that store). Replacements are sold normally
+   on one new receipt at today's cost.
    ------------------------------------------------------------------------- */
 let exchangeReceipt = null;
 let exchangeOriginalSales = [];
-let exchangeSelectedLineIdx = null;
-let exchangeReplacementDrug = null;
+let exchangeMaxQty = [];        // max returnable per line (in that line's own unit)
+let exchangeReturnQtys = {};    // lineIdx -> qty being returned (only ticked lines)
+let exchangeReplacements = [];  // [{drug, level, qty, price}]
 
 async function openExchangeFlow(receiptId){
   const r = await getRecord('receipts', receiptId);
   if (!r || r.type !== 'SALE'){ showToast('This can only be used on a Sale receipt'); return; }
   if (!Array.isArray(r.items) || !r.items.length){ showToast('This receipt has no saved line items to return'); return; }
   exchangeReceipt = r;
-  exchangeOriginalSales = (await getAllRecords('sales')).filter(s => s.receiptId === receiptId);
-  exchangeSelectedLineIdx = null;
-  exchangeReplacementDrug = null;
+  const allSales = (await getAllRecords('sales')).filter(x => x.receiptId === receiptId);
+  exchangeOriginalSales = allSales.filter(x => (x.quantity||0) > 0).sort((a,b)=>a.id-b.id);
+  // Work out how much of each line is still returnable (earlier returns on this receipt are negative rows).
+  const returnedPool = {};
+  allSales.filter(x => (x.quantity||0) < 0).forEach(x => { returnedPool[x.drugId] = (returnedPool[x.drugId]||0) + Math.abs(x.baseQty||0); });
+  exchangeMaxQty = r.items.map(line => {
+    const lineBase = line.baseQty || 0;
+    const take = Math.min(returnedPool[line.drugId]||0, lineBase);
+    returnedPool[line.drugId] = (returnedPool[line.drugId]||0) - take;
+    const remaining = lineBase - take;
+    return lineBase > 0 ? Math.round((remaining / lineBase) * line.qty * 1000) / 1000 : line.qty;
+  });
+  exchangeReturnQtys = {};
+  exchangeReplacements = [];
+  exchangePending = null;
+  document.getElementById('exchangeSelectAll').checked = false;
 
   document.getElementById('exchangeReceiptInfo').textContent =
-    `Receipt #${formatReceiptLabel(r)} — ${new Date(r.date).toLocaleString()} — ${money(r.totalAmount||0)}${r.paymentStatus==='CREDIT' ? ' (Credit sale — '+escapeHtml(r.customerName||'customer')+')' : ''}`;
-  document.getElementById('exchangeLineItems').innerHTML = r.items.map((i,idx)=>
-    `<button type="button" class="btn secondary small" style="display:block;width:100%;text-align:left;margin-bottom:6px;" onclick="selectExchangeLine(${idx})">${escapeHtml(i.drugName||'Medicine')} — ${i.qty} ${escapeHtml(i.unitLabel||'unit')}(s) — ${money(i.total||0)}</button>`
-  ).join('');
-  document.getElementById('exchangeDetailsCard').style.display = 'none';
+    `Receipt #${formatReceiptLabel(r)} — ${new Date(r.date).toLocaleString()} — ${money(r.totalAmount||0)}${r.paymentStatus==='CREDIT' ? ' (Credit — '+(r.customerName||'customer')+')' : ''}`;
+  document.getElementById('exchangeLineItems').innerHTML = r.items.map((i,idx)=>{
+    const max = exchangeMaxQty[idx];
+    return `<div class="stock-line" style="margin-bottom:8px;">
+      <label style="display:flex;align-items:center;gap:10px;font-weight:normal;margin:0;">
+        <input type="checkbox" class="ex-check" data-idx="${idx}" style="width:auto;" ${max<=0?'disabled':''}>
+        <span>${escapeHtml(i.drugName||'Medicine')} — ${i.qty} ${escapeHtml(i.unitLabel||'unit')}(s) — ${money(i.total||0)}${max<=0?' <i>(already returned)</i>':''}</span>
+      </label>
+      <div id="exQtyWrap_${idx}" style="display:none;margin-top:8px;">
+        <label>Quantity returned (${escapeHtml(i.unitLabel||'unit')}s, up to ${max})</label>
+        <input type="number" class="ex-qty" data-idx="${idx}" min="0" max="${max}" step="any" value="${max}">
+      </div></div>`;
+  }).join('');
   document.getElementById('exchangeWantsReplacement').checked = false;
   document.getElementById('exchangeReplacementBlock').style.display = 'none';
   document.getElementById('exchangeDrugSearch').value = '';
   document.getElementById('exchangeDrugResults').innerHTML = '';
-  document.getElementById('exchangeSelectedDrug').style.display = 'none';
+  renderExchangeAddForm();
+  renderExchangeReplacements();
+  updateExchangeSummary();
 
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-exchange').classList.add('active');
+  window.scrollTo(0,0);
 }
 
-function selectExchangeLine(idx){
-  exchangeSelectedLineIdx = idx;
+function exchangeLineUnitValue(idx){
   const line = exchangeReceipt.items[idx];
-  document.getElementById('exchangeDetailsCard').style.display = 'block';
-  document.getElementById('exchangeReturnQty').value = line.qty;
-  document.getElementById('exchangeReturnQty').max = line.qty;
-  updateExchangeSummary();
-  document.getElementById('exchangeDetailsCard').scrollIntoView({behavior:'smooth', block:'start'});
+  return line.qty > 0 ? (line.total||0) / line.qty : 0;
 }
-
-function exchangeReturnLineValue(){
-  if (exchangeSelectedLineIdx === null) return 0;
-  const line = exchangeReceipt.items[exchangeSelectedLineIdx];
-  const qty = Math.min(Number(document.getElementById('exchangeReturnQty').value)||0, line.qty);
-  const unitValue = line.qty > 0 ? (line.total||0) / line.qty : 0;
-  return unitValue * qty;
+function exchangeReturnTotal(){
+  let t = 0;
+  for (const idx of Object.keys(exchangeReturnQtys)) t += exchangeLineUnitValue(Number(idx)) * exchangeReturnQtys[idx];
+  return t;
 }
-
+function exchangeReplacementTotal(){
+  return exchangeReplacements.reduce((a,r)=>a + (Number(r.price)||0), 0);
+}
 function updateExchangeSummary(){
-  if (exchangeSelectedLineIdx === null) return;
-  const line = exchangeReceipt.items[exchangeSelectedLineIdx];
-  const returnQty = Math.min(Number(document.getElementById('exchangeReturnQty').value)||0, line.qty);
-  const returnValue = exchangeReturnLineValue();
-  document.getElementById('exchangeReturnValue').textContent = `Value of returned item: ${money(returnValue)}`;
-
-  const wantsReplacement = document.getElementById('exchangeWantsReplacement').checked;
-  let summary;
-  if (!wantsReplacement){
-    summary = returnValue > 0
-      ? `${exchangeReceipt.paymentStatus==='CREDIT' ? 'Reduce' : 'Refund'} ${money(returnValue)} ${exchangeReceipt.paymentStatus==='CREDIT' ? "from the customer's balance" : 'to the customer'}.`
-      : 'Enter a quantity to see the refund amount.';
-  } else if (exchangeReplacementDrug){
-    const replPrice = Number(document.getElementById('exchangeReplPrice').value)||0;
-    const diff = replPrice - returnValue;
-    if (diff > 0) summary = `Replacement costs ${money(diff)} more — ${exchangeReceipt.paymentStatus==='CREDIT' ? "add this to the customer's balance" : 'collect this from the customer'}.`;
-    else if (diff < 0) summary = `Replacement costs ${money(-diff)} less — ${exchangeReceipt.paymentStatus==='CREDIT' ? "reduce the customer's balance by this" : 'refund this to the customer'}.`;
-    else summary = `Even exchange — no money owed either way.`;
-  } else {
-    summary = 'Pick a replacement medicine below.';
+  if (!exchangeReceipt) return;
+  const count = Object.keys(exchangeReturnQtys).length;
+  const returnValue = exchangeReturnTotal();
+  document.getElementById('exchangeReturnSummary').textContent = count
+    ? `${count} item(s) being returned — value ${money(returnValue)}`
+    : 'Nothing selected yet — tick the item(s) above.';
+  const credit = exchangeReceipt.paymentStatus === 'CREDIT';
+  const wants = document.getElementById('exchangeWantsReplacement').checked;
+  let msg;
+  if (!count) msg = 'Select what is being returned.';
+  else if (!wants) msg = `${credit ? 'Reduce the customer\'s balance by' : 'Refund'} ${money(returnValue)}${credit ? '.' : ' to the customer.'}`;
+  else if (!exchangeReplacements.length) msg = 'Add the replacement medicine(s) below.';
+  else {
+    const diff = exchangeReplacementTotal() - returnValue;
+    if (diff > 0) msg = `Replacements cost ${money(diff)} more — ${credit ? "this is added to the customer's balance" : 'collect it from the customer'}.`;
+    else if (diff < 0) msg = `Replacements cost ${money(-diff)} less — ${credit ? "the customer's balance is reduced by this" : 'refund it to the customer'}.`;
+    else msg = 'Even exchange — no money owed either way.';
   }
-  document.getElementById('exchangeSummary').textContent = summary;
+  document.getElementById('exchangeSummary').textContent = msg;
 }
 
-document.getElementById('exchangeReturnQty')?.addEventListener('input', updateExchangeSummary);
-document.getElementById('exchangeWantsReplacement')?.addEventListener('change', ()=>{
-  const on = document.getElementById('exchangeWantsReplacement').checked;
-  document.getElementById('exchangeReplacementBlock').style.display = on ? 'block' : 'none';
+function setExchangeLineChecked(idx, on){
+  const cb = document.querySelector(`.ex-check[data-idx="${idx}"]`); if (!cb || cb.disabled) return;
+  cb.checked = on;
+  document.getElementById('exQtyWrap_'+idx).style.display = on ? 'block' : 'none';
+  if (on){
+    const input = document.querySelector(`.ex-qty[data-idx="${idx}"]`);
+    input.value = exchangeMaxQty[idx];
+    exchangeReturnQtys[idx] = exchangeMaxQty[idx];
+  } else delete exchangeReturnQtys[idx];
+}
+function syncExchangeSelectAll(){
+  const returnable = exchangeReceipt.items.map((_,i)=>i).filter(i => exchangeMaxQty[i] > 0);
+  document.getElementById('exchangeSelectAll').checked = returnable.length > 0 && returnable.every(i => i in exchangeReturnQtys);
+}
+document.getElementById('exchangeSelectAll')?.addEventListener('change', () => {
+  const on = document.getElementById('exchangeSelectAll').checked;
+  exchangeReceipt.items.forEach((_,i) => setExchangeLineChecked(i, on));
   updateExchangeSummary();
 });
-document.getElementById('exchangeDrugSearch')?.addEventListener('input', async ()=>{
+document.getElementById('exchangeLineItems')?.addEventListener('change', e => {
+  const cb = e.target.closest('.ex-check'); if (!cb) return;
+  const idx = Number(cb.dataset.idx);
+  document.getElementById('exQtyWrap_'+idx).style.display = cb.checked ? 'block' : 'none';
+  if (cb.checked){
+    const input = document.querySelector(`.ex-qty[data-idx="${idx}"]`);
+    exchangeReturnQtys[idx] = Math.min(Number(input.value)||0, exchangeMaxQty[idx]);
+  } else delete exchangeReturnQtys[idx];
+  syncExchangeSelectAll();
+  updateExchangeSummary();
+});
+document.getElementById('exchangeLineItems')?.addEventListener('input', e => {
+  const input = e.target.closest('.ex-qty'); if (!input) return;
+  const idx = Number(input.dataset.idx);
+  if (idx in exchangeReturnQtys) exchangeReturnQtys[idx] = Math.min(Math.max(Number(input.value)||0, 0), exchangeMaxQty[idx]);
+  updateExchangeSummary();
+});
+document.getElementById('exchangeWantsReplacement')?.addEventListener('change', () => {
+  document.getElementById('exchangeReplacementBlock').style.display = document.getElementById('exchangeWantsReplacement').checked ? 'block' : 'none';
+  updateExchangeSummary();
+});
+document.getElementById('exchangeDrugSearch')?.addEventListener('input', async () => {
   const q = document.getElementById('exchangeDrugSearch').value.trim().toLowerCase();
   const box = document.getElementById('exchangeDrugResults');
   if (!q){ box.innerHTML=''; return; }
-  const drugs = (await getAllRecords('drugs')).filter(d => d.active!==false &&
-    (d.name.toLowerCase().includes(q) || (d.generic||'').toLowerCase().includes(q)));
-  box.innerHTML = drugs.slice(0,8).map(d=>
-    `<button type="button" class="btn secondary small" style="display:block;width:100%;text-align:left;margin-bottom:4px;" onclick="selectExchangeReplacementDrug(${d.id})">${escapeHtml(d.name)}</button>`
-  ).join('') || '<div class="empty">No medicine found.</div>';
+  const drugs = (await getAllRecords('drugs')).filter(d => d.active!==false && (d.name.toLowerCase().includes(q) || (d.generic||'').toLowerCase().includes(q)));
+  box.innerHTML = drugs.slice(0,8).map(d=>`<div class="search-result-item" onclick="startExchangeReplacement(${d.id})"><div class="name">${escapeHtml(d.name)}</div><div class="sub">In stock: ${escapeHtml(formatPackaging(d,d.currentStockBase))}</div></div>`).join('') || '<div class="empty">No medicine found.</div>';
 });
-async function selectExchangeReplacementDrug(id){
-  const d = await getRecord('drugs', id);
-  if (!d) return;
-  exchangeReplacementDrug = d;
+let exchangePending = null; // the medicine currently being set up before it's added to the list
+function exchangeLevelOptions(d){
+  const o = [{v:'stock',l:d.stockUnit}]; if (d.hasIntermediate) o.push({v:'intermediate',l:d.intermediateUnit}); o.push({v:'base',l:d.baseUnit}); return o;
+}
+async function startExchangeReplacement(id){
+  const d = await getRecord('drugs', id); if (!d) return;
+  exchangePending = { drug:d, level:'base', qty:1, price:priceForLevel(d,'base') };
   document.getElementById('exchangeDrugSearch').value = '';
   document.getElementById('exchangeDrugResults').innerHTML = '';
-  document.getElementById('exchangeSelectedDrug').style.display = 'block';
-  document.getElementById('exchangeSelectedDrugLabel').textContent =
-    `${d.name} — Available: ${d.currentStockBase.toLocaleString()} ${d.baseUnit}(s)`;
-  const options = [{value:'stock',label:d.stockUnit}];
-  if (d.hasIntermediate) options.push({value:'intermediate',label:d.intermediateUnit});
-  options.push({value:'base',label:d.baseUnit});
-  const sel = document.getElementById('exchangeReplUnitLevel');
-  sel.innerHTML = options.map(o=>`<option value="${o.value}">${escapeHtml(o.label)}</option>`).join('');
-  sel.value = 'base';
-  document.getElementById('exchangeReplQty').value = 1;
-  document.getElementById('exchangeReplPrice').value = priceForLevel(d, 'base');
-  updateExchangeSummary();
+  renderExchangeAddForm();
 }
-document.getElementById('exchangeReplUnitLevel')?.addEventListener('change', ()=>{
-  if (!exchangeReplacementDrug) return;
-  const level = document.getElementById('exchangeReplUnitLevel').value;
-  const qty = Number(document.getElementById('exchangeReplQty').value)||1;
-  document.getElementById('exchangeReplPrice').value = priceForLevel(exchangeReplacementDrug, level) * qty;
-  updateExchangeSummary();
-});
-document.getElementById('exchangeReplQty')?.addEventListener('input', ()=>{
-  if (!exchangeReplacementDrug) return;
-  const level = document.getElementById('exchangeReplUnitLevel').value;
-  const qty = Number(document.getElementById('exchangeReplQty').value)||0;
-  document.getElementById('exchangeReplPrice').value = priceForLevel(exchangeReplacementDrug, level) * qty;
-  updateExchangeSummary();
-});
-document.getElementById('exchangeReplPrice')?.addEventListener('input', updateExchangeSummary);
+function renderExchangeAddForm(){
+  const box = document.getElementById('exchangeAddForm');
+  if (!exchangePending){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  const p = exchangePending;
+  box.style.display = 'block';
+  box.innerHTML = `<b>${escapeHtml(p.drug.name)}</b><div class="meta">In stock: ${escapeHtml(formatPackaging(p.drug,p.drug.currentStockBase))}</div>
+    <div class="grid2"><div><label>Quantity</label><input type="number" id="exP_qty" min="0" step="any" value="${p.qty}"></div>
+    <div><label>Unit</label><select id="exP_level">${exchangeLevelOptions(p.drug).map(o=>`<option value="${o.v}" ${o.v===p.level?'selected':''}>${escapeHtml(o.l)}</option>`).join('')}</select></div></div>
+    <label>Price (total for this quantity)</label><input type="number" id="exP_price" min="0" value="${p.price}">
+    <div class="btn-row" style="margin-top:8px;"><button type="button" class="btn" id="exP_add">Add to replacement list</button><button type="button" class="btn secondary" id="exP_cancel">Cancel</button></div>`;
+  const qty = document.getElementById('exP_qty'), lvl = document.getElementById('exP_level'), price = document.getElementById('exP_price');
+  qty.addEventListener('input', () => { p.qty = Number(qty.value)||0; p.price = priceForLevel(p.drug, p.level) * p.qty; price.value = p.price; });
+  lvl.addEventListener('change', () => { p.level = lvl.value; p.price = priceForLevel(p.drug, p.level) * p.qty; price.value = p.price; });
+  price.addEventListener('input', () => { p.price = Number(price.value)||0; });
+  document.getElementById('exP_cancel').addEventListener('click', () => { exchangePending = null; renderExchangeAddForm(); });
+  document.getElementById('exP_add').addEventListener('click', addPendingExchangeReplacement);
+}
+function addPendingExchangeReplacement(){
+  const p = exchangePending; if (!p) return;
+  if (!(p.qty > 0)){ showToast('Enter a quantity above zero'); return; }
+  const base = PackagingEngine.unitQuantityToBase(p.qty, p.level, p.drug.baseUnitsPerStock, p.drug.basePerIntermediate);
+  const already = exchangeReplacements.filter(r => r.drug.id === p.drug.id).reduce((a,r)=>a+PackagingEngine.unitQuantityToBase(r.qty, r.level, r.drug.baseUnitsPerStock, r.drug.basePerIntermediate),0);
+  const incoming = Object.keys(exchangeReturnQtys).filter(i => exchangeReceipt.items[i].drugId === p.drug.id && exchangeReturnQtys[i] > 0)
+    .reduce((a,i)=>a + (exchangeReceipt.items[i].baseQty||0) * (exchangeReturnQtys[i] / (exchangeReceipt.items[i].qty||1)), 0);
+  if (base + already > p.drug.currentStockBase + incoming){ showToast(`Not enough stock of ${p.drug.name}`); return; }
+  exchangeReplacements.push({ drug:p.drug, level:p.level, qty:p.qty, price:p.price });
+  exchangePending = null;
+  renderExchangeAddForm(); renderExchangeReplacements(); updateExchangeSummary();
+  showToast(`${p.drug.name} added to the list`);
+}
+function renderExchangeReplacements(){
+  const box = document.getElementById('exchangeReplacementList'); if (!box) return;
+  if (!exchangeReplacements.length){ box.innerHTML = '<div class="meta">No replacement items added yet.</div>'; return; }
+  box.innerHTML = exchangeReplacements.map((r,i)=>`<div class="stock-line" style="margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center;"><span><b>${escapeHtml(r.drug.name)}</b><br>${r.qty} ${escapeHtml(exchangeLevelOptions(r.drug).find(o=>o.v===r.level).l)}(s) — ${money(r.price)}</span><button type="button" class="btn danger small" onclick="removeExchangeReplacement(${i})">✕</button></div>`).join('')
+    + `<div style="text-align:right;"><b>Replacement total: ${money(exchangeReplacementTotal())}</b></div>`;
+}
+function removeExchangeReplacement(i){ exchangeReplacements.splice(i,1); renderExchangeReplacements(); updateExchangeSummary(); }
 
-document.getElementById('cancelExchangeBtn')?.addEventListener('click', ()=>{
+function exchangeBackToHistory(){
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelector('[data-view="history"]')?.classList.add('active');
   document.getElementById('view-history').classList.add('active');
-});
+}
+document.getElementById('cancelExchangeBtn')?.addEventListener('click', exchangeBackToHistory);
 
 guardedClick('completeExchangeBtn', async () => {
-  if (exchangeSelectedLineIdx === null){ showToast('Select which item was returned'); return; }
-  const line = exchangeReceipt.items[exchangeSelectedLineIdx];
-  const returnQty = Math.min(Number(document.getElementById('exchangeReturnQty').value)||0, line.qty);
-  if (returnQty <= 0){ showToast('Enter a quantity greater than zero'); return; }
-  const wantsReplacement = document.getElementById('exchangeWantsReplacement').checked;
-  if (wantsReplacement && !exchangeReplacementDrug){ showToast('Pick a replacement medicine'); return; }
+  const lineIdxs = Object.keys(exchangeReturnQtys).map(Number).filter(i => exchangeReturnQtys[i] > 0);
+  if (!lineIdxs.length){ showToast('Tick at least one returned item and enter a quantity'); return; }
+  const wants = document.getElementById('exchangeWantsReplacement').checked;
+  if (wants && exchangePending){ showToast(`Tap “Add to replacement list” for ${exchangePending.drug.name} first (or Cancel)`); return; }
+  if (wants && !exchangeReplacements.length){ showToast('Add the replacement medicine(s)'); return; }
+  if (wants && exchangeReplacements.some(r => !(Number(r.qty) > 0))){ showToast('Every replacement needs a quantity above zero'); return; }
 
-  const matchingSale = exchangeOriginalSales.find(s => s.drugId === line.drugId);
-  const ratio = line.qty > 0 ? returnQty / line.qty : 0;
-  const returnBaseQty = (line.baseQty||0) * ratio;
-  const returnValue = exchangeReturnLineValue();
-  const returnCOGS = (matchingSale ? (matchingSale.costOfGoods||0) : 0) * ratio;
+  const credit = exchangeReceipt.paymentStatus === 'CREDIT';
+  const label = formatReceiptLabel(exchangeReceipt);
 
-  let replQty = 0, replPrice = 0, replLevel = 'base';
-  if (wantsReplacement){
-    replQty = Number(document.getElementById('exchangeReplQty').value)||0;
-    replPrice = Number(document.getElementById('exchangeReplPrice').value)||0;
-    replLevel = document.getElementById('exchangeReplUnitLevel').value;
-    if (replQty <= 0){ showToast('Enter a replacement quantity greater than zero'); return; }
-    const replBaseQty = PackagingEngine.unitQuantityToBase(replQty, replLevel, exchangeReplacementDrug.baseUnitsPerStock, exchangeReplacementDrug.basePerIntermediate);
-    if (replBaseQty > exchangeReplacementDrug.currentStockBase){
-      showToast(`Not enough stock of ${exchangeReplacementDrug.name} for the replacement`); return;
+  // Work out each returned line (value, base qty and original cost, pro-rated).
+  const returns = lineIdxs.map(idx => {
+    const line = exchangeReceipt.items[idx];
+    const qty = Math.min(exchangeReturnQtys[idx], exchangeMaxQty[idx]);
+    const ratio = line.qty > 0 ? qty / line.qty : 0;
+    const origSale = exchangeOriginalSales.length === exchangeReceipt.items.length ? exchangeOriginalSales[idx] : exchangeOriginalSales.find(s => s.drugId === line.drugId);
+    return { line, qty, baseQty:(line.baseQty||0)*ratio, value:exchangeLineUnitValue(idx)*qty, cogs:(origSale ? (origSale.costOfGoods||0) : 0)*ratio };
+  });
+  const returnValue = returns.reduce((a,x)=>a+x.value,0);
+
+  // Replacement stock check (same drug twice is counted together; returned stock of that drug counts as available).
+  const replBase = exchangeReplacements.map(r => PackagingEngine.unitQuantityToBase(r.qty, r.level, r.drug.baseUnitsPerStock, r.drug.basePerIntermediate));
+  if (wants){
+    const need = {}; exchangeReplacements.forEach((r,i)=>{ need[r.drug.id] = (need[r.drug.id]||0) + replBase[i]; });
+    for (const id of Object.keys(need)){
+      const d = await getRecord('drugs', Number(id));
+      const incoming = returns.filter(x => x.line.drugId === d.id).reduce((a,x)=>a+x.baseQty,0);
+      if (need[id] > d.currentStockBase + incoming){ showToast(`Not enough stock of ${d.name} for the replacement`); return; }
+    }
+  }
+  const replTotal = wants ? exchangeReplacementTotal() : 0;
+  const diff = replTotal - returnValue;
+  const msg = `Returning:\n${returns.map(x=>`• ${x.qty} ${x.line.unitLabel}(s) ${x.line.drugName} — ${money(x.value)}`).join('\n')}`
+    + (wants ? `\n\nReplacing with:\n${exchangeReplacements.map(r=>`• ${r.qty} ${exchangeLevelOptions(r.drug).find(o=>o.v===r.level).l}(s) ${r.drug.name} — ${money(r.price)}`).join('\n')}\n\n${diff>0?`Customer owes ${money(diff)} more.`:diff<0?`Refund ${money(-diff)} to the customer.`:'Even exchange.'}`
+              : `\n\n${credit?`Reduce ${exchangeReceipt.customerName||'the customer'}'s balance by`:'Refund the customer'} ${money(returnValue)}.`);
+  if (!confirm(msg + '\n\nProceed?')) return;
+
+  const nowIso = () => new Date().toISOString();
+  // 1) Put every returned item back, valued at its ORIGINAL cost.
+  for (const x of returns){
+    const d = await getRecord('drugs', x.line.drugId);
+    d.currentStockBase += x.baseQty; await putRecord('drugs', d);
+    const costPerStock = x.baseQty > 0 && d.baseUnitsPerStock > 0 ? (x.cogs / x.baseQty) * d.baseUnitsPerStock : 0;
+    const batchId = await addRecord('batches', { drugId:d.id, batchNumber:`Return — receipt #${label}`, internalBatchId:await generateInternalBatchId(), expiryDate:'', quantityBase:x.baseQty, remainingBase:x.baseQty, purchasePricePerStockUnit:costPerStock, supplier:'Customer return', purchaseDate:nowIso() });
+    await addRecord('stock_transactions', { drugId:d.id, type:'RETURN', baseUnitsChange:x.baseQty, note:`Customer return — ${x.qty} ${x.line.unitLabel}(s) from receipt #${label}`, batchId, date:nowIso(), user:activeUserName });
+    await addRecord('sales', { drugId:d.id, drugName:x.line.drugName, drugClass:d.drugClass, quantity:-x.qty, unitLevel:x.line.level, unitLabel:x.line.unitLabel, baseQty:-x.baseQty, unitPrice:x.line.price, total:-x.value, costOfGoods:-x.cogs, date:nowIso(), receiptId:exchangeReceipt.id, cashier:activeUserName, paymentStatus:exchangeReceipt.paymentStatus, customerId:exchangeReceipt.customerId||null, note:`Return against receipt #${label}` });
+  }
+  if (credit && exchangeReceipt.customerId){
+    await addRecord('credit_transactions', { customerId:exchangeReceipt.customerId, type:'CORRECTION', amount:returnValue, paidAmount:0, balanceChange:-returnValue, receiptId:exchangeReceipt.id, date:nowIso(), description:`Return from receipt #${label}: ${returns.map(x=>`${x.qty} ${x.line.unitLabel}(s) ${x.line.drugName}`).join(', ')}` });
+  }
+
+  // 2) Replacements: one new sale receipt holding every replacement item.
+  if (wants){
+    const items = []; let totalCost = 0;
+    const displayNo = await nextReceiptDisplayNumber('SALE');
+    const newLabel = `S-${displayNo}`;
+    const saleRows = [];
+    for (let i=0;i<exchangeReplacements.length;i++){
+      const r = exchangeReplacements[i];
+      const d = await getRecord('drugs', r.drug.id);
+      d.currentStockBase -= replBase[i]; await putRecord('drugs', d);
+      const cogs = await depleteBatchesFEFO(d.id, replBase[i], d);
+      const lvlLabel = exchangeLevelOptions(d).find(o=>o.v===r.level).l;
+      items.push({ drugId:d.id, drugName:d.name, qty:r.qty, unitLabel:lvlLabel, level:r.level, price:r.qty>0?r.price/r.qty:0, total:r.price, baseQty:replBase[i], baseUnit:d.baseUnit, stockUnit:d.stockUnit, intermediateUnit:d.intermediateUnit, baseUnitsPerStock:d.baseUnitsPerStock, basePerIntermediate:d.basePerIntermediate });
+      saleRows.push({ d, r, cogs, lvlLabel, base:replBase[i] });
+      totalCost += cogs;
+    }
+    const newReceiptId = await addRecord('receipts', { type:'SALE', displayNumber:displayNo, date:nowIso(), cashier:activeUserName, itemCount:items.length, totalAmount:replTotal, paymentStatus:exchangeReceipt.paymentStatus, customerId:exchangeReceipt.customerId||null, customerName:credit?exchangeReceipt.customerName:'', items, note:`Exchange for receipt #${label}` });
+    for (const row of saleRows){
+      await addRecord('stock_transactions', { drugId:row.d.id, type:'SALE', baseUnitsChange:-row.base, note:`Exchange sale (receipt #${newLabel}) — replaces receipt #${label}`, date:nowIso(), receiptId:newReceiptId, user:activeUserName });
+      await addRecord('sales', { drugId:row.d.id, drugName:row.d.name, drugClass:row.d.drugClass, quantity:row.r.qty, unitLevel:row.r.level, unitLabel:row.lvlLabel, baseQty:row.base, unitPrice:row.r.qty>0?row.r.price/row.r.qty:0, total:row.r.price, costOfGoods:row.cogs, date:nowIso(), receiptId:newReceiptId, cashier:activeUserName, paymentStatus:exchangeReceipt.paymentStatus, customerId:exchangeReceipt.customerId||null });
+    }
+    if (credit && exchangeReceipt.customerId){
+      await addRecord('credit_transactions', { customerId:exchangeReceipt.customerId, type:'CREDIT_SALE', amount:replTotal, paidAmount:0, balanceChange:replTotal, receiptId:newReceiptId, date:nowIso(), description:`Exchange (receipt #${newLabel}): ${items.map(i=>`${i.qty} ${i.unitLabel}(s) ${i.drugName}`).join(', ')}` });
     }
   }
 
-  const diff = wantsReplacement ? (replPrice - returnValue) : -returnValue;
-  const summaryMsg = wantsReplacement
-    ? `Return ${returnQty} ${line.unitLabel}(s) of ${line.drugName} (${money(returnValue)}) for ${replQty} ${document.getElementById('exchangeReplUnitLevel').selectedOptions[0].textContent}(s) of ${exchangeReplacementDrug.name} (${money(replPrice)}).\n\n${diff>0?`Customer owes ${money(diff)} more.`:diff<0?`Refund ${money(-diff)} to the customer.`:'Even exchange.'}`
-    : `Return ${returnQty} ${line.unitLabel}(s) of ${line.drugName} — ${exchangeReceipt.paymentStatus==='CREDIT'?`reduce ${exchangeReceipt.customerName}'s balance`:'refund the customer'} ${money(returnValue)}.`;
-  if (!confirm(summaryMsg + '\n\nProceed?')) return;
-
-  // 1) Restore the returned item's stock, valued at its ORIGINAL cost so
-  // future profit stays accurate even though today's purchase price differs.
-  const returnedDrug = await getRecord('drugs', line.drugId);
-  returnedDrug.currentStockBase += returnBaseQty;
-  await putRecord('drugs', returnedDrug);
-  const restoredCostPerStockUnit = returnBaseQty > 0 && returnedDrug.baseUnitsPerStock > 0
-    ? (returnCOGS / returnBaseQty) * returnedDrug.baseUnitsPerStock : 0;
-  const returnBatchId = await addRecord('batches', {
-    drugId: returnedDrug.id, batchNumber: `Return — receipt #${formatReceiptLabel(exchangeReceipt)}`,
-    internalBatchId: await generateInternalBatchId(), expiryDate: '',
-    quantityBase: returnBaseQty, remainingBase: returnBaseQty,
-    purchasePricePerStockUnit: restoredCostPerStockUnit, supplier: 'Customer return',
-    purchaseDate: new Date().toISOString()
-  });
-  await addRecord('stock_transactions', {
-    drugId: returnedDrug.id, type: 'RETURN', baseUnitsChange: returnBaseQty,
-    note: `Customer return — ${returnQty} ${line.unitLabel}(s) from receipt #${formatReceiptLabel(exchangeReceipt)}`,
-    batchId: returnBatchId, date: new Date().toISOString(), user: activeUserName
-  });
-  // Offsetting negative sale record — existing reports just sum this store,
-  // so revenue/COGS correct themselves with no other changes needed.
-  await addRecord('sales', {
-    drugId: line.drugId, drugName: line.drugName, drugClass: returnedDrug.drugClass,
-    quantity: -returnQty, unitLevel: line.level, unitLabel: line.unitLabel, baseQty: -returnBaseQty,
-    unitPrice: line.price, total: -returnValue, costOfGoods: -returnCOGS,
-    date: new Date().toISOString(), receiptId: exchangeReceipt.id, cashier: activeUserName,
-    paymentStatus: exchangeReceipt.paymentStatus, customerId: exchangeReceipt.customerId||null,
-    note: `Return against receipt #${formatReceiptLabel(exchangeReceipt)}`
-  });
-  if (exchangeReceipt.paymentStatus === 'CREDIT' && exchangeReceipt.customerId){
-    await addRecord('credit_transactions', {
-      customerId: exchangeReceipt.customerId, type: 'CORRECTION', amount: returnValue, paidAmount: 0,
-      balanceChange: -returnValue, receiptId: exchangeReceipt.id, date: new Date().toISOString(),
-      description: `Return: ${returnQty} ${line.unitLabel}(s) of ${line.drugName} from receipt #${formatReceiptLabel(exchangeReceipt)}`
-    });
-  }
-
-  // 2) If exchanging, run the replacement as a normal sale of one item.
-  if (wantsReplacement){
-    const replBaseQty = PackagingEngine.unitQuantityToBase(replQty, replLevel, exchangeReplacementDrug.baseUnitsPerStock, exchangeReplacementDrug.basePerIntermediate);
-    const d = await getRecord('drugs', exchangeReplacementDrug.id);
-    d.currentStockBase -= replBaseQty;
-    await putRecord('drugs', d);
-    const replCOGS = await depleteBatchesFEFO(d.id, replBaseQty, d);
-    const replDisplayNo = await nextReceiptDisplayNumber('SALE');
-    const replLabel = `S-${replDisplayNo}`;
-    const replLevelLabel = document.getElementById('exchangeReplUnitLevel').selectedOptions[0].textContent;
-    const replReceiptId = await addRecord('receipts', {
-      type:'SALE', displayNumber:replDisplayNo, date:new Date().toISOString(), cashier:activeUserName,
-      itemCount:1, totalAmount:replPrice, paymentStatus:exchangeReceipt.paymentStatus,
-      customerId:exchangeReceipt.customerId||null, customerName:exchangeReceipt.paymentStatus==='CREDIT'?exchangeReceipt.customerName:'',
-      items:[{drugId:d.id,drugName:d.name,qty:replQty,unitLabel:replLevelLabel,level:replLevel,price:replPrice/replQty,total:replPrice,baseQty:replBaseQty,baseUnit:d.baseUnit,stockUnit:d.stockUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate}],
-      note: `Exchange for receipt #${formatReceiptLabel(exchangeReceipt)}`
-    });
-    await addRecord('stock_transactions', {drugId:d.id, type:'SALE', baseUnitsChange:-replBaseQty, note:`Exchange sale (receipt #${replLabel}) — replaces receipt #${formatReceiptLabel(exchangeReceipt)}`, date:new Date().toISOString(), receiptId:replReceiptId, user:activeUserName});
-    await addRecord('sales', {drugId:d.id, drugName:d.name, drugClass:d.drugClass, quantity:replQty, unitLevel:replLevel, unitLabel:replLevelLabel, baseQty:replBaseQty, unitPrice:replPrice/replQty, total:replPrice, costOfGoods:replCOGS, date:new Date().toISOString(), receiptId:replReceiptId, cashier:activeUserName, paymentStatus:exchangeReceipt.paymentStatus, customerId:exchangeReceipt.customerId||null});
-    if (exchangeReceipt.paymentStatus === 'CREDIT' && exchangeReceipt.customerId){
-      await addRecord('credit_transactions', {customerId:exchangeReceipt.customerId, type:'CREDIT_SALE', amount:replPrice, paidAmount:0, balanceChange:replPrice, receiptId:replReceiptId, date:new Date().toISOString(), description:`Exchange: ${replQty} ${replLevelLabel}(s) of ${d.name} (receipt #${replLabel})`});
-    }
-  }
-
-  showToast('Return/exchange recorded');
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.querySelector('[data-view="history"]')?.classList.add('active');
-  document.getElementById('view-history').classList.add('active');
+  showToast(wants ? (diff>0?`Exchange recorded — collect ${money(diff)} more`:diff<0?`Exchange recorded — refund ${money(-diff)}`:'Exchange recorded — even swap') : `Return recorded — ${credit?'balance reduced by':'refund'} ${money(returnValue)}`);
+  exchangeBackToHistory();
   renderHistory(); refreshDashboard();
 });
 
@@ -6250,116 +6377,166 @@ async function boot(){
 boot();
 
 /* -------------------------------------------------------------------------
-   Calculator — entirely self-contained. It reads and writes only its own
-   local variables below; it never touches sellCart, expenseCart, or any
-   IndexedDB data, and opening/closing it is a pure CSS toggle (no goView,
-   no re-render of any other screen). Whatever the person was doing
-   underneath — an unfinished sale, a half-entered expense — is completely
-   untouched the whole time this is open.
+   Calculator — entirely self-contained: it reads and writes only its own
+   variables, never the sell cart, expense cart or any saved data, and opening
+   or closing it is a pure show/hide (no screen change). The answer updates
+   live as you type; "=" just locks it in. "Use in field" drops the answer into
+   the last field you tapped in the app; "Copy" puts it on the clipboard.
    ------------------------------------------------------------------------- */
 (function(){
-  // calcCurrent is always exactly what's been typed for the number in
-  // progress — it's never overwritten by a live result, so the entered
-  // expression stays visible and editable the whole time. calcCurrentTouched
-  // tracks whether the person has actually typed a digit for it yet (vs.
-  // just having pressed an operator), so a live preview only appears once
-  // there's really a second number to compute against.
-  let calcCurrent = '0';
-  let calcPrevValue = null;
-  let calcOperator = null;
-  let calcJustEvaluated = false;
-  let calcCurrentTouched = false;
+  let expr = '';
+  let justEvaluated = false;
+  let pctFlag = false;
 
-  const calcOpSymbol = op => ({'+':'+','-':'−','*':'×','/':'÷'})[op] || '';
+  function evaluate(src){
+    let s = src;
+    while (/[+\-*/(]$/.test(s)) s = s.slice(0,-1);
+    const open = (s.match(/\(/g)||[]).length, close = (s.match(/\)/g)||[]).length;
+    s += ')'.repeat(Math.max(0, open-close));
+    if (!s) return { value:0, empty:true };
+    let i = 0;
+    const peek = () => s[i];
+    const num = () => { const m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]); };
+    const primary = () => { if (peek()==='('){ i++; const v = addsub(); if (peek()!==')') throw 0; i++; return v; } return num(); };
+    const postfix = () => { let v = primary(); while (peek()==='%'){ i++; v = v/100; pctFlag = true; } return v; };
+    const unary = () => { if (peek()==='-'){ i++; return -unary(); } if (peek()==='+'){ i++; return unary(); } return postfix(); };
+    const muldiv = () => { let v = unary(); while (peek()==='*' || peek()==='/'){ const op = s[i++]; const r = unary(); if (op==='*') v *= r; else { if (r===0) throw 0; v /= r; } } return v; };
+    const addsub = () => { let v = muldiv(); while (peek()==='+' || peek()==='-'){ const op = s[i++]; pctFlag = false; let r = muldiv(); if (pctFlag) r = v * r; /* 200 + 10% = 220 */ v = op==='+' ? v + r : v - r; pctFlag = false; } return v; };
+    try { const v = addsub(); if (i !== s.length || !Number.isFinite(v)) return { value:null }; return { value: Math.round(v*1e8)/1e8 }; }
+    catch(e){ return { value:null }; }
+  }
+  const pretty = e => e.replace(/\*/g,'×').replace(/\//g,'÷').replace(/(?<=[\d)%])-/g,'−');
+  const lastNum = () => (/[\d.]+$/.exec(expr)||[''])[0];
+  const lastCh = () => expr.slice(-1);
 
-  function calcCompute(a, b, op){
-    a = parseFloat(a); b = parseFloat(b);
-    if (op === '+') return a + b;
-    if (op === '-') return a - b;
-    if (op === '*') return a * b;
-    if (op === '/') return b === 0 ? NaN : a / b;
-    return b;
+  function render(){
+    const r = evaluate(expr);
+    const hasOp = /[+\-*/()%]/.test(expr.replace(/^-/,''));
+    document.getElementById('calcPrev').textContent = hasOp ? pretty(expr) : '\u00A0';
+    document.getElementById('calcCurrent').textContent = !expr ? '0' : (r.value === null ? 'Error' : (hasOp ? String(r.value) : expr));
   }
-  function calcLiveResult(){
-    if (calcOperator === null || !calcCurrentTouched) return null;
-    const r = calcCompute(calcPrevValue, calcCurrent, calcOperator);
-    return Number.isFinite(r) ? String(Math.round(r * 1e8) / 1e8) : 'Error';
-  }
-  function calcRender(){
-    if (calcOperator !== null){
-      // Top line: the expression exactly as typed, e.g. "500 ÷ 10" — this
-      // never gets replaced by the answer, only cleared once "=" is pressed.
-      document.getElementById('calcPrev').textContent = `${calcPrevValue} ${calcOpSymbol(calcOperator)} ${calcCurrentTouched ? calcCurrent : ''}`;
-      // Bottom line: the live answer, updating as they type — or the first
-      // number itself, until a second number has actually been started.
-      const live = calcLiveResult();
-      document.getElementById('calcCurrent').textContent = calcCurrentTouched ? (live !== null ? live : 'Error') : calcPrevValue;
-    } else {
-      document.getElementById('calcPrev').textContent = '\u00A0';
-      document.getElementById('calcCurrent').textContent = calcCurrent;
+  function currentResult(){ const r = evaluate(expr); return r.value === null ? null : r.value; }
+
+  function press(key){
+    if (key === 'clear'){ expr = ''; justEvaluated = false; }
+    else if (key === 'backspace'){ expr = expr.slice(0,-1); justEvaluated = false; }
+    else if (/^\d$/.test(key)){
+      if (justEvaluated){ expr = ''; justEvaluated = false; }
+      if (lastCh()===')' || lastCh()==='%') expr += '*';
+      if (lastNum()==='0') expr = expr.slice(0,-1);
+      expr += key;
     }
-  }
-  function calcPress(key){
-    if (key === 'clear'){
-      calcCurrent = '0'; calcPrevValue = null; calcOperator = null; calcJustEvaluated = false; calcCurrentTouched = false;
-    } else if (key === 'backspace'){
-      calcCurrent = calcCurrent.length > 1 ? calcCurrent.slice(0, -1) : '0';
-      if (calcCurrent === '0') calcCurrentTouched = false;
-    } else if (key === '%'){
-      calcCurrent = String(parseFloat(calcCurrent || '0') / 100);
-      calcCurrentTouched = true;
-    } else if (key === '.'){
-      if (calcJustEvaluated){ calcCurrent = '0.'; calcJustEvaluated = false; }
-      else if (!calcCurrent.includes('.')) calcCurrent += '.';
-      calcCurrentTouched = true;
-    } else if (['+','-','*','/'].includes(key)){
-      // Chaining: if a number has already been typed for the current
-      // operator, fold it in first (500 ÷ 10 × ... becomes 50 × ...).
-      // If the operator was just pressed/changed with nothing typed yet,
-      // simply swap which operator is pending instead.
-      if (calcOperator && calcCurrentTouched && !calcJustEvaluated){
-        const r = calcCompute(calcPrevValue, calcCurrent, calcOperator);
-        calcPrevValue = Number.isFinite(r) ? String(Math.round(r * 1e8) / 1e8) : '0';
-      } else if (!calcOperator){
-        calcPrevValue = calcCurrent;
-      }
-      calcOperator = key;
-      calcCurrent = '0';
-      calcCurrentTouched = false;
-      calcJustEvaluated = false;
-    } else if (key === '='){
-      if (calcOperator && calcCurrentTouched){
-        const result = calcCompute(calcPrevValue, calcCurrent, calcOperator);
-        calcCurrent = Number.isFinite(result) ? String(Math.round(result * 1e8) / 1e8) : 'Error';
-        calcPrevValue = null; calcOperator = null; calcCurrentTouched = false; calcJustEvaluated = true;
-      }
-    } else {
-      // digit
-      if (calcJustEvaluated){ calcCurrent = key; calcJustEvaluated = false; }
-      else calcCurrent = (!calcCurrentTouched || calcCurrent === '0') ? key : calcCurrent + key;
-      calcCurrentTouched = true;
+    else if (key === '.'){
+      if (justEvaluated){ expr = ''; justEvaluated = false; }
+      const n = lastNum();
+      if (n.includes('.')) return;
+      expr += n ? '.' : '0.';
     }
-    calcRender();
+    else if ('+-*/'.includes(key)){
+      justEvaluated = false;
+      if (!expr){ if (key==='-') expr = '-'; }
+      else if (lastCh()==='('){ if (key==='-') expr += '-'; }
+      else if ('+-*/'.includes(lastCh())){
+        // change of mind: swap the operator instead of stacking signs
+        expr = expr.slice(0,-1);
+        if (expr && !'+-*/('.includes(lastCh())) expr += key; else if (key==='-' ) expr += '-';
+      } else expr += key;
+    }
+    else if (key === '%'){
+      justEvaluated = false;
+      if (/[\d)%]$/.test(expr)) expr += '%';
+    }
+    else if (key === '('){
+      justEvaluated = false;
+      if (/[\d)%]$/.test(expr)) expr += '*';
+      expr += '(';
+    }
+    else if (key === ')'){
+      const open = (expr.match(/\(/g)||[]).length, close = (expr.match(/\)/g)||[]).length;
+      if (open > close && /[\d)%]$/.test(expr)) expr += ')';
+    }
+    render();
   }
-  document.querySelectorAll('.calc-grid [data-calc]').forEach(btn=>{
-    btn.addEventListener('click', ()=>calcPress(btn.dataset.calc));
+  function equals(){
+    const r = currentResult();
+    if (r !== null && expr){ expr = String(r); justEvaluated = true; }
+    render();
+  }
+
+  // ---- remember the last field the person tapped, for "Use in field" ----
+  let lastField = null;
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!t || !t.closest || t.closest('#calcOverlay') || t.closest('.sheet-overlay')) return;
+    if (t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && !['checkbox','radio','button','submit','file','range','color'].includes(t.type))) lastField = t;
   });
-  document.getElementById('calcCloseBtn')?.addEventListener('click', ()=>{
-    document.getElementById('calcOverlay').classList.remove('show');
-  });
-  document.getElementById('calcOverlay')?.addEventListener('click', (e)=>{
-    if (e.target.id === 'calcOverlay') document.getElementById('calcOverlay').classList.remove('show');
-  });
-  // Exposed globally so the Calculator menu button (and anywhere else) can
-  // open it directly — opening/closing is purely this CSS class toggle, so
-  // it never touches any other screen's state.
-  window.openCalculator = function(){
-    calcCurrent='0'; calcPrevValue=null; calcOperator=null; calcJustEvaluated=false; calcCurrentTouched=false; calcRender();
-    document.getElementById('calcOverlay').classList.add('show');
-  };
-  window.closeCalculator = function(){
-    document.getElementById('calcOverlay').classList.remove('show');
-  };
+  function useInField(){
+    const r = currentResult();
+    if (r === null || !expr){ showToast('Nothing to use yet'); return; }
+    if (!lastField || !document.body.contains(lastField) || lastField.offsetParent === null){
+      showToast('Tap the field you want to fill first, then open the calculator'); return;
+    }
+    lastField.value = String(r);
+    lastField.dispatchEvent(new Event('input', { bubbles:true }));
+    lastField.dispatchEvent(new Event('change', { bubbles:true }));
+    closeCalc();
+    showToast(`Entered ${r}`);
+  }
+  async function copyResult(){
+    const r = currentResult();
+    if (r === null || !expr){ showToast('Nothing to copy yet'); return; }
+    const text = String(r);
+    try { await navigator.clipboard.writeText(text); }
+    catch(e){
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch(_){} ta.remove();
+    }
+    showToast(`Copied ${text}`);
+  }
+
+  function openCalc(){ document.getElementById('calcOverlay').classList.add('show'); render(); }
+  function closeCalc(){ document.getElementById('calcOverlay').classList.remove('show'); }
+  window.openCalculator = openCalc;
+  window.closeCalculator = closeCalc;
+
+  document.querySelectorAll('.calc-grid [data-calc]').forEach(b => b.addEventListener('click', () => press(b.dataset.calc)));
+  document.getElementById('calcEq')?.addEventListener('click', equals);
+  document.getElementById('calcUse')?.addEventListener('click', useInField);
+  document.getElementById('calcCopy')?.addEventListener('click', copyResult);
+  document.getElementById('calcCloseBtn')?.addEventListener('click', closeCalc);
+  document.getElementById('calcOverlay')?.addEventListener('click', e => { if (e.target.id === 'calcOverlay') closeCalc(); });
+
+  // ---- floating button: tap to open, drag to move it out of the way ----
+  const fab = document.getElementById('calcFab');
+  if (fab){
+    try {
+      const pos = JSON.parse(localStorage.getItem('mspCalcFabPos')||'null');
+      if (pos){ fab.style.left = pos.x+'px'; fab.style.top = pos.y+'px'; fab.style.right = 'auto'; }
+    } catch(e){}
+    let sx=0, sy=0, ox=0, oy=0, dragging=false, down=false;
+    fab.addEventListener('pointerdown', e => {
+      down = true; dragging = false; sx = e.clientX; sy = e.clientY;
+      const r = fab.getBoundingClientRect(); ox = r.left; oy = r.top;
+      try { fab.setPointerCapture(e.pointerId); } catch(_){}
+    });
+    fab.addEventListener('pointermove', e => {
+      if (!down) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!dragging && Math.hypot(dx,dy) > 8) dragging = true;
+      if (dragging){
+        const x = Math.min(Math.max(0, ox+dx), window.innerWidth - fab.offsetWidth);
+        const y = Math.min(Math.max(0, oy+dy), window.innerHeight - fab.offsetHeight);
+        fab.style.left = x+'px'; fab.style.top = y+'px'; fab.style.right = 'auto';
+      }
+    });
+    const end = () => {
+      if (!down) return; down = false;
+      if (dragging){ try { localStorage.setItem('mspCalcFabPos', JSON.stringify({ x:parseFloat(fab.style.left), y:parseFloat(fab.style.top) })); } catch(e){} }
+      else openCalc();
+    };
+    fab.addEventListener('pointerup', end);
+    fab.addEventListener('pointercancel', () => { down = false; });
+  }
 })();
 </script>
 
