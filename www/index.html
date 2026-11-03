@@ -237,7 +237,8 @@
      own state and never touches the sell cart, expense cart or any saved
      data, and opening/closing it never navigates away from the current
      screen. */
-  .calc-fab{position:fixed; right:12px; top:56px; width:46px; height:46px; border-radius:50%; background:var(--teal-dark); color:#fff; font-size:22px; border:2px solid rgba(255,255,255,.35); box-shadow:0 6px 18px rgba(0,0,0,.3); z-index:32; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; padding:0;}
+  .calc-fab{position:fixed; right:12px; top:56px; width:46px; height:46px; border-radius:50%; background:var(--teal-dark); color:#fff; font-size:22px; border:2px solid rgba(255,255,255,.35); box-shadow:0 6px 18px rgba(0,0,0,.3); z-index:60; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; user-select:none; -webkit-user-select:none; padding:0;}
+  .calc-fab svg{width:24px; height:24px; pointer-events:none;}
   .calc-overlay{display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:160; align-items:flex-end; justify-content:center;}
   .calc-overlay.show{display:flex;}
   .calc-panel{width:100%; max-width:440px; background:var(--card); border-radius:18px 18px 0 0; padding:10px 14px 16px; box-shadow:0 -8px 24px rgba(0,0,0,.3);}
@@ -395,7 +396,7 @@
 </nav>
 <nav class="tabs nav-panel nav-panel-right" id="navPanelRight">
   <div class="nav-panel-title">Menu</div>
-  <button type="button" onclick="closeNavPanels(); openCalculator();">🧮 Calculator</button>
+  <button type="button" onclick="closeNavPanels(); openCalculator();"><span style="display:inline-block;vertical-align:middle;margin-right:6px;"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><rect x="7.5" y="5.5" width="9" height="3.5" rx="0.8" fill="currentColor" stroke="none"/><circle cx="8.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="19.3" r="0.9" fill="currentColor" stroke="none"/><circle cx="12" cy="19.3" r="0.9" fill="currentColor" stroke="none"/><rect x="14.6" y="18.4" width="1.8" height="1.8" rx="0.4" fill="currentColor" stroke="none"/></svg></span>Calculator</button>
   <button data-view="dashboard" class="active">Dashboard</button>
   <button data-view="sell">Sell Drug</button>
   <button data-view="purchase">Purchase Drug</button>
@@ -1396,7 +1397,7 @@
 
 <div class="toast" id="toast"></div>
 
-<button type="button" class="calc-fab" id="calcFab" aria-label="Calculator">🧮</button>
+<button type="button" class="calc-fab" id="calcFab" aria-label="Calculator"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><rect x="7.5" y="5.5" width="9" height="3.5" rx="0.8" fill="currentColor" stroke="none"/><circle cx="8.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="13" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="16.3" r="1" fill="currentColor" stroke="none"/><circle cx="8.5" cy="19.3" r="0.9" fill="currentColor" stroke="none"/><circle cx="12" cy="19.3" r="0.9" fill="currentColor" stroke="none"/><rect x="14.6" y="18.4" width="1.8" height="1.8" rx="0.4" fill="currentColor" stroke="none"/></svg></button>
 <div class="calc-overlay" id="calcOverlay">
   <div class="calc-panel">
     <div class="calc-handle"></div>
@@ -6075,7 +6076,7 @@ function exchangeLevelOptions(d){
 }
 async function startExchangeReplacement(id){
   const d = await getRecord('drugs', id); if (!d) return;
-  exchangePending = { drug:d, level:'base', qty:1, price:priceForLevel(d,'base') };
+  exchangePending = { drug:d, level:'base', qty:0, unitPrice:priceForLevel(d,'base') };
   document.getElementById('exchangeDrugSearch').value = '';
   document.getElementById('exchangeDrugResults').innerHTML = '';
   renderExchangeAddForm();
@@ -6084,18 +6085,29 @@ function renderExchangeAddForm(){
   const box = document.getElementById('exchangeAddForm');
   if (!exchangePending){ box.style.display = 'none'; box.innerHTML = ''; return; }
   const p = exchangePending;
+  const unitLabel = () => exchangeLevelOptions(p.drug).find(o=>o.v===p.level).l;
   box.style.display = 'block';
+  // Same behaviour as the Sell screen: the price is PER unit, pre-filled from the
+  // medicine's price for the chosen unit, freely editable, and never touched by
+  // changing the quantity (only by switching the unit, which loads that unit's price).
   box.innerHTML = `<b>${escapeHtml(p.drug.name)}</b><div class="meta">In stock: ${escapeHtml(formatPackaging(p.drug,p.drug.currentStockBase))}</div>
-    <div class="grid2"><div><label>Quantity</label><input type="number" id="exP_qty" min="0" step="any" value="${p.qty}"></div>
+    <div class="grid2"><div><label>Quantity</label><input type="number" id="exP_qty" min="0" step="any" inputmode="decimal" placeholder="Qty" value="${p.qty>0?p.qty:''}"></div>
     <div><label>Unit</label><select id="exP_level">${exchangeLevelOptions(p.drug).map(o=>`<option value="${o.v}" ${o.v===p.level?'selected':''}>${escapeHtml(o.l)}</option>`).join('')}</select></div></div>
-    <label>Price (total for this quantity)</label><input type="number" id="exP_price" min="0" value="${p.price}">
+    <label id="exP_priceLabel">Price per ${escapeHtml(unitLabel())} (UGX)</label><input type="number" id="exP_price" min="0" value="${p.unitPrice}">
+    <div class="meta" id="exP_total" style="margin-top:6px;"></div>
     <div class="btn-row" style="margin-top:8px;"><button type="button" class="btn" id="exP_add">Add to replacement list</button><button type="button" class="btn secondary" id="exP_cancel">Cancel</button></div>`;
   const qty = document.getElementById('exP_qty'), lvl = document.getElementById('exP_level'), price = document.getElementById('exP_price');
-  qty.addEventListener('input', () => { p.qty = Number(qty.value)||0; p.price = priceForLevel(p.drug, p.level) * p.qty; price.value = p.price; });
-  lvl.addEventListener('change', () => { p.level = lvl.value; p.price = priceForLevel(p.drug, p.level) * p.qty; price.value = p.price; });
-  price.addEventListener('input', () => { p.price = Number(price.value)||0; });
+  const refreshTotal = () => { document.getElementById('exP_total').textContent = p.qty > 0 ? `Total: ${money(p.qty * p.unitPrice)}` : ''; };
+  qty.addEventListener('input', () => { p.qty = Number(qty.value)||0; refreshTotal(); });
+  lvl.addEventListener('change', () => {
+    p.level = lvl.value; p.unitPrice = priceForLevel(p.drug, p.level); price.value = p.unitPrice;
+    document.getElementById('exP_priceLabel').textContent = `Price per ${unitLabel()} (UGX)`; refreshTotal();
+  });
+  price.addEventListener('input', () => { p.unitPrice = Number(price.value)||0; refreshTotal(); });
   document.getElementById('exP_cancel').addEventListener('click', () => { exchangePending = null; renderExchangeAddForm(); });
   document.getElementById('exP_add').addEventListener('click', addPendingExchangeReplacement);
+  refreshTotal();
+  setTimeout(() => qty.focus(), 50); // ready to type the quantity straight away
 }
 function addPendingExchangeReplacement(){
   const p = exchangePending; if (!p) return;
@@ -6105,7 +6117,7 @@ function addPendingExchangeReplacement(){
   const incoming = Object.keys(exchangeReturnQtys).filter(i => exchangeReceipt.items[i].drugId === p.drug.id && exchangeReturnQtys[i] > 0)
     .reduce((a,i)=>a + (exchangeReceipt.items[i].baseQty||0) * (exchangeReturnQtys[i] / (exchangeReceipt.items[i].qty||1)), 0);
   if (base + already > p.drug.currentStockBase + incoming){ showToast(`Not enough stock of ${p.drug.name}`); return; }
-  exchangeReplacements.push({ drug:p.drug, level:p.level, qty:p.qty, price:p.price });
+  exchangeReplacements.push({ drug:p.drug, level:p.level, qty:p.qty, price:p.qty * p.unitPrice });
   exchangePending = null;
   renderExchangeAddForm(); renderExchangeReplacements(); updateExchangeSummary();
   showToast(`${p.drug.name} added to the list`);
@@ -6507,35 +6519,59 @@ boot();
   document.getElementById('calcOverlay')?.addEventListener('click', e => { if (e.target.id === 'calcOverlay') closeCalc(); });
 
   // ---- floating button: tap to open, drag to move it out of the way ----
+  // Uses plain touch/mouse events (no pointer capture) and keeps itself on-screen,
+  // so it still responds wherever it's been dragged — including the top edge.
   const fab = document.getElementById('calcFab');
   if (fab){
+    const MARGIN = 6;
+    const vw = () => (window.visualViewport ? window.visualViewport.width : window.innerWidth);
+    const vh = () => (window.visualViewport ? window.visualViewport.height : window.innerHeight);
+    const clampToScreen = () => {
+      if (!fab.style.left) return; // still sitting at its default spot
+      const x = Math.min(Math.max(MARGIN, parseFloat(fab.style.left)||0), vw() - fab.offsetWidth - MARGIN);
+      const y = Math.min(Math.max(MARGIN, parseFloat(fab.style.top)||0), vh() - fab.offsetHeight - MARGIN);
+      fab.style.left = x+'px'; fab.style.top = y+'px'; fab.style.right = 'auto';
+    };
     try {
       const pos = JSON.parse(localStorage.getItem('mspCalcFabPos')||'null');
       if (pos){ fab.style.left = pos.x+'px'; fab.style.top = pos.y+'px'; fab.style.right = 'auto'; }
     } catch(e){}
-    let sx=0, sy=0, ox=0, oy=0, dragging=false, down=false;
-    fab.addEventListener('pointerdown', e => {
-      down = true; dragging = false; sx = e.clientX; sy = e.clientY;
-      const r = fab.getBoundingClientRect(); ox = r.left; oy = r.top;
-      try { fab.setPointerCapture(e.pointerId); } catch(_){}
-    });
-    fab.addEventListener('pointermove', e => {
-      if (!down) return;
-      const dx = e.clientX - sx, dy = e.clientY - sy;
-      if (!dragging && Math.hypot(dx,dy) > 8) dragging = true;
-      if (dragging){
-        const x = Math.min(Math.max(0, ox+dx), window.innerWidth - fab.offsetWidth);
-        const y = Math.min(Math.max(0, oy+dy), window.innerHeight - fab.offsetHeight);
-        fab.style.left = x+'px'; fab.style.top = y+'px'; fab.style.right = 'auto';
+    clampToScreen();
+    window.addEventListener('resize', clampToScreen);
+    window.addEventListener('orientationchange', () => setTimeout(clampToScreen, 300));
+
+    let startX=0, startY=0, originX=0, originY=0, moved=false, active=false, handledAt=0;
+    const pt = e => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    const onStart = e => { const p = pt(e); active = true; moved = false; startX = p.clientX; startY = p.clientY; const r = fab.getBoundingClientRect(); originX = r.left; originY = r.top; };
+    const onMove = e => {
+      if (!active) return;
+      const p = pt(e), dx = p.clientX - startX, dy = p.clientY - startY;
+      if (!moved && Math.hypot(dx,dy) > 8) moved = true;
+      if (moved){
+        if (e.cancelable) e.preventDefault();
+        fab.style.left = (originX+dx)+'px'; fab.style.top = (originY+dy)+'px'; fab.style.right = 'auto';
       }
-    });
-    const end = () => {
-      if (!down) return; down = false;
-      if (dragging){ try { localStorage.setItem('mspCalcFabPos', JSON.stringify({ x:parseFloat(fab.style.left), y:parseFloat(fab.style.top) })); } catch(e){} }
-      else openCalc();
     };
-    fab.addEventListener('pointerup', end);
-    fab.addEventListener('pointercancel', () => { down = false; });
+    const onEnd = e => {
+      if (!active) return; active = false;
+      if (moved){
+        clampToScreen();
+        try { localStorage.setItem('mspCalcFabPos', JSON.stringify({ x:parseFloat(fab.style.left), y:parseFloat(fab.style.top) })); } catch(_){}
+      } else { handledAt = Date.now(); openCalc(); }
+      if (e.cancelable) e.preventDefault();
+    };
+    fab.addEventListener('touchstart', onStart, { passive:true });
+    fab.addEventListener('touchmove', onMove, { passive:false });
+    fab.addEventListener('touchend', onEnd, { passive:false });
+    fab.addEventListener('touchcancel', () => { active = false; });
+    fab.addEventListener('mousedown', e => {
+      onStart(e);
+      const mm = ev => onMove(ev);
+      const mu = ev => { onEnd(ev); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+      window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
+    });
+    // Last resort: a plain click that nothing above already handled still opens it.
+    fab.addEventListener('click', () => { if (Date.now() - handledAt > 700) openCalc(); });
   }
 })();
 </script>
