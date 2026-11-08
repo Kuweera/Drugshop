@@ -1378,7 +1378,9 @@
       <textarea id="importJsonBox" rows="8" placeholder='[{"name":"Paracetamol 500mg tabs", "stockUnit":"Packet", "hasIntermediate":true, "intermediateUnit":"Strip", "intermediatePerStock":10, "baseUnit":"Tablet", "basePerIntermediate":10, "wholesale":1500, "retailStock":2000, "openStock":10, "openIntermediate":0, "openBase":0, "drugClass":"Analgesics", "dosageForm":"Tablet"}]' style="font-family:var(--mono); font-size:12px;"></textarea>
       <div class="btn-row" style="margin-top:12px;">
         <button class="btn" id="runImportBtn">Import</button>
+        <button class="btn secondary" id="exportDrugListBtn">Export Drug List</button>
       </div>
+      <p class="meta" style="margin-top:8px;">Bulk Import covers the <b>drug list only</b> (including batches/expiry, active status and quick-sell pin). Drugs whose name already exists are skipped so nothing is duplicated. To move <b>everything</b> (sales, credit, expenses, users, settings) use Settings › Backup &amp; Restore.</p>
       <div id="importResults" style="margin-top:14px;"></div>
     </div>
   </section>
@@ -4430,6 +4432,47 @@ document.getElementById('runTestsBtn').addEventListener('click', renderTestResul
    import can never create a drug with broken packaging math.
    ========================================================================= */
 
+async function ensureSupplierExists(name){
+  const ex = await getRecord('suppliers', name).catch(() => null);
+  if (!ex) await putRecord('suppliers', { name });
+}
+
+/* Export the drug list in exactly the format Bulk Import reads (including batches
+   and expiry dates), so it can be loaded back with nothing lost. */
+async function buildDrugListExport(){
+  const drugs = await getAllRecords('drugs');
+  const batches = await getAllRecords('batches');
+  return drugs.map(d => ({
+    name: d.name, generic: d.generic || '', drugClass: d.drugClass, dosageForm: d.dosageForm,
+    supplier: d.supplier || '', active: d.active !== false, pinnedQuickSell: !!d.pinnedQuickSell,
+    stockUnit: d.stockUnit, hasIntermediate: !!d.hasIntermediate, intermediateUnit: d.intermediateUnit || '',
+    intermediatePerStock: d.intermediatePerStock, baseUnit: d.baseUnit, basePerIntermediate: d.basePerIntermediate,
+    wholesale: d.wholesale || 0, retailStock: d.retailStock || 0, retailIntermediate: d.retailIntermediate || 0, retailBase: d.retailBase || 0,
+    reorderLevel: d.reorderLevel || 0, reorderQty: d.reorderQty || 0, targetStock: d.targetStock || 0,
+    openStock: 0, openIntermediate: 0, openBase: d.currentStockBase || 0,
+    createdAt: d.createdAt,
+    batches: batches.filter(b => b.drugId === d.id).map(b => ({
+      batchNumber: b.batchNumber, internalBatchId: b.internalBatchId, expiryDate: b.expiryDate || '',
+      quantityBase: b.quantityBase, remainingBase: b.remainingBase,
+      purchasePricePerStockUnit: b.purchasePricePerStockUnit || 0, supplier: b.supplier || '', purchaseDate: b.purchaseDate
+    }))
+  }));
+}
+document.getElementById('exportDrugListBtn')?.addEventListener('click', async () => {
+  try {
+    const list = await buildDrugListExport();
+    const file = new File([JSON.stringify(list, null, 2)], `MediStockPro-DrugList-${todayKey()}.json`, {type:'application/json'});
+    if (isNativeApp()){
+      const where = await saveFileToPhoneOrDownload(file);
+      showToast(`Drug list ${where}`);
+    } else {
+      await saveFileToPhoneOrDownload(file);
+      showToast(`Exported ${list.length} drugs`);
+    }
+    document.getElementById('importResults').innerHTML = `<div class="badge ok">Exported ${list.length} drug(s) with their batches. Load this file with "Load from file" above on another device to import it. (For a complete copy of everything — sales, credit, expenses — use Settings › Backup.)</div>`;
+  } catch(e){ alert('Could not export the drug list: ' + (e && e.message ? e.message : e)); }
+});
+
 document.getElementById('importFileInput').addEventListener('change', (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -4458,10 +4501,13 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
 
   const log = [];
   let created = 0, failed = 0;
+  const existingNames = new Set((await getAllRecords('drugs')).map(d => String(d.name||'').trim().toLowerCase()));
 
   for (const raw of list){
-    const name = (raw.name || '').trim();
+    if (!raw || typeof raw !== 'object'){ log.push({name:'(invalid entry)', ok:false, msg:'Not a drug object'}); failed++; continue; }
+    const name = String(raw.name || '').trim();
     if (!name){ log.push({name:'(missing name)', ok:false, msg:'No name given'}); failed++; continue; }
+    if (existingNames.has(name.toLowerCase())){ log.push({name, ok:false, msg:'A drug with this name already exists — skipped (no duplicate created)'}); failed++; continue; }
 
     const has = !!raw.hasIntermediate;
     const stockUnit = (raw.stockUnit || '').trim();
@@ -4479,7 +4525,12 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
     const openStock = Number(raw.openStock) || 0;
     const openIntermediate = Number(raw.openIntermediate) || 0;
     const openBase = Number(raw.openBase) || 0;
-    const currentStockBase = PackagingEngine.openingStockToBase(openStock, p.baseUnitsPerStock, openIntermediate, p.basePerIntermediate, openBase);
+    const importBatches = Array.isArray(raw.batches) ? raw.batches.filter(b => b && typeof b === 'object') : [];
+    let currentStockBase = PackagingEngine.openingStockToBase(openStock, p.baseUnitsPerStock, openIntermediate, p.basePerIntermediate, openBase);
+    // No opening quantities given but batches are → stock is the sum of what remains in them.
+    if (!openStock && !openIntermediate && !openBase && importBatches.length){
+      currentStockBase = importBatches.reduce((a,b) => a + (Number(b.remainingBase) || 0), 0);
+    }
 
     const record = {
       name,
@@ -4487,7 +4538,8 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
       drugClass: raw.drugClass || 'Other',
       dosageForm: raw.dosageForm || 'Other',
       supplier: (raw.supplier || '').trim(),
-      active: true,
+      active: raw.active !== false,
+      pinnedQuickSell: !!raw.pinnedQuickSell,
       stockUnit: p.stockUnit,
       hasIntermediate: p.has,
       intermediateUnit: p.has ? p.intermediateUnit : null,
@@ -4503,7 +4555,7 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
       reorderQty: Number(raw.reorderQty) || 0,
       targetStock: Number(raw.targetStock) || (Number(raw.reorderLevel)||0) + (Number(raw.reorderQty)||0),
       currentStockBase,
-      createdAt: new Date().toISOString()
+      createdAt: (raw.createdAt && !isNaN(new Date(raw.createdAt))) ? new Date(raw.createdAt).toISOString() : new Date().toISOString()
     };
 
     try {
@@ -4512,6 +4564,28 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
         drugId: newId, type: 'OPENING_STOCK', baseUnitsChange: currentStockBase,
         note: 'Opening stock (bulk import)', date: new Date().toISOString()
       });
+      // Batches (with expiry dates) — so a drug list exported from this app comes back complete.
+      for (const bt of importBatches){
+        const remainingBase = Number(bt.remainingBase) || 0;
+        const internalBatchId = bt.internalBatchId || await generateInternalBatchId();
+        await addRecord('batches', {
+          drugId: newId,
+          batchNumber: bt.batchNumber || internalBatchId,
+          internalBatchId,
+          expiryDate: bt.expiryDate || '',
+          quantityBase: Number(bt.quantityBase) || remainingBase,
+          remainingBase,
+          purchasePricePerStockUnit: Number(bt.purchasePricePerStockUnit) || 0,
+          supplier: (bt.supplier || '').trim(),
+          purchaseDate: (bt.purchaseDate && !isNaN(new Date(bt.purchaseDate))) ? new Date(bt.purchaseDate).toISOString() : new Date().toISOString()
+        });
+        if (bt.supplier && String(bt.supplier).trim()) await ensureSupplierExists(String(bt.supplier).trim());
+      }
+      // Make the class / form / supplier show up in the app's pick-lists.
+      if (record.drugClass) await addRecordSafe('drug_classes', { name: record.drugClass });
+      if (record.dosageForm) await addRecordSafe('dosage_forms', { name: record.dosageForm });
+      if (record.supplier) await ensureSupplierExists(record.supplier);
+      existingNames.add(name.toLowerCase());
       log.push({name, ok:true, msg: `Created — ${currentStockBase} ${baseUnit}(s) opening stock`});
       created++;
     } catch (e){
@@ -4783,27 +4857,115 @@ function clearStore(storeName){
   });
 }
 
+/* All 18 stores — kept in ONE list so export and restore can't drift apart. */
+const ALL_STORE_NAMES = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log','cash_adjustments','supplier_transactions'];
+/* Per-device preferences that live in localStorage, not IndexedDB. */
+const LOCAL_PREF_KEYS = ['mspThemePreference','mspCashHidden','mspDashPeriod','mspCalcFabPos'];
+function collectLocalPrefs(){
+  const o = {};
+  for (const k of LOCAL_PREF_KEYS){ try { const v = localStorage.getItem(k); if (v !== null) o[k] = v; } catch(e){} }
+  return o;
+}
+function applyLocalPrefs(prefs){
+  if (!prefs || typeof prefs !== 'object') return;
+  for (const k of LOCAL_PREF_KEYS){ if (typeof prefs[k] === 'string'){ try { localStorage.setItem(k, prefs[k]); } catch(e){} } }
+}
+
+/* Save a file to the phone's Documents folder (native app) or download it (browser).
+   Throws if it cannot be saved, so callers can react. Returns a short description. */
+async function saveFileToPhoneOrDownload(file){
+  if (isNativeApp()){
+    const Filesystem = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+    if (!Filesystem) throw new Error('Filesystem component missing');
+    await Filesystem.writeFile({ path: file.name, data: await file.text(), directory: 'DOCUMENTS', encoding: 'utf8' });
+    return `saved to your phone's Documents folder as ${file.name}`;
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return `downloaded as ${file.name}`;
+}
+
+/* ALL-OR-NOTHING restore: every clear() and put() runs inside ONE IndexedDB
+   transaction. If anything goes wrong (or the app is killed mid-way) the
+   database rolls back to exactly what it was before — never a half-restore.
+   Stores that are absent from the backup file (older backups) are left untouched. */
+function atomicRestore(backup){
+  return new Promise((resolve, reject) => {
+    const present = ALL_STORE_NAMES.filter(n => Array.isArray(backup[n]));
+    const t = dbInstance.transaction(present, 'readwrite');
+    const skipped = [];
+    const counts = {};
+    t.oncomplete = () => resolve({ present, counts, skipped });
+    t.onabort = () => reject(t.error || new Error('The database cancelled the restore'));
+    for (const n of present){
+      const st = t.objectStore(n);
+      st.clear();
+      counts[n] = 0;
+      for (const rec of backup[n]){
+        try {
+          if (rec === null || typeof rec !== 'object' || Array.isArray(rec)) throw new Error('not a record');
+          st.put(rec);
+          counts[n]++;
+        } catch(err){
+          skipped.push(`${n}: ${err && err.message ? err.message : err}`);
+        }
+      }
+    }
+  });
+}
+
+/* Android can invalidate a picked file by the time the Restore button is tapped
+   ("A requested file or directory could not be found…"). So the text is read
+   into memory the instant the file is chosen, with a second reader as fallback. */
+function readFileAsText(file){
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error || new Error('The file could not be read'));
+    r.readAsText(file);
+  });
+}
+let restoreCache = { file: null, promise: null };
+document.getElementById('restoreFileInput').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  restoreCache = { file: f || null, promise: f ? readFileAsText(f) : null };
+  if (restoreCache.promise) restoreCache.promise.catch(() => {});   // failure is reported when Restore is tapped
+});
+
 document.getElementById('restoreBackupBtn').addEventListener('click', async () => {
   const fileInput = document.getElementById('restoreFileInput');
   const statusBox = document.getElementById('restoreStatus');
   const file = fileInput.files[0];
   if (!file){ showToast('Choose a backup file first'); return; }
 
+  // Read the file BEFORE asking anything, so a read problem is caught early.
+  let text = null;
+  try { text = await (restoreCache.file === file && restoreCache.promise ? restoreCache.promise : readFileAsText(file)); }
+  catch(e1){
+    try { text = await readFileAsText(file); }
+    catch(e2){
+      try { text = await file.text(); }
+      catch(e3){
+        statusBox.innerHTML = `<div class="badge low">Your phone would not let the app read that backup file (${escapeHtml(e3 && e3.message ? e3.message : String(e3))}). Nothing was changed. Tap "Choose File" again, pick the file from <b>Downloads</b> (not Recent or Drive — download it to the phone first), and tap Restore straight away.</div>`;
+        return;
+      }
+    }
+  }
+
   const sure = confirm(
     'This will ERASE everything currently in the app (drugs, sales, purchases, batches, everything) ' +
-    'and replace it with the contents of this backup file. This cannot be undone.\n\n' +
+    'and replace it with the contents of this backup file.\n\n' +
+    'A safety copy of your CURRENT data is saved first, and if the restore fails nothing is changed.\n\n' +
     'Make sure you picked the right file. Continue?'
   );
   if (!sure) return;
 
   try {
-    const text = await file.text();
     const backup = JSON.parse(text);
-    const storeNames = ['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log','cash_adjustments','supplier_transactions'];
 
-    // Safety check FIRST, before touching any existing data. A Bulk Import
-    // drug list is a plain array — restoring one here used to silently wipe
-    // every store and then insert nothing, while still claiming success.
+    // Safety checks FIRST, before touching any existing data.
     if (Array.isArray(backup)){
       statusBox.innerHTML = `<div class="badge low">This looks like a Bulk Import drug list, not a full backup — nothing was changed. Use the "Bulk Import" screen instead to load a drug list like this one.</div>`;
       return;
@@ -4812,44 +4974,47 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
       statusBox.innerHTML = `<div class="badge low">This doesn't look like a MediStock Pro backup file — nothing was changed. Restore only works with a file previously created by "Export Backup" or "Share / Save Backup" in this app.</div>`;
       return;
     }
-
-    function putRecordInTx(store, record){
-      return new Promise((resolve, reject) => {
-        const req = store.put(record);
-        req.onsuccess = () => resolve();
-        req.onerror = (e) => reject(e.target.error);
-      });
+    const damaged = ALL_STORE_NAMES.filter(n => n in backup && !Array.isArray(backup[n]));
+    if (damaged.length){
+      statusBox.innerHTML = `<div class="badge low">This backup file looks damaged (${escapeHtml(damaged.join(', '))} is not a list) — nothing was changed.</div>`;
+      return;
     }
 
-    const results = [];
-    for (const storeName of storeNames){
-      await clearStore(storeName);
-      if (!Array.isArray(backup[storeName])){ results.push({storeName, total:0, failed:0}); continue; }
-      const store = tx(storeName, 'readwrite');
-      let failed = 0;
-      const failedDetails = [];
-      for (const record of backup[storeName]){
-        try {
-          await putRecordInTx(store, record);
-        } catch(err){
-          failed++;
-          failedDetails.push(err && err.message ? err.message : String(err));
+    // Safety copy of the CURRENT data (skipped when the app is still empty).
+    const currentDrugs = await getAllRecords('drugs');
+    const currentSales = await getAllRecords('sales');
+    if (currentDrugs.length || currentSales.length){
+      try {
+        const cur = await buildBackupFile();
+        const safety = new File([await cur.text()], `MediStockPro-BeforeRestore-${new Date().toISOString().replace(/[:.]/g,'-')}.json`, {type:'application/json'});
+        const where = await saveFileToPhoneOrDownload(safety);
+        statusBox.innerHTML = `<div class="badge ok">Safety copy of your current data ${escapeHtml(where)}. Restoring now…</div>`;
+      } catch(e){
+        if (!confirm('Could not save a safety copy of your current data (' + (e && e.message ? e.message : e) + ').\n\nContinue the restore anyway?')){
+          statusBox.innerHTML = `<div class="badge low">Restore cancelled — nothing was changed.</div>`;
+          return;
         }
       }
-      results.push({storeName, total: backup[storeName].length, failed, failedDetails});
     }
 
-    const anyFailed = results.some(r => r.failed > 0);
-    if (anyFailed){
-      const lines = results.filter(r=>r.failed>0).map(r=>`${r.storeName}: ${r.failed} of ${r.total} record(s) failed — ${r.failedDetails.slice(0,3).join('; ')}${r.failedDetails.length>3?' ...':''}`);
-      statusBox.innerHTML = `<div class="badge low">Restore completed with problems — some records could not be saved:<br>${lines.map(l=>escapeHtml(l)).join('<br>')}</div>`;
-      showToast('Restore finished, but some records failed — see the message above');
-      setTimeout(() => location.reload(), 4000);
-    } else {
-      statusBox.innerHTML = `<div class="badge ok">Restore complete — ${results.reduce((a,r)=>a+r.total,0)} record(s) restored across ${results.length} store(s).</div>`;
-      showToast('Backup restored — reloading...');
-      setTimeout(() => location.reload(), 1200);
+    let result;
+    try {
+      result = await atomicRestore(backup);
+    } catch(err){
+      statusBox.innerHTML = `<div class="badge low">Restore failed and was rolled back — your existing data is untouched. (${escapeHtml(err && err.message ? err.message : String(err))})</div>`;
+      return;
     }
+
+    applyLocalPrefs(backup.localPrefs);
+
+    const total = Object.values(result.counts).reduce((a,c)=>a+c,0);
+    const notInFile = ALL_STORE_NAMES.filter(n => !result.present.includes(n));
+    let html = `<div class="badge ${result.skipped.length ? 'low' : 'ok'}">Restore complete — ${total} record(s) restored across ${result.present.length} store(s).</div>`;
+    if (notInFile.length) html += `<div class="meta" style="margin-top:6px;">Not in this backup file (older backup), so left exactly as they were: ${escapeHtml(notInFile.join(', '))}.</div>`;
+    if (result.skipped.length) html += `<div class="meta" style="margin-top:6px;color:var(--red);">${result.skipped.length} malformed record(s) in the file were skipped: ${escapeHtml(result.skipped.slice(0,3).join('; '))}${result.skipped.length>3?' …':''}</div>`;
+    statusBox.innerHTML = html;
+    showToast('Backup restored — reloading...');
+    setTimeout(() => location.reload(), result.skipped.length || notInFile.length ? 4000 : 1200);
   } catch (err){
     statusBox.innerHTML = `<div class="badge low">Restore failed: ${escapeHtml(err.message)}</div>`;
   }
@@ -5720,7 +5885,7 @@ restoreBtn?.addEventListener('change',()=>{});
 const originalRenderDrugList=renderDrugList;
 renderDrugList=async function(filterText=''){await originalRenderDrugList(filterText);await refreshDashboard();};
 
-async function buildBackupFile(){const names=['drugs','stock_transactions','batches','suppliers','sales','settings','expenses','receipts','users','drug_classes','dosage_forms','expense_categories','credit_accounts','credit_transactions','stock_adjustments','audit_log','cash_adjustments','supplier_transactions'];const data={exportedAt:new Date().toISOString(),appVersion:'MediStock Pro V2.5.0'};for(const n of names)data[n]=await getAllRecords(n);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});return new File([blob],`MediStockPro-Backup-${todayKey()}.json`,{type:'application/json'});}
+async function buildBackupFile(){const names=ALL_STORE_NAMES;const data={exportedAt:new Date().toISOString(),appVersion:'MediStock Pro V2.5.0',localPrefs:collectLocalPrefs()};for(const n of names)data[n]=await getAllRecords(n);const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});return new File([blob],`MediStockPro-Backup-${todayKey()}.json`,{type:'application/json'});}
 
 function isNativeApp(){
   try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }
