@@ -323,6 +323,41 @@
 .history-receipt{margin:7px 0;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
 .history-receipt .line{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:13px}
 .history-receipt .line:last-child{border-bottom:0}
+/* Receipt / cart line table: Drug | Qty | Price | Total */
+.rt{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 2px;table-layout:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.rt td.nm{width:36%}
+.rt th{font-size:10.5px;font-weight:600;color:var(--ink-soft);text-align:left;padding:2px 4px 5px;border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.03em}
+.rt td{padding:7px 4px;border-bottom:1px dashed var(--line);vertical-align:top;color:var(--ink)}
+.rt tr:last-child td{border-bottom:0}
+.rt .n{text-align:right;white-space:nowrap}
+.rt .q{text-align:right}
+.rt .nm{font-weight:600;word-break:break-word}
+.rt .tot{font-weight:700}
+.rt .sub{display:block;font-size:10.5px;font-weight:400;color:var(--ink-soft);margin-top:2px}
+.rl{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.rl:last-child{border-bottom:0}
+.rl-main{min-width:0;flex:1;font-size:13.5px;word-break:break-word;color:var(--ink)}
+.rl-q{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+.rl-total{font-weight:700;font-size:13.5px;white-space:nowrap;color:var(--ink)}
+.rl .sub{display:block;font-size:10.5px;color:var(--ink-soft)}
+.rl .acts{display:flex;gap:6px;margin-top:6px}
+.rl .acts .btn{width:auto!important;min-width:0!important;min-height:0!important;padding:4px 10px!important;font-size:11px!important}
+.rt .acts{display:flex;gap:6px;margin-top:6px}
+.rt .acts .btn{width:auto!important;min-width:0!important;min-height:0!important;padding:4px 10px!important;font-size:11px!important}
+.acts .btn{white-space:nowrap}
+.rt tr.has-acts td{border-bottom:0;padding-bottom:2px}
+.rt tr.actrow td{padding:2px 4px 9px}
+.rt tr.actrow .acts{margin-top:2px}
+.acts .btn.remove{background:transparent!important;color:var(--red)!important;border:1.5px solid var(--red)!important}
+details.howto{border:1.5px dashed var(--teal);border-radius:12px;padding:10px 12px;margin:8px 0 14px;background:var(--teal-tint)}
+details.howto summary{cursor:pointer;font-weight:700;color:var(--teal);list-style:none}
+details.howto summary::-webkit-details-marker{display:none}
+details.howto summary::before{content:'\25B6\00a0'}
+details.howto[open] summary::before{content:'\25BC\00a0'}
+details.howto p{font-size:13px;line-height:1.5;margin:8px 0 0;color:var(--ink)}
+.lock-note{border:1.5px solid var(--amber);background:var(--amber-tint);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.5;color:var(--ink)}
+.lock-note a{color:var(--teal);font-weight:700;text-decoration:underline}
+input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
 .sheet-overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:170; display:flex; align-items:flex-end; justify-content:center;}
 .sheet-panel{width:100%; max-width:480px; background:var(--card); border-radius:18px 18px 0 0; padding:16px; box-shadow:0 -8px 24px rgba(0,0,0,.3); max-height:90vh; overflow:auto;}
 .sheet-panel .pick-row{display:block; width:100%; text-align:left; padding:10px 12px; margin-bottom:8px; border:1px solid var(--line); border-radius:12px; background:var(--paper); color:var(--ink); font-size:15px;}
@@ -950,6 +985,17 @@
       <p class="meta" style="margin-top:6px;">"Match device setting" follows your phone's own light/dark mode automatically. Choose Light or Dark to override it for this app only.</p>
     </div>
     <div class="card">
+      <h2>Receipt Format</h2>
+      <label>How drugs are listed on carts and receipts</label>
+      <select id="set_receiptFormat">
+        <option value="table">Table — Drug | Qty | Price | Total</option>
+        <option value="itemised">Itemised — qty × price, total at right</option>
+        <option value="classic">Classic — name, quantity, total</option>
+      </select>
+      <p class="meta" style="margin-top:6px;">Applies to the carts, Recent Receipts / Purchases, history pages and shared receipt text. Saved receipts are not changed — only how they are displayed.</p>
+      <div id="receiptFormatPreview" class="stock-line" style="margin-top:8px;display:block;"></div>
+    </div>
+    <div class="card">
       <h2>Shop Details</h2>
       <label>Shop name</label>
       <input type="text" id="set_shopName" placeholder="e.g. Arnest Drug Shop">
@@ -1219,6 +1265,16 @@
         <button class="btn secondary small" type="button" id="newDrugBtn">+ New Drug</button>
       </div>
 
+      <details class="howto" id="howToFill">
+        <summary>New here? How to fill this form (tap to open)</summary>
+        <p><b>The idea:</b> tell the app how the medicine is packed, from the biggest pack you buy down to the smallest piece you sell. You do it once; after that selling, buying and counting use your names automatically.</p>
+        <p><b>Example 1 — Paracetamol 500mg tablets.</b> 1 Packet has 10 Strips, each Strip has 10 Tablets.<br>Stock unit = <b>Packet</b> · Base unit = <b>Tablet</b> · tick the middle-level box · Intermediate unit = <b>Strip</b> · Strips per Packet = <b>10</b> · Tablets per Strip = <b>10</b>. (1 Packet = 100 Tablets.)</p>
+        <p><b>Example 2 — Cough syrup.</b> Sold by the bottle only.<br>Stock unit = <b>Bottle</b> · Base unit = <b>Bottle</b> · untick the middle-level box · Base units per stock unit = <b>1</b>.</p>
+        <p><b>Example 3 — Amoxicillin capsules sold loose from a box of 100.</b><br>Stock unit = <b>Box</b> · Base unit = <b>Capsule</b> · untick the middle-level box · Base units per stock unit = <b>100</b>.</p>
+        <p><b>Tip:</b> prices are per unit — the wholesale cost is what you pay for ONE stock unit (one Packet); the retail boxes are what the customer pays for ONE packet, ONE strip, ONE tablet.</p>
+        <p><b>Opening stock:</b> you enter it once, when you first add the drug. After saving it is <b>locked</b> — any later correction is done in Stock Taking, where a reason is required and every change is recorded.</p>
+      </details>
+
       <label>Drug name *</label>
       <input type="text" id="f_name" placeholder="e.g. Paracetamol 500mg">
       <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:4px 0 10px;"><input type="checkbox" id="f_pinnedQuickSell" style="width:auto;"> Always show in Sell screen's quick-sell shortcuts</label>
@@ -1325,6 +1381,7 @@
           <div>
             <label>Reorder level (in stock units)</label>
             <input type="number" id="f_reorderLevel" min="0" placeholder="e.g. 5">
+            <div class="field-hint">When stock falls to this many stock units, you get a low-stock alert.</div>
           </div>
           <div>
             <label>Target stock level (stock units)</label>
@@ -1335,8 +1392,8 @@
       </fieldset>
 
       <fieldset>
-        <legend>Opening stock</legend>
-        <div class="field-hint">Enter what's physically in the shop right now. Supports opened packages.</div>
+        <legend id="openingLegend">Opening stock</legend>
+        <div class="field-hint" id="openingHint">Enter what's physically in the shop right now. Supports opened packages. You can only enter this once — after the drug is saved the quantity is locked.</div>
         <div class="grid2">
           <div>
             <label>Complete stock units</label>
@@ -1350,10 +1407,17 @@
         <label>Opened: loose base units</label>
         <input type="number" id="f_openBase" min="0" value="0">
         <div class="stock-line" id="openingPreview" style="margin-top:10px;">Total opening stock = — base units</div>
+        <div class="lock-note" id="stockLockNote" style="display:none;">
+          <div>🔒 <b>Stock quantity is locked</b> once a drug has been saved. To correct the quantity, use <a href="#" id="stockTakingLink">Stock Taking</a> — a reason is required and every change is recorded.</div>
+          <div style="margin-top:6px;">✏️ <b>Packaging can still be corrected</b> above (units and how many are in each). The quantity you hold does not change — only how it is counted into packets, strips and loose units.</div>
+        </div>
       </fieldset>
 
       <div class="btn-row" style="margin-top:16px;">
         <button class="btn" id="saveDrugBtn">Save Drug</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn secondary" id="cancelDrugBtn" type="button">Cancel</button>
       </div>
       <div class="btn-row" id="deleteRow" style="display:none;">
         <button class="btn danger" id="deactivateBtn">Deactivate Drug</button>
@@ -1870,7 +1934,7 @@ document.querySelectorAll('nav.tabs button').forEach(btn => {
     if (btn.dataset.view === 'dashboard') refreshDashboard();
     if (btn.dataset.view === 'list'){ drugListLowStockOnly = false; renderDrugList(); }
     if (btn.dataset.view === 'purchase') { renderRecentPurchases(); populateSupplierList(); populateBatchNumberList(); }
-    if (btn.dataset.view === 'form' && !document.getElementById('editId').value) { resetForm(); populateSupplierList(); }
+    if (btn.dataset.view === 'form' && !document.getElementById('editId').value && !drugFormDirty) { resetForm(); populateSupplierList(); }
     if (btn.dataset.view === 'sell') { renderRecentSales(); renderFrequentSellShortcuts(); }
     if (btn.dataset.view === 'whattobuy') renderWhatToBuy();
     if (btn.dataset.view === 'stocktake') { renderStocktakeResults(); renderStocktakeHistory(); }
@@ -2175,6 +2239,41 @@ async function startDeleteClassOrForm(type, name){
   });
 }
 
+let lockedStockBase = null;   // non-null while editing a saved drug: its quantity is read-only
+let lockedDrugId = null;
+let drugFormDirty = false;    // true once the person has typed in the form (for activity memory)
+
+/* Editing a saved drug: the stock quantity is shown but cannot be changed here.
+   Only Stock Taking (reason required, fully recorded) may change it. */
+function applyStockLockState(d){
+  const editing = !!d;
+  lockedStockBase = editing ? (Number(d.currentStockBase) || 0) : null;
+  lockedDrugId = editing ? d.id : null;
+  ['f_openStock','f_openIntermediate','f_openBase'].forEach(id => {
+    const e = document.getElementById(id); if (!e) return;
+    e.readOnly = editing; e.classList.toggle('locked', editing); e.tabIndex = editing ? -1 : 0;
+  });
+  document.getElementById('openingLegend').textContent = editing ? 'Stock on hand (cannot be edited here)' : 'Opening stock';
+  document.getElementById('openingHint').style.display = editing ? 'none' : 'block';
+  document.getElementById('stockLockNote').style.display = editing ? 'block' : 'none';
+  updateOpeningPreview();
+}
+async function openStockTakingFor(id){
+  goView('stocktake');
+  await selectStocktakeDrug(id);
+}
+document.getElementById('stockTakingLink')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (lockedDrugId !== null) openStockTakingFor(lockedDrugId);
+});
+document.getElementById('cancelDrugBtn')?.addEventListener('click', () => {
+  const origin = editDrugOrigin;
+  resetForm();
+  if (origin === 'list'){ goView('list'); window.scrollTo(0, drugListScrollY); }
+  else if (origin === 'whattobuy'){ goView('whattobuy'); window.scrollTo(0, whatToBuyScrollY); }
+  else window.scrollTo(0,0);
+});
+
 function resetForm(){
   editDrugOrigin = 'form';
   document.getElementById('formTitle').textContent = 'Add New Drug';
@@ -2191,8 +2290,10 @@ function resetForm(){
   ].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f_hasIntermediate').checked = true;
   document.getElementById('f_pinnedQuickSell').checked = false;
+  applyStockLockState(null);
   toggleIntermediateBlock();
   updateCalcPreview();
+  drugFormDirty = false;
 }
 
 function toggleIntermediateBlock(){
@@ -2254,6 +2355,20 @@ function updateCalcPreview(){
 
 function updateOpeningPreview(){
   const p = currentPackagingInputs();
+  if (lockedStockBase !== null){
+    // Editing: quantity is locked. If packaging is corrected, the same quantity is simply re-counted.
+    const ok = p.baseUnitsPerStock > 0;
+    const bd = PackagingEngine.baseToBreakdown(lockedStockBase, ok ? p.baseUnitsPerStock : 0, p.has ? p.basePerIntermediate : 0);
+    if (ok){
+      document.getElementById('f_openStock').value = bd.stockUnits;
+      document.getElementById('f_openIntermediate').value = bd.intermediateUnits;
+      document.getElementById('f_openBase').value = bd.looseBase;
+    }
+    document.getElementById('openingPreview').textContent = ok
+      ? `In stock now: ${bd.stockUnits} ${p.stockUnit}(s)${p.has ? ` + ${bd.intermediateUnits} ${p.intermediateUnit}(s)` : ''} + ${bd.looseBase} ${p.baseUnit}(s) = ${lockedStockBase.toLocaleString()} ${p.baseUnit}(s). Use this to set the Reorder level and Target stock above.`
+      : `In stock now: ${lockedStockBase.toLocaleString()} ${p.baseUnit}(s).`;
+    return;
+  }
   const openStock = Number(document.getElementById('f_openStock').value) || 0;
   const openIntermediate = Number(document.getElementById('f_openIntermediate').value) || 0;
   const openBase = Number(document.getElementById('f_openBase').value) || 0;
@@ -2334,8 +2449,10 @@ async function editDrug(id, origin){
   document.getElementById('f_class').value = d.drugClass;
   document.getElementById('f_form').value = d.dosageForm;
 
+  applyStockLockState(d);
   toggleIntermediateBlock();
   updateCalcPreview();
+  drugFormDirty = false;
 
   document.getElementById('formDrugSearch').value = '';
   document.getElementById('formDrugSearchResults').innerHTML = '';
@@ -2391,11 +2508,22 @@ document.getElementById('saveDrugBtn').addEventListener('click', async () => {
   };
 
   if (editId){
-    record.id = Number(editId);
-    await putRecord('drugs', record);
-    await addRecord('stock_transactions', {
-      drugId: record.id, type: 'EDIT_RESYNC', baseUnitsChange: null,
-      note: 'Drug edited; stock re-synced to entered breakdown', date: new Date().toISOString()
+    const existing = await getRecord('drugs', Number(editId));
+    if (!existing){ showToast('That drug no longer exists'); return; }
+    // The quantity, created date and active status can NEVER be changed from this form.
+    // Quantity is corrected only in Stock Taking (reason required, fully recorded).
+    const merged = { ...existing, ...record, id: existing.id, active: existing.active, currentStockBase: existing.currentStockBase, createdAt: existing.createdAt };
+    const PACKAGING_KEYS = ['stockUnit','baseUnit','hasIntermediate','intermediateUnit','intermediatePerStock','basePerIntermediate','baseUnitsPerStock'];
+    const AUDIT_KEYS = ['name','generic','drugClass','dosageForm','supplier',...PACKAGING_KEYS,'wholesale','retailStock','retailIntermediate','retailBase','reorderLevel','targetStock','pinnedQuickSell'];
+    const changed = AUDIT_KEYS.filter(k => String(existing[k] ?? '') !== String(merged[k] ?? ''));
+    if (!changed.length){ showToast('No changes to save'); return; }
+    if (PACKAGING_KEYS.some(k => changed.includes(k)) && existing.currentStockBase > 0){
+      if (!confirm(`You changed the packaging.\n\nThe quantity you hold does NOT change (${existing.currentStockBase.toLocaleString()} ${merged.baseUnit}(s)).\nIt will now be counted as: ${formatPackaging(merged, existing.currentStockBase)}.\n\nSave this change?`)) return;
+    }
+    await putRecord('drugs', merged);
+    await addRecord('audit_log', {
+      date: new Date().toISOString(), user: activeUserName, action: 'DRUG_EDIT', drugId: existing.id, drugName: merged.name,
+      details: changed.map(k => `${k}: ${existing[k] ?? '—'} → ${merged[k] ?? '—'}`)
     });
     showToast('Drug updated');
   } else {
@@ -2776,6 +2904,18 @@ document.getElementById('clearSellCartBtn').addEventListener('click', () => {
 
 guardedClick('completeSaleBtn', async () => {
   if (sellCart.length === 0) return;
+  // Re-check stock now (a receipt left open earlier may be out of date).
+  {
+    const need = {};
+    sellCart.forEach(i => { need[i.drugId] = (need[i.drugId] || 0) + (Number(i.baseQty) || 0); });
+    for (const id of Object.keys(need)){
+      const dd = await getRecord('drugs', Number(id));
+      if (!dd || dd.active === false || dd.currentStockBase < need[id]){
+        alert(`Not enough stock for ${dd ? dd.name : 'a drug on this receipt'} any more (in stock: ${dd ? formatPackaging(dd, dd.currentStockBase) : '0'}). Edit or remove it, then try again.`);
+        return;
+      }
+    }
+  }
   const grandTotal = sellCart.reduce((s,i) => s + i.total, 0);
   const itemsList = sellCart.map(i => `${i.qty} ${i.unitLabel}(s) of ${i.drugName}`).join('\n');
   const onCredit = document.getElementById('sellOnCredit')?.checked;
@@ -2819,6 +2959,73 @@ guardedClick('completeSaleBtn', async () => {
   refreshDashboard();
 });
 
+/* ---------- Shared line-item layout for carts AND receipts ----------
+   One row per drug: name, quantity, price (per unit) and line total. */
+function fmtNum(n){ n=Number(n); return Number.isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits:2}) : '—'; }
+function unescapeHtml(t){ return String(t).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&'); }
+function receiptLine(i, type, drugCache){
+  if (type === 'PURCHASE'){
+    if (Array.isArray(drugCache) && drugCache.length) window.__drugCache = drugCache;
+    const total = Number(i.lineTotalCost ?? i.total ?? 0);
+    let price = (i.costPerStockUnit !== undefined && i.costPerStockUnit !== null) ? Number(i.costPerStockUnit) : null;
+    if (price === null){
+      const q = Number(i.quantityInStockUnits) || (Number(i.baseUnitsPerStock) > 0 ? Number(i.addedBase) / Number(i.baseUnitsPerStock) : 0);
+      price = q > 0 ? total / q : null;
+    }
+    const sub = [];
+    if (i.onCredit) sub.push('<b>CREDIT</b>');
+    if (i.batchNumber) sub.push('batch ' + escapeHtml(i.batchNumber));
+    if (i.expiryDate) sub.push('exp ' + escapeHtml(i.expiryDate));
+    if (i.supplier) sub.push(escapeHtml(i.supplier));
+    return { name: i.drugName, qtyHtml: formatPurchaseQuantity(i).replace(/^\+/, ''), price, per: i.stockUnit || '', total, sub };
+  }
+  const total = Number(i.total ?? 0);
+  const q = Number(i.qty);
+  if (i.qty !== undefined && i.qty !== null && i.qty !== '' && Number.isFinite(q) && i.unitLabel){
+    const price = (i.price ?? i.unitPrice) !== undefined && (i.price ?? i.unitPrice) !== null ? Number(i.price ?? i.unitPrice) : (q > 0 ? total / q : null);
+    // Qty in the nearest packaging (e.g. 1 Packet + 2 Strips); Price is per the unit it was actually sold in.
+    return { name: i.drugName, qtyHtml: formatSaleQuantity(i, drugCache), price, per: i.unitLabel, total, sub: [] };
+  }
+  // very old receipts without a saved quantity: fall back to the packaging breakdown
+  return { name: i.drugName, qtyHtml: formatSaleQuantity(i, drugCache), price: null, per: '', total, sub: [] };
+}
+/* opts.edit / opts.remove = names of global functions taking the row index (cart only) */
+/* Receipt layout chosen in Settings: 'table' | 'itemised' | 'classic' */
+let receiptFormat = 'table';
+const RECEIPT_FORMATS = {
+  table:    'Table — Drug | Qty | Price | Total columns',
+  itemised: 'Itemised — name, then "qty × price", total on the right',
+  classic:  'Classic — name, quantity, total on the right'
+};
+async function loadReceiptFormat(){
+  try { const r = await getRecord('settings','receipt_format'); if (r && RECEIPT_FORMATS[r.value]) receiptFormat = r.value; } catch(e){}
+}
+function receiptTableHtml(items, type, drugCache, opts){
+  opts = opts || {};
+  if (receiptFormat === 'itemised' || receiptFormat === 'classic'){
+    const rows = (items || []).map((i, idx) => {
+      const L = receiptLine(i, type, drugCache);
+      const acts = opts.remove ? `<div class="acts">${opts.edit ? `<button class="btn secondary small" type="button" onclick="${opts.edit}(${idx})">Edit</button>` : ''}<button class="btn secondary small remove" type="button" onclick="${opts.remove}(${idx})">Remove</button></div>` : '';
+      const second = (receiptFormat === 'itemised' && L.price !== null)
+        ? `${L.qtyHtml.includes(' + ') ? '(' + L.qtyHtml + ')' : L.qtyHtml} × ${fmtNum(L.price)}${L.per ? ' / ' + escapeHtml(L.per) : ''}`
+        : L.qtyHtml;
+      return `<div class="rl"><div class="rl-main"><b>${escapeHtml(L.name || 'Medicine')}</b>${L.sub.length ? `<span class="sub">${L.sub.map(x => `<span style="white-space:nowrap">${x}</span>`).join(' · ')}</span>` : ''}<div class="rl-q">${second}</div>${acts}</div><div class="rl-total">${fmtNum(L.total)}</div></div>`;
+    }).join('');
+    return `<div class="rl-wrap">${rows}</div>`;
+  }
+  const rows = (items || []).map((i, idx) => {
+    const L = receiptLine(i, type, drugCache);
+    const acts = opts.remove ? `<div class="acts">${opts.edit ? `<button class="btn secondary small" type="button" onclick="${opts.edit}(${idx})">Edit</button>` : ''}<button class="btn secondary small remove" type="button" onclick="${opts.remove}(${idx})">Remove</button></div>` : '';
+    return `<tr${acts ? ' class="has-acts"' : ''}>
+      <td class="nm">${escapeHtml(L.name || 'Medicine')}${L.sub.length ? `<span class="sub">${L.sub.map(x => `<span style="white-space:nowrap">${x}</span>`).join(' · ')}</span>` : ''}</td>
+      <td class="q">${L.qtyHtml}</td>
+      <td class="n">${L.price === null ? '—' : fmtNum(L.price)}${L.per ? `<span class="sub">per ${escapeHtml(L.per)}</span>` : ''}</td>
+      <td class="n tot">${fmtNum(L.total)}</td>
+    </tr>${acts ? `<tr class="actrow"><td colspan="4">${acts}</td></tr>` : ''}`;
+  }).join('');
+  return `<table class="rt"><thead><tr><th>Drug</th><th class="q">Qty</th><th class="n">Price</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 function formatSaleQuantity(item, drugCache){
   const baseQty=Number(item.baseQty);
   let baseUnitsPerStock=Number(item.baseUnitsPerStock)||0;
@@ -2858,12 +3065,12 @@ async function renderRecentSales(){
 
   container.innerHTML = recent.map(r => {
     const when = new Date(r.date);
-    const lines = (Array.isArray(r.items) ? r.items : []).map(i => `${formatSaleQuantity(i, drugCache)} ${escapeHtml(i.drugName)} — UGX ${Number(i.total||0).toLocaleString()}`).join('<br>');
+    const lines = receiptTableHtml(Array.isArray(r.items) ? r.items : [], 'SALE', drugCache);
     return `
       <div class="stock-line" style="margin-bottom:8px;">
         <b>Receipt #${formatReceiptLabel(r)}</b> · ${when.toLocaleDateString()} ${when.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}<br>
-        ${lines}<br>
-        <b>Total: UGX ${r.totalAmount.toLocaleString()}</b>${r.cashier ? ' · ' + escapeHtml(r.cashier) : ''}
+        ${lines}
+        <div style="text-align:right;margin-top:4px;"><b>Total: UGX ${r.totalAmount.toLocaleString()}</b>${r.cashier ? ' · ' + escapeHtml(r.cashier) : ''}</div>
       </div>
     `;
   }).join('');
@@ -3026,7 +3233,7 @@ async function purchaseSelectedWhatToBuy(){
 }
 async function addSuggestedPurchaseToCart(d,qty){
   const basePerStock=Number(d.baseUnitsPerStock)||1;const q=Number(qty)||0;if(q<=0)return;
-  const item={drugId:d.id,drugName:d.name,baseUnit:d.baseUnit,addedBase:q*basePerStock,costPerStockUnit:Number(d.wholesale)||0,lineTotalCost:q*(Number(d.wholesale)||0),quantityInStockUnits:q,stockUnit:d.stockUnit,supplier:d.supplier||'',batchNumber:'',expiryDate:''};
+  const item={drugId:d.id,drugName:d.name,baseUnit:d.baseUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate,addedBase:q*basePerStock,costPerStockUnit:Number(d.wholesale)||0,lineTotalCost:q*(Number(d.wholesale)||0),quantityInStockUnits:q,stockUnit:d.stockUnit,supplier:d.supplier||'',batchNumber:'',expiryDate:''};
   const idx=purchaseCart.findIndex(x=>Number(x.drugId)===Number(d.id));if(idx>=0)purchaseCart[idx]=item;else purchaseCart.push(item);
 }
 async function jumpToPurchase(drugId,suggestedQty){
@@ -4308,6 +4515,13 @@ function formatPurchaseQuantity(item){
       item.baseUnit=item.baseUnit||d.baseUnit;
     }
   }
+  // Still unknown (older receipt, drug since deleted/changed): work the packet size out from the
+  // purchase itself — total paid ÷ price per packet = packets bought — so it still reads in packets.
+  if(!baseUnitsPerStock){
+    let packets=Number(item.quantityInStockUnits)||0;
+    if(!packets && Number(item.costPerStockUnit)>0 && Number(item.lineTotalCost)>0) packets=Number(item.lineTotalCost)/Number(item.costPerStockUnit);
+    if(packets>0 && baseQty>0){ const est=baseQty/packets; if(est>=1 && Math.abs(est-Math.round(est))<0.01) baseUnitsPerStock=Math.round(est); }
+  }
   if(!baseUnitsPerStock) return `+${baseQty.toLocaleString()} ${escapeHtml(item.baseUnit||'unit')}(s)`;
   const bd=PackagingEngine.baseToBreakdown(baseQty,baseUnitsPerStock,basePerIntermediate);
   const parts=[];
@@ -4334,12 +4548,12 @@ async function renderRecentPurchases(){
 
   container.innerHTML = recent.map(r => {
     const when = new Date(r.date);
-    const lines = r.items.map(i => `${formatPurchaseQuantity(i)} ${escapeHtml(i.drugName)} — UGX ${Math.round(i.lineTotalCost || 0).toLocaleString()}${i.expiryDate ? ' · exp ' + escapeHtml(i.expiryDate) : ''}`).join('<br>');
+    const lines = receiptTableHtml(r.items, 'PURCHASE');
     return `
       <div class="stock-line" style="margin-bottom:8px;">
         <b>Receipt #${formatReceiptLabel(r)}</b> · ${when.toLocaleDateString()} ${when.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}<br>
-        ${lines}<br>
-        <b>Total cost: UGX ${r.totalAmount.toLocaleString()}</b>
+        ${lines}
+        <div style="text-align:right;margin-top:4px;"><b>Total cost: UGX ${r.totalAmount.toLocaleString()}</b></div>
       </div>
     `;
   }).join('');
@@ -5068,6 +5282,51 @@ async function selectStocktakeDrug(id){
 }
 document.getElementById('stocktakeSearch')?.addEventListener('input',renderStocktakeResults);
 document.getElementById('stocktakeReasonChips')?.addEventListener('click',e=>{const c=e.target.closest('[data-reason]'); if(c) document.getElementById('stocktakeReason').value=c.dataset.reason;});
+/* Keep batch records in step with a stock-taking correction.
+   Shortage: removed from batches, earliest expiry first — EXPIRED batches too, because
+   writing off expired stock is exactly what a count is for (no-expiry batches last).
+   Surplus: recorded as a new batch (no expiry), priced like the most recent purchase.
+   Returns a summary stored with the adjustment, including the cost value of the change. */
+async function stocktakeAdjustBatches(d, diff){
+  const batches = await getRecordsByIndex('batches','drugId',d.id);
+  const bups = Number(d.baseUnitsPerStock) || 0;
+  const perBase = price => bups > 0 ? (Number(price) || 0) / bups : 0;
+  const info = { mode: diff < 0 ? 'REMOVED' : 'ADDED', costValue: 0, batches: [] };
+  if (diff < 0){
+    let need = -diff;
+    const order = batches.filter(b => (b.remainingBase || 0) > 0).sort((a,b) => {
+      if (!a.expiryDate && !b.expiryDate) return new Date(a.purchaseDate) - new Date(b.purchaseDate);
+      if (!a.expiryDate) return 1;
+      if (!b.expiryDate) return -1;
+      return new Date(a.expiryDate) - new Date(b.expiryDate);
+    });
+    for (const b of order){
+      if (need <= 0) break;
+      const take = Math.min(b.remainingBase, need);
+      b.remainingBase -= take; need -= take;
+      info.costValue += take * perBase(b.purchasePricePerStockUnit);
+      info.batches.push({ batch: b.batchNumber || b.internalBatchId || '', base: -take });
+      await putRecord('batches', b);
+    }
+    if (need > 0){   // stock that predates batch tracking: estimate at current wholesale
+      info.costValue += need * perBase(d.wholesale);
+      info.batches.push({ batch: '(no batch record)', base: -need });
+    }
+  } else {
+    const latest = batches.slice().sort((a,b) => new Date(b.purchaseDate) - new Date(a.purchaseDate))[0];
+    const price = latest ? (latest.purchasePricePerStockUnit || 0) : (d.wholesale || 0);
+    const internalBatchId = await generateInternalBatchId();
+    await addRecord('batches', {
+      drugId: d.id, batchNumber: internalBatchId, internalBatchId, expiryDate: '',
+      quantityBase: diff, remainingBase: diff, purchasePricePerStockUnit: price,
+      supplier: '', purchaseDate: new Date().toISOString(), source: 'STOCKTAKE'
+    });
+    info.costValue = diff * perBase(price);
+    info.batches.push({ batch: internalBatchId, base: diff });
+  }
+  info.costValue = Math.round(info.costValue);
+  return info;
+}
 document.getElementById('saveStocktakeBtn')?.addEventListener('click',async()=>{
   if(!selectedStocktakeDrug)return;
   const d=await getRecord('drugs',selectedStocktakeDrug.id);
@@ -5075,10 +5334,11 @@ document.getElementById('saveStocktakeBtn')?.addEventListener('click',async()=>{
   const reason=document.getElementById('stocktakeReason').value.trim();
   if(!reason){showToast('A reason is required — tap one above or type your own');document.getElementById('stocktakeReason').focus();return;}
   if(diff===0){showToast('No difference — nothing to adjust');return;}
-  if(!confirm(`${d.name}\nSystem: ${formatPackaging(d,d.currentStockBase)}\nCounted: ${formatPackaging(d,physical)}\nDifference: ${formatSignedPackaging(d,diff)}\nReason: ${reason}\n\nRecord this adjustment?`))return;
+  if(!confirm(`${d.name}\nSystem: ${formatPackaging(d,d.currentStockBase)}\nCounted: ${formatPackaging(d,physical)}\nDifference: ${formatSignedPackaging(d,diff)}\nReason: ${reason}\n\nBatch records are adjusted too.\nRecord this adjustment?`))return;
+  const batchEffect=await stocktakeAdjustBatches(d,diff);
   d.currentStockBase=physical;await putRecord('drugs',d);
   await addRecord('stock_transactions',{drugId:d.id,type:'EDIT_RESYNC',baseUnitsChange:diff,note:`Stock taking adjustment: ${reason}`,date:new Date().toISOString(),user:activeUserName});
-  await addRecord('stock_adjustments',{drugId:d.id,drugName:d.name,baseUnit:d.baseUnit,previousBase:physical-diff,physicalBase:physical,differenceBase:diff,reason,date:new Date().toISOString(),user:activeUserName});
+  await addRecord('stock_adjustments',{drugId:d.id,drugName:d.name,baseUnit:d.baseUnit,previousBase:physical-diff,physicalBase:physical,differenceBase:diff,reason,batchEffect,date:new Date().toISOString(),user:activeUserName});
   showToast('Stock adjustment recorded');
   document.getElementById('stocktakeFormCard').style.display='none'; selectedStocktakeDrug=null;
   renderStocktakeHistory();renderStocktakeResults();refreshDashboard();
@@ -5285,25 +5545,7 @@ renderSellCart = function(){
   updateFrequentShortcutsVisibility();
   const card=document.getElementById('sellCartCard'), container=document.getElementById('sellCartItems');
   if(!sellCart.length){card.style.display='none';return;} card.style.display='block';
-  container.innerHTML=sellCart.map((item,idx)=>{
-    const original=`${item.qty} ${escapeHtml(item.unitLabel)}(s)`;
-    let mainLine=`<b>${original}</b>`;
-    let subLine='';
-    if(item.level!=='stock'){
-      const bd=PackagingEngine.baseToBreakdown(item.baseQty,item.baseUnitsPerStock,item.basePerIntermediate);
-      const parts=[];
-      if(bd.stockUnits>0) parts.push(`${bd.stockUnits} ${item.stockUnit}(s)`);
-      if(item.intermediateUnit && bd.intermediateUnits>0) parts.push(`${bd.intermediateUnits} ${item.intermediateUnit}(s)`);
-      if(bd.looseBase>0 || parts.length===0) parts.push(`${bd.looseBase} ${item.baseUnit}(s)`);
-      const plainOriginal=`${item.qty} ${item.unitLabel}(s)`;
-      const isRedundant = parts.length===1 && parts[0]===plainOriginal;
-      if(!isRedundant){
-        mainLine=`<b>${escapeHtml(parts.join(' + '))}</b>`;
-        subLine=`<br><span class="meta">(sold as ${original} × ${money(item.price)})</span>`;
-      }
-    }
-    return `<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span>${escapeHtml(item.drugName)}<br>${mainLine} = <b>${money(item.total)}</b>${subLine}</span><span><button class="btn small" onclick="editSellCartItem(${idx})">EDIT</button> <button class="btn danger small" onclick="removeSellCartItem(${idx})">✕</button></span></div>`;
-  }).join('');
+  container.innerHTML=receiptTableHtml(sellCart,'SALE',null,{edit:'editSellCartItem',remove:'removeSellCartItem'});
   const total=sellCart.reduce((a,i)=>a+i.total,0);document.getElementById('sellCartTotal').textContent=`Grand total: ${money(total)} (${sellCart.length} item(s))`;
 }
 
@@ -5331,7 +5573,8 @@ document.getElementById('addToPurchaseCartBtn').addEventListener('click',async(e
 },true);
 renderPurchaseCart=function(){
  const card=document.getElementById('purchaseCartCard'),container=document.getElementById('purchaseCartItems');if(!purchaseCart.length){card.style.display='none';return;}card.style.display='block';
- container.innerHTML=purchaseCart.map((item,idx)=>`<div class="stock-line" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center"><span>${escapeHtml(item.drugName)}<br>${formatPurchaseQuantity(item)}<br>${money(item.costPerStockUnit)} per ${escapeHtml(item.stockUnit)} → <b>${money(item.lineTotalCost)}</b>${item.onCredit?' · <b>CREDIT</b>':''}${item.batchNumber?' · batch '+escapeHtml(item.batchNumber):''}${item.expiryDate?' · exp '+escapeHtml(item.expiryDate):''}</span><span><button class="btn small" onclick="editPurchaseCartItem(${idx})">EDIT</button> <button class="btn danger small" onclick="removePurchaseCartItem(${idx})">✕</button></span></div>`).join('');
+ if(!window.__drugCache){window.__drugCache=[];loadDrugCacheForPurchaseDisplay().then(()=>renderPurchaseCart()).catch(()=>{});}
+ container.innerHTML=receiptTableHtml(purchaseCart,'PURCHASE',null,{edit:'editPurchaseCartItem',remove:'removePurchaseCartItem'});
  const total=purchaseCart.reduce((a,i)=>a+i.lineTotalCost,0);document.getElementById('purchaseCartTotal').textContent=`Grand total cost: ${money(total)} (${purchaseCart.length} item(s))`;
 }
 
@@ -5384,7 +5627,7 @@ async function renderCreditTransactionRows(txs){
       rows.push(`<div class="history-row">${pillRow}<br><span class="meta">${escapeHtml(t.description||'')}</span></div>`);
       continue;
     }
-    rows.push(`<details class="history-receipt"><summary>${pillRow}<br><span class="meta">${escapeHtml(t.description||'')} — tap to view items</span></summary><div style="margin-top:8px">${lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${formatSaleQuantity(i,drugCache)}</span><strong>${money(i.total??0)}</strong></div>`).join('')}<div style="text-align:right;margin-top:7px"><b>Total: ${money(r.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${r.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${r.id})">Save to Phone</button></div></div></details>`);
+    rows.push(`<details class="history-receipt"><summary>${pillRow}<br><span class="meta">${escapeHtml(t.description||'')} — tap to view items</span></summary><div style="margin-top:8px">${receiptTableHtml(lines,'SALE',drugCache)}<div style="text-align:right;margin-top:7px"><b>Total: ${money(r.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${r.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${r.id})">Save to Phone</button></div></div></details>`);
   }
   return rows.join('');
 }
@@ -5560,7 +5803,7 @@ async function renderHistory(){
  if(type==='SALE'||type==='PURCHASE'){
   const rs=(await getAllRecords('receipts')).filter(x=>x.type===type).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   const drugCacheForHistory=type==='SALE'?await getAllRecords('drugs'):null;
-  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}${x.paymentStatus==='CREDIT'?' · <b>CREDIT</b>':''}</span></summary><div style="margin-top:8px">${lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${type==='SALE' ? formatSaleQuantity(i,drugCacheForHistory) : formatPurchaseQuantity(i)}</span><strong>${money(i.total??i.lineTotalCost??0)}</strong></div>`).join(''):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button>${type==='SALE'?`<button class="btn secondary small" type="button" onclick="correctSalePaymentType(${x.id})">${x.paymentStatus==='CREDIT'?'Reclassify as Cash':'Reclassify as Credit'}</button><button class="btn secondary small" type="button" onclick="openExchangeFlow(${x.id})">Return / Exchange Item</button>`:''}</div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
+  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}${x.paymentStatus==='CREDIT'?' · <b>CREDIT</b>':''}</span></summary><div style="margin-top:8px">${lines.length?receiptTableHtml(lines,type,drugCacheForHistory):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button>${type==='SALE'?`<button class="btn secondary small" type="button" onclick="correctSalePaymentType(${x.id})">${x.paymentStatus==='CREDIT'?'Reclassify as Cash':'Reclassify as Credit'}</button><button class="btn secondary small" type="button" onclick="openExchangeFlow(${x.id})">Return / Exchange Item</button>`:''}</div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
  } else if(type==='EXPENSE'){
   const rows=(await getAllRecords('expenses')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   html=rows.length?rows.map(x=>`<details class="history-receipt"><summary><b>${escapeHtml(x.category||'Expense')}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)}${x.note?' · '+escapeHtml(x.note):''}</span></summary><div style="margin-top:8px">${Array.isArray(x.items)&&x.items.length?x.items.map(i=>`<div class="line"><span>${escapeHtml(i.item||'Item')}<br>${i.qty??''} ${escapeHtml(i.unit||'unit')}(s)</span><strong>${money(i.amount||0)}</strong></div>`).join(''):'<div class="meta">Single-line expense</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.amount||0)}</b></div></div></details>`).join(''):'<div class="empty">No records in this period.</div>';
@@ -5582,7 +5825,7 @@ async function renderHistory(){
     const receipt=(x.receiptId!=null)?receipts.find(r=>Number(r.id)===Number(x.receiptId)):null;
     if(x.type==='CREDIT_SALE'){
       const lines=Array.isArray(receipt?.items)?receipt.items:[];
-      const lineHtml=lines.length?lines.map(i=>`<div class="line"><span><b>${escapeHtml(i.drugName||'Medicine')}</b><br>${formatSaleQuantity(i,drugCacheForCredit)} × ${money(i.price??i.unitPrice??0)}</span><strong>${money(i.total??0)}</strong></div>`).join(''):'<div class="meta">The credit transaction has no saved item snapshot. The linked sales records may still contain the individual items.</div>';
+      const lineHtml=lines.length?receiptTableHtml(lines,'SALE',drugCacheForCredit):'<div class="meta">The credit transaction has no saved item snapshot. The linked sales records may still contain the individual items.</div>';
       return `<details class="history-receipt"><summary><b>Credit Sale — Receipt #${receipt ? formatReceiptLabel(receipt) : '—'}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Due date: ${x.dueDate?escapeHtml(x.dueDate):'Not set'}<br>Payment status: CREDIT</div>${receipt?`<div style="margin-top:8px"><b>Items</b>${lineHtml}<div style="text-align:right;margin-top:7px"><b>Total: ${money(receipt.totalAmount||x.amount||0)}</b></div></div>`:''}<div class="meta" style="margin-top:8px">${escapeHtml(x.description||'Credit sale')}</div></div></details>`;
     }
     return `<details class="history-receipt"><summary><b>Credit Payment</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Payment amount: <b>${money(x.amount||0)}</b><br>Transaction type: PAYMENT<br>Recorded: ${new Date(x.date).toLocaleString()}</div><div style="margin-top:8px">${escapeHtml(x.description||'Customer credit payment')}</div></div></details>`;
@@ -5919,10 +6162,14 @@ async function buildReceiptText(receiptId){
   if (r.cashier) lines.push('Served by: '+r.cashier);
   lines.push('--------------------------------');
   for (const i of items){
-    const qtyText = r.type==='SALE' ? formatSaleQuantity(i, drugCache) : formatPurchaseQuantity(i);
-    const amt = i.total ?? i.lineTotalCost ?? 0;
+    const L = receiptLine(i, r.type, drugCache);
+    const qtyText = unescapeHtml(L.qtyHtml.replace(/<[^>]*>/g,''));
     lines.push(`${i.drugName}`);
-    lines.push(`  ${qtyText} - UGX ${Math.round(amt).toLocaleString()}`);
+    lines.push(receiptFormat === 'classic'
+      ? `  ${qtyText} - UGX ${fmtNum(L.total)}`
+      : L.price === null
+      ? `  ${qtyText} = ${fmtNum(L.total)}`
+      : `  ${qtyText.includes(' + ') ? '(' + qtyText + ')' : qtyText} x ${fmtNum(L.price)}${L.per ? '/' + L.per : ''} = ${fmtNum(L.total)}`);
   }
   lines.push('--------------------------------');
   lines.push(`TOTAL: UGX ${Math.round(r.totalAmount||0).toLocaleString()}`);
@@ -6530,9 +6777,189 @@ document.getElementById('setupRestoreBtn')?.addEventListener('click',()=>{
   input.onchange=()=>{if(input.files?.length)document.getElementById('restoreBackupBtn')?.click();};
 });
 
+function renderReceiptFormatPreview(){
+  const el = document.getElementById('receiptFormatPreview'); if (!el) return;
+  const base = { baseUnit:'Tablet', stockUnit:'Packet', intermediateUnit:'Strip', baseUnitsPerStock:100, basePerIntermediate:10 };
+  const sample = [
+    { ...base, drugName:'Panadol 500mg', qty:2, unitLabel:'Strip', price:500, total:1000, baseQty:20 },
+    { ...base, drugName:'Amoxicillin 500mg', qty:12, unitLabel:'Tablet', price:200, total:2400, baseQty:12 }
+  ];
+  el.innerHTML = '<div class="meta" style="margin-bottom:4px;">Preview</div>' + receiptTableHtml(sample, 'SALE', null);
+}
+function refreshReceiptViews(){
+  for (const fn of ['renderSellCart','renderPurchaseCart','renderRecentSales','renderRecentPurchases']){
+    try { const r = window[fn] && window[fn](); if (r && r.catch) r.catch(()=>{}); } catch(e){}
+  }
+}
+document.getElementById('set_receiptFormat')?.addEventListener('change', async (e) => {
+  const v = e.target.value; if (!RECEIPT_FORMATS[v]) return;
+  receiptFormat = v;
+  await putRecord('settings', { key:'receipt_format', value:v });
+  renderReceiptFormatPreview(); refreshReceiptViews();
+  showToast('Receipt format saved');
+});
+/* =========================================================================
+   ACTIVITY MEMORY — unfinished work survives closing the app / the screen.
+   Remembers: the screen you were on, the sell receipt and purchase order
+   (with credit details), a drug selected for sale/purchase with what you had
+   typed, the Add/Edit Drug form, a stock count in progress, and the expense
+   list + form. Cleared automatically when work is completed. Kept on this
+   device only, and dropped after 7 days.
+   ========================================================================= */
+const ACTIVITY_KEY = 'msp_activity_v1';
+const ACTIVITY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const ACT_SELL_CREDIT = ['sellOnCredit','creditCustomerName','creditCustomerPhone','creditDueDate'];
+const ACT_PURCHASE = ['p_qtyStock','p_qtyInter','p_qtyBase','p_cost','p_supplier','p_batch','p_expiry','p_onCredit','p_creditDueDate'];
+const ACT_DRUG = ['f_name','f_generic','f_class','f_form','f_supplier','f_stockUnit','f_baseUnit','f_hasIntermediate','f_intermediateUnit','f_intermediatePerStock','f_basePerIntermediate','f_basePerStockDirect','f_wholesale','f_retailStock','f_retailIntermediate','f_retailBase','f_reorderLevel','f_targetStock','f_openStock','f_openIntermediate','f_openBase','f_pinnedQuickSell'];
+const ACT_EXPENSE = ['e_category','e_item','e_qty','e_unit','e_amount','e_date','e_note'];
+let activityReady = false;
+let lastActivityJson = '';
+
+function actGet(ids){ const o = {}; ids.forEach(id => { const e = document.getElementById(id); if (e) o[id] = e.type === 'checkbox' ? e.checked : e.value; }); return o; }
+function actSet(o){ Object.entries(o || {}).forEach(([id, v]) => { const e = document.getElementById(id); if (!e) return; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }); }
+
+function collectActivity(){
+  const a = { v: 1, savedAt: Date.now() };
+  a.view = document.querySelector('nav.tabs button.active')?.dataset.view || null;
+  if (sellCart.length || selectedSellDrug){
+    a.sell = { cart: sellCart, credit: actGet(ACT_SELL_CREDIT), editing: editingSellIndex,
+      draft: selectedSellDrug ? { drugId: selectedSellDrug.id, level: document.getElementById('s_unitLevel').value, ...actGet(['s_qty','s_price']) } : null };
+  }
+  if (purchaseCart.length || selectedPurchaseDrug){
+    a.purchase = { cart: purchaseCart, editing: editingPurchaseIndex,
+      draft: selectedPurchaseDrug ? { drugId: selectedPurchaseDrug.id, fields: actGet(ACT_PURCHASE) } : null };
+  }
+  const editId = document.getElementById('editId')?.value || '';
+  if (drugFormDirty || editId) a.drugForm = { editId, dirty: drugFormDirty, fields: actGet(ACT_DRUG), origin: editDrugOrigin };
+  if (selectedStocktakeDrug) a.stocktake = { drugId: selectedStocktakeDrug.id, counts: actGet(['stk_stock','stk_inter','stk_base']), reason: document.getElementById('stocktakeReason')?.value || '' };
+  const ef = actGet(ACT_EXPENSE);
+  if (expenseCart.length || ef.e_item || ef.e_amount || ef.e_note) a.expense = { cart: expenseCart, fields: ef, editing: editingExpenseIndex };
+  return a;
+}
+function saveActivity(){
+  if (!activityReady) return;
+  try {
+    const a = collectActivity();
+    const cmp = JSON.stringify({ ...a, savedAt: 0 });
+    if (cmp === lastActivityJson) return;
+    lastActivityJson = cmp;
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(a));
+  } catch(e){}
+}
+async function restoreActivity(){
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem(ACTIVITY_KEY) || 'null'); } catch(e){}
+  const notes = [];
+  try {
+    if (!a || a.v !== 1) return;
+    if (Date.now() - (a.savedAt || 0) > ACTIVITY_MAX_AGE_MS){ try { localStorage.removeItem(ACTIVITY_KEY); } catch(e){} return; }
+
+    // Go to the saved screen FIRST (opening some screens refreshes their lists), then refill.
+    if (a.view && document.querySelector(`nav.tabs button[data-view="${a.view}"]`) && a.view !== (document.querySelector('nav.tabs button.active')?.dataset.view)) goView(a.view);
+
+    const drugs = await getAllRecords('drugs');
+    const byId = new Map(drugs.map(d => [d.id, d]));
+
+    if (a.sell){
+      try {
+        const kept = [], used = {}; let dropped = 0;
+        for (const it of (a.sell.cart || [])){
+          const d = byId.get(it.drugId), need = (used[it.drugId] || 0) + (Number(it.baseQty) || 0);
+          if (d && d.active !== false && need <= d.currentStockBase){ kept.push(it); used[it.drugId] = need; } else dropped++;
+        }
+        sellCart = kept; renderSellCart();
+        actSet(a.sell.credit);
+        const cf = document.getElementById('creditFields'); if (cf) cf.style.display = a.sell.credit && a.sell.credit.sellOnCredit ? 'block' : 'none';
+        if (kept.length) notes.push('sale receipt');
+        if (dropped) notes.push(`${dropped} receipt item(s) removed — no longer enough stock`);
+        const dr = a.sell.draft;
+        if (dr && byId.get(dr.drugId)){
+          if (!dropped && a.sell.editing !== null && a.sell.editing !== undefined && a.sell.editing < kept.length) editingSellIndex = a.sell.editing;
+          await selectSellDrug(dr.drugId);
+          document.getElementById('s_unitLevel').value = dr.level; syncSellUnitPillsFromSelect();
+          actSet({ s_qty: dr.s_qty, s_price: dr.s_price });
+          if (editingSellIndex !== null) document.getElementById('addToSellCartBtn').textContent = 'Save Changes';
+          updateSaleTotal();
+        }
+      } catch(e){ console.warn('restore sell', e); }
+    }
+    if (a.purchase){
+      try {
+        purchaseCart = (a.purchase.cart || []).filter(it => byId.has(it.drugId)); renderPurchaseCart();
+        if (purchaseCart.length) notes.push('purchase order');
+        const dr = a.purchase.draft;
+        if (dr && byId.get(dr.drugId)){
+          if (a.purchase.editing !== null && a.purchase.editing !== undefined && a.purchase.editing < purchaseCart.length) editingPurchaseIndex = a.purchase.editing;
+          await selectPurchaseDrug(dr.drugId);
+          actSet(dr.fields);
+          document.getElementById('purchaseCreditFields').style.display = dr.fields.p_onCredit ? 'block' : 'none';
+          if (editingPurchaseIndex !== null) document.getElementById('addToPurchaseCartBtn').textContent = 'Save Changes';
+          updatePurchasePreview();
+        }
+      } catch(e){ console.warn('restore purchase', e); }
+    }
+    if (a.expense){
+      try {
+        await populateExpenseCategories();
+        expenseCart = a.expense.cart || []; renderExpenseCart();
+        actSet(a.expense.fields);
+        if (a.expense.editing !== null && a.expense.editing !== undefined && a.expense.editing < expenseCart.length) editingExpenseIndex = a.expense.editing;
+        notes.push('expense entry');
+      } catch(e){ console.warn('restore expense', e); }
+    }
+    if (a.stocktake){
+      try {
+        if (byId.get(a.stocktake.drugId)){
+          await selectStocktakeDrug(a.stocktake.drugId);
+          actSet(a.stocktake.counts);
+          const r = document.getElementById('stocktakeReason'); if (r) r.value = a.stocktake.reason || '';
+          updateStocktakePreview(); notes.push('stock count');
+        }
+      } catch(e){ console.warn('restore stocktake', e); }
+    }
+    if (a.drugForm){
+      try {
+        const f = a.drugForm;
+        const exists = !f.editId || byId.get(Number(f.editId));
+        if (exists){
+          if (f.editId) await editDrug(Number(f.editId), f.origin || 'form');
+          if (f.dirty){
+            const fields = { ...f.fields };
+            if (f.editId){ delete fields.f_openStock; delete fields.f_openIntermediate; delete fields.f_openBase; }   // quantity stays locked
+            actSet(fields);
+            toggleIntermediateBlock(); updateCalcPreview();
+            drugFormDirty = true; notes.push('drug form');
+          }
+          // editDrug() opens the form screen; go back to the screen that was open
+          if (f.editId && a.view && a.view !== 'form') goView(a.view);
+        }
+      } catch(e){ console.warn('restore drug form', e); }
+    }
+    window.scrollTo(0, 0);
+    if (notes.length) showToast('Restored your unfinished work: ' + notes.join(', '));
+  } finally {
+    activityReady = true;
+    saveActivity();
+  }
+}
+// Save: right after any cart changes, every 1.5 s for typing, and when the app is hidden/closed.
+['renderSellCart','renderPurchaseCart','renderExpenseCart'].forEach(n => {
+  const f = window[n];
+  if (typeof f === 'function') window[n] = function(){ const r = f.apply(this, arguments); try { saveActivity(); } catch(e){} return r; };
+});
+['input','change'].forEach(ev => document.addEventListener(ev, (e) => {
+  const id = (e.target && e.target.id) || '';
+  if (/^f_/.test(id) && !/^f_new/.test(id)) drugFormDirty = true;
+}, true));
+setInterval(saveActivity, 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveActivity(); });
+window.addEventListener('pagehide', saveActivity);
+
 async function boot(){
   try {
     await openDatabase();
+    await loadReceiptFormat();
+    { const sel = document.getElementById('set_receiptFormat'); if (sel) sel.value = receiptFormat; renderReceiptFormatPreview(); }
     await seedReferenceData();
     await seedDefaultUser();
     await migrateTargetStockLevels();
@@ -6545,6 +6972,7 @@ async function boot(){
     if(!pinRec?.value) await showBusinessSetupIfNeeded();
     await renderDrugList();
     await refreshDashboard();
+    await restoreActivity();
     renderTestResults();
   } catch (err){
     console.error(err);
