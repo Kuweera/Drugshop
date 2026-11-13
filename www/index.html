@@ -5400,10 +5400,15 @@ let appPreviousView='list';
 let appCurrentView='dashboard';
 let appViewStack=['dashboard'];
 let appNavigating=false;
+// Startup safety: once the person has chosen a screen themselves, the remembered
+// screen must never override it (the restore can finish a moment after they tap).
+let userNavigatedSinceBoot=false;
+let restoringActivity=false;
 history.replaceState({view:'dashboard'},'','#dashboard');
 function goView(view,push=true){
   const b=document.querySelector(`nav.tabs button[data-view="${view}"]`);
   if(!b)return;
+  if(!restoringActivity) userNavigatedSinceBoot=true;
   const current=document.querySelector('nav.tabs button.active')?.dataset.view || appCurrentView || 'dashboard';
   if(push && view!==current){appPreviousView=current;appViewStack.push(view);history.pushState({view},'','#'+view);}
   appNavigating=true;
@@ -5415,6 +5420,7 @@ function goView(view,push=true){
 document.querySelectorAll('nav.tabs button').forEach(btn=>btn.addEventListener('click',()=>{
   const target=btn.dataset.view;
   if(!target) return; // a menu action (e.g. Calculator), not a screen to navigate to
+  if(!appNavigating) userNavigatedSinceBoot=true;
   if(target!==appCurrentView && !appNavigating){appPreviousView=appCurrentView||'dashboard';appViewStack.push(target);history.pushState({view:target},'','#'+target);}
   appCurrentView=target;
 },true));
@@ -6854,8 +6860,10 @@ async function restoreActivity(){
     if (!a || a.v !== 1) return;
     if (Date.now() - (a.savedAt || 0) > ACTIVITY_MAX_AGE_MS){ try { localStorage.removeItem(ACTIVITY_KEY); } catch(e){} return; }
 
-    // Go to the saved screen FIRST (opening some screens refreshes their lists), then refill.
-    if (a.view && document.querySelector(`nav.tabs button[data-view="${a.view}"]`) && a.view !== (document.querySelector('nav.tabs button.active')?.dataset.view)) goView(a.view);
+    restoringActivity = true;
+    // Go to the saved screen FIRST (opening some screens refreshes their lists), then refill —
+    // but only if the person has not already tapped somewhere themselves.
+    if (!userNavigatedSinceBoot && a.view && document.querySelector(`nav.tabs button[data-view="${a.view}"]`) && a.view !== (document.querySelector('nav.tabs button.active')?.dataset.view)) goView(a.view);
 
     const drugs = await getAllRecords('drugs');
     const byId = new Map(drugs.map(d => [d.id, d]));
@@ -6920,7 +6928,7 @@ async function restoreActivity(){
     if (a.drugForm){
       try {
         const f = a.drugForm;
-        const exists = !f.editId || byId.get(Number(f.editId));
+        const exists = (!f.editId || byId.get(Number(f.editId))) && !(f.editId && userNavigatedSinceBoot);   // opening an edit would move the screen
         if (exists){
           if (f.editId) await editDrug(Number(f.editId), f.origin || 'form');
           if (f.dirty){
@@ -6931,13 +6939,14 @@ async function restoreActivity(){
             drugFormDirty = true; notes.push('drug form');
           }
           // editDrug() opens the form screen; go back to the screen that was open
-          if (f.editId && a.view && a.view !== 'form') goView(a.view);
+          if (f.editId && a.view && a.view !== 'form' && !userNavigatedSinceBoot) goView(a.view);
         }
       } catch(e){ console.warn('restore drug form', e); }
     }
     window.scrollTo(0, 0);
     if (notes.length) showToast('Restored your unfinished work: ' + notes.join(', '));
   } finally {
+    restoringActivity = false;
     activityReady = true;
     saveActivity();
   }
@@ -6967,12 +6976,12 @@ async function boot(){
     await populateExpenseCategories();
     await populateExpenseItemSuggestions();
     await refreshCreditCustomerSuggestions();
+    await restoreActivity();   // early: the screen you left is shown straight away
     await initPin();
     const pinRec=await getRecord('settings','security_pin_hash').catch(()=>null);
     if(!pinRec?.value) await showBusinessSetupIfNeeded();
     await renderDrugList();
     await refreshDashboard();
-    await restoreActivity();
     renderTestResults();
   } catch (err){
     console.error(err);
