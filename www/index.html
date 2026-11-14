@@ -489,9 +489,10 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
     <div class="metric-grid" style="margin-top:4px;">
       <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumSalesToday">0</span><span class="lbl">Sales (UGX)</span></button>
       <button class="metric-card" onclick="goView('reports')"><span class="num" id="sumProfitToday">0</span><span class="lbl">Profit (UGX)</span></button>
-      <button class="metric-card" onclick="goView('expenses'); setTimeout(()=>renderRecentExpenses(),50)"><span class="num" id="sumExpensesToday">0</span><span class="lbl">Expenses (UGX)</span></button>
+      <button class="metric-card" onclick="goView('reports'); setTimeout(()=>{const e=document.getElementById('cashSalesCard'); if(e){e.scrollIntoView({behavior:'smooth',block:'start'});}},150)"><span class="num" id="sumCashSales">0</span><span class="lbl">Cash Sales (UGX)</span></button>
       <button class="metric-card" onclick="goView('trend')"><span class="num" id="sumCashMovement">0</span><span class="lbl">Cash Movement (UGX)</span></button>
-      <button class="metric-card" onclick="goView('history'); setTimeout(()=>setHistoryFilter('SALE','all'),50)" style="grid-column:span 2;"><span class="num" id="sumTxnsPeriod">0</span><span class="lbl">Number of Sales</span></button>
+      <button class="metric-card" onclick="goView('history'); setTimeout(()=>setHistoryFilter('SALE','all'),50)"><span class="num" id="sumTxnsPeriod">0</span><span class="lbl">Number of Sales</span></button>
+      <button class="metric-card" onclick="goView('expenses'); setTimeout(()=>renderRecentExpenses(),50)"><span class="num" id="sumExpensesToday">0</span><span class="lbl">Expenses (UGX)</span></button>
     </div>
 
     <div class="dashboard-section-label">📊 At a Glance</div>
@@ -794,6 +795,12 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
     </div>
 
     <div class="btn-row"><button class="btn secondary" type="button" onclick="shareReportSummary()">Share Summary</button><button class="btn secondary" type="button" onclick="saveReportSummary()">Save to Phone</button></div>
+
+    <div class="card" id="cashSalesCard">
+      <h2>💵 Cash Sales</h2>
+      <p class="meta">Sales paid for immediately (cash, mobile money, etc.). Sales given on credit are left out until the customer pays.</p>
+      <div class="stock-line" id="cashSalesDetail">—</div>
+    </div>
 
     <div class="card">
       <h2>💰 Profit Summary</h2>
@@ -3973,6 +3980,22 @@ document.getElementById('categoryNextBtn')?.addEventListener('click', ()=>{
 });
 
 let lastReportSummary = null;
+const REPORT_PREVIEW_COUNT = 10;
+const reportExpanded = {};
+function renderExpandable(elId, arr, rowFn){
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!arr.length){ el.innerHTML = '<div class="empty">No sales in this period.</div>'; return; }
+  const open = !!reportExpanded[elId];
+  const shown = open ? arr : arr.slice(0, REPORT_PREVIEW_COUNT);
+  let html = shown.map(rowFn).join('');
+  if (arr.length > REPORT_PREVIEW_COUNT){
+    html += `<button class="btn secondary" type="button" data-more="${elId}" style="width:100%;margin-top:2px;">${open ? 'Show less' : 'View more (' + (arr.length - REPORT_PREVIEW_COUNT) + ' more)'}</button>`;
+  }
+  el.innerHTML = html;
+  const b = el.querySelector('button[data-more]');
+  if (b) b.addEventListener('click', () => { reportExpanded[elId] = !reportExpanded[elId]; renderExpandable(elId, arr, rowFn); });
+}
 async function renderReports(){
   const { from, to } = periodRange();
   const allSales = await getAllRecords('sales');
@@ -4028,6 +4051,12 @@ async function renderReports(){
   const cashOutAdjustments = ownerWithdrawals + cashShortage;
 
   const cashMovement = cashSales + creditPayments + cashInAdjustments - purchaseCash - supplierPaymentsPeriod - expensesTotal - cashOutAdjustments;
+  { const nCash = periodSales.filter(x=>x.paymentStatus!=='CREDIT').length, nCredit = periodSales.filter(x=>x.paymentStatus==='CREDIT').length;
+    document.getElementById('cashSalesDetail').innerHTML =
+      `Total sales (all): UGX ${Math.round(revenue).toLocaleString()} <span style="color:var(--ink-soft)">(${periodSales.length} line${periodSales.length===1?'':'s'})</span><br>` +
+      `Less credit sales (not yet paid): −UGX ${Math.round(creditSales).toLocaleString()} <span style="color:var(--ink-soft)">(${nCredit})</span><br>` +
+      `<b>Cash sales: UGX ${Math.round(cashSales).toLocaleString()}</b> <span style="color:var(--ink-soft)">(${nCash})</span><br>` +
+      `<span style="color:var(--ink-soft)">Old credit payments collected in this period (${money(creditPayments)}) are counted separately under Cash &amp; Inventory Movement.</span>`; }
   document.getElementById('cashMovement').innerHTML = `Sales collected: <b>${money(cashSales)}</b><br>Credit payments collected: <b>${money(creditPayments)}</b><br>Stock purchases paid: <b>−${money(purchaseCash)}</b>${supplierPaymentsPeriod?`<br>Supplier credit paid off: <b>−${money(supplierPaymentsPeriod)}</b>`:''}${cashInAdjustments?`<br>Owner deposits / other income / surplus: <b>+${money(cashInAdjustments)}</b>`:''}${cashOutAdjustments?`<br>Owner withdrawals / shortages: <b>−${money(cashOutAdjustments)}</b>`:''}<br>Operating expenses: <b>−${money(expensesTotal)}</b><br><b>Net cash movement: ${money(cashMovement)}</b><br><span class="meta">Drug purchases are inventory purchases, not ordinary operating expenses.</span>`;
 
   document.getElementById('reconciliationDetail').innerHTML =
@@ -4060,15 +4089,15 @@ async function renderReports(){
     return parts.join(' + ');
   }
 
-  const bySales = [...perDrugArr].sort((a,b) => b.qtyBase - a.qtyBase).slice(0, 10);
-  document.getElementById('bestSelling').innerHTML = bySales.length ? bySales.map(x => `
-    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>${formatReportQty(x)} sold · UGX ${Math.round(x.revenue).toLocaleString()} revenue</div>
-  `).join('') : `<div class="empty">No sales in this period.</div>`;
+  const bySalesAll = [...perDrugArr].sort((a,b) => b.qtyBase - a.qtyBase);
+  const bySales = bySalesAll.slice(0, 10);
+  renderExpandable('bestSelling', bySalesAll, x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>${formatReportQty(x)} sold · UGX ${Math.round(x.revenue).toLocaleString()} revenue</div>`);
 
-  const byProfit = [...perDrugArr].map(x => ({...x, profit: x.revenue - x.cogs})).sort((a,b) => b.profit - a.profit).slice(0, 10);
-  document.getElementById('highestProfit').innerHTML = byProfit.length ? byProfit.map(x => `
-    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()} (revenue UGX ${Math.round(x.revenue).toLocaleString()} − cost UGX ${Math.round(x.cogs).toLocaleString()})</div>
-  `).join('') : `<div class="empty">No sales in this period.</div>`;
+  const byProfitAll = [...perDrugArr].map(x => ({...x, profit: x.revenue - x.cogs})).sort((a,b) => b.profit - a.profit);
+  const byProfit = byProfitAll.slice(0, 10);
+  renderExpandable('highestProfit', byProfitAll, x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.name)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()} (revenue UGX ${Math.round(x.revenue).toLocaleString()} − cost UGX ${Math.round(x.cogs).toLocaleString()})</div>`);
 
   // Keep the figures behind this render available for Share/Save Summary,
   // rather than re-deriving them (and risking drift) from scratch there.
@@ -4078,8 +4107,9 @@ async function renderReports(){
     from, to, revenue, cogs, grossProfit, expensesTotal, netProfit, anyEstimated,
     cashSales, creditPayments, purchaseCash, supplierPaymentsPeriod,
     cashInAdjustments, cashOutAdjustments, cashMovement, creditSales,
-    bySales: bySales.slice(0,5).map(x=>({name:x.name, qtyLabel:formatReportQty(x), revenue:x.revenue})),
-    byProfit: byProfit.slice(0,5).map(x=>({name:x.name, profit:x.profit, revenue:x.revenue, cogs:x.cogs}))
+    bySales: (reportExpanded.bestSelling ? bySalesAll : bySalesAll.slice(0,REPORT_PREVIEW_COUNT)).map(x=>({name:x.name, qtyLabel:formatReportQty(x), revenue:x.revenue})),
+    byProfit: (reportExpanded.highestProfit ? byProfitAll : byProfitAll.slice(0,REPORT_PREVIEW_COUNT)).map(x=>({name:x.name, profit:x.profit, revenue:x.revenue, cogs:x.cogs})),
+    byClass: []
   };
 
   const classTotals = {};
@@ -4090,9 +4120,9 @@ async function renderReports(){
   }
   const classArr = Object.entries(classTotals).map(([cls, v]) => ({ cls, profit: v.revenue - v.cogs, revenue: v.revenue }))
     .sort((a,b) => b.profit - a.profit);
-  document.getElementById('profitByClass').innerHTML = classArr.length ? classArr.map(x => `
-    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.cls)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()}</div>
-  `).join('') : `<div class="empty">No sales in this period.</div>`;
+  lastReportSummary.byClass = (reportExpanded.profitByClass ? classArr : classArr.slice(0,REPORT_PREVIEW_COUNT)).map(x=>({cls:x.cls, profit:x.profit}));
+  renderExpandable('profitByClass', classArr, x => `
+    <div class="stock-line" style="margin-bottom:8px;">${escapeHtml(x.cls)}<br>Profit: UGX ${Math.round(x.profit).toLocaleString()}</div>`);
 }
 
 /* =========================================================================
@@ -5936,6 +5966,8 @@ async function refreshDashboard(){
  updateDashPeriodSummaryText();
  const sales=(await getAllRecords('sales')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to);document.getElementById('sumSalesToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0),0)).toLocaleString();document.getElementById('sumProfitToday').textContent=Math.round(sales.reduce((a,x)=>a+(x.total||0)-(x.costOfGoods||0),0)-((await getAllRecords('expenses')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to).reduce((a,x)=>a+(x.amount||0),0))).toLocaleString();
  document.getElementById('sumExpensesToday').textContent=Math.round((await getAllRecords('expenses')).filter(x=>new Date(x.date)>=r.from&&new Date(x.date)<=r.to).reduce((a,x)=>a+(x.amount||0),0)).toLocaleString();
+ const cashSalesDashEl = document.getElementById('sumCashSales');
+ if (cashSalesDashEl) cashSalesDashEl.textContent = Math.round(sales.filter(x=>x.paymentStatus!=='CREDIT').reduce((a,x)=>a+(x.total||0),0)).toLocaleString();
  const cashMovement = await computeCashMovementForPeriod(r.from, r.to);
  const cashMovementEl = document.getElementById('sumCashMovement');
  if (cashMovementEl){
@@ -6273,6 +6305,11 @@ function buildReportSummaryText(){
   lines.push(`Net profit: ${fmt(s.netProfit)}`);
   if (s.anyEstimated) lines.push('(Some older sales use an estimated cost.)');
   lines.push('--------------------------------');
+  lines.push('CASH SALES');
+  lines.push(`Total sales: ${fmt(s.revenue)}`);
+  lines.push(`Less credit sales: -${fmt(s.creditSales)}`);
+  lines.push(`Cash sales: ${fmt(s.cashSales)}`);
+  lines.push('--------------------------------');
   lines.push('CASH & INVENTORY MOVEMENT');
   lines.push(`Sales collected: ${fmt(s.cashSales)}`);
   lines.push(`Credit payments collected: ${fmt(s.creditPayments)}`);
@@ -6291,6 +6328,11 @@ function buildReportSummaryText(){
     lines.push('--------------------------------');
     lines.push('MOST PROFITABLE');
     s.byProfit.forEach((x,i)=>lines.push(`${i+1}. ${x.name} — ${fmt(x.profit)} profit`));
+  }
+  if (s.byClass && s.byClass.length){
+    lines.push('--------------------------------');
+    lines.push('PROFIT BY CLASS');
+    s.byClass.forEach((x,i)=>lines.push(`${i+1}. ${x.cls} — ${fmt(x.profit)} profit`));
   }
   lines.push('--------------------------------');
   lines.push(`Generated ${new Date().toLocaleString()}`);
