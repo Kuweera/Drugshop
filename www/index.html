@@ -566,6 +566,8 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
           <label>Customer name</label><input id="creditCustomerName" type="text" list="creditCustomerSuggestions" placeholder="Customer name"><datalist id="creditCustomerSuggestions"></datalist><div id="creditSuggestionInfo" class="meta" style="margin-top:4px"></div>
           <label>Phone (optional)</label><input id="creditCustomerPhone" type="tel" placeholder="Phone number">
           <label>Expected payment date</label><input id="creditDueDate" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" maxlength="10">
+          <label>Amount customer paid now (UGX) — optional</label><input id="creditPaidNow" type="number" min="0" inputmode="numeric" placeholder="0 — leave empty if nothing was paid">
+          <div id="creditBalancePreview" class="stock-line" style="margin-top:8px;">Goes on credit: UGX 0</div>
         </div>
       </div>
 
@@ -796,17 +798,17 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
 
     <div class="btn-row"><button class="btn secondary" type="button" onclick="shareReportSummary()">Share Summary</button><button class="btn secondary" type="button" onclick="saveReportSummary()">Save to Phone</button></div>
 
-    <div class="card" id="cashSalesCard">
-      <h2>💵 Cash Sales</h2>
-      <p class="meta">Sales paid for immediately (cash, mobile money, etc.). Sales given on credit are left out until the customer pays.</p>
-      <div class="stock-line" id="cashSalesDetail">—</div>
-    </div>
-
     <div class="card">
       <h2>💰 Profit Summary</h2>
       <p class="meta">What you <b>earned</b> — counts every sale made in this period, whether it was paid in cash or given on credit.</p>
       <div class="stock-line" id="profitSummary">—</div>
       <p class="meta" id="legacyCostNote" style="display:none;">Some older sales predate exact cost tracking and use an estimated cost (current wholesale price) instead of the real historical cost.</p>
+    </div>
+
+    <div class="card" id="cashSalesCard">
+      <h2>💵 Cash Sales</h2>
+      <p class="meta">Sales paid for immediately (cash, mobile money, etc.). Sales given on credit are left out until the customer pays.</p>
+      <div class="stock-line" id="cashSalesDetail">—</div>
     </div>
 
     <div class="card"><h2>🧾 Cash &amp; Inventory Movement</h2><p class="meta">What actually <b>moved in or out of your hand</b> — includes old credit payments collected today, and new stock bought today (even if it hasn't sold yet).</p><div class="stock-line" id="cashMovement">—</div></div>
@@ -1216,7 +1218,7 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
 
     <div class="card"><h2>7. Stock Taking</h2><p>Use this when you physically count what's on the shelf and it doesn't match what the app expects — a spot-check, a full stocktake, or correcting a mistake. Search the medicine and see the system's stock shown the way it's packaged (for example "1 Packet, 5 Strips and 8 Tablets"). Enter what you counted in those same packages, then give a reason — it's required, and you can tap a quick reason (Recount, Damage, Expired, Missing, Found extra, Wrong entry) to fill it in. The difference is saved permanently as a stock adjustment, visible later in Business History — nothing is silently overwritten.</p></div>
 
-    <div class="card"><h2>8. Credit / Loans</h2><p><b>Selling on credit:</b> Tick "Sell on credit" on the Sell Drug screen, enter the customer name (existing names autocomplete) and an optional due date.</p><p><b>Customer ratings:</b> Each customer is automatically rated — <span class="pill ok">★ Settled</span> (fully paid), <span class="pill ok">✓ Good standing</span> (has a balance, nothing overdue), or <span class="pill danger">⚠ Overdue</span> (a due date has passed unpaid). Use the rating filter on the Credit / Loans screen to quickly see who's overdue.</p><p><b>Managing a customer:</b> Open their name to record a payment, or tap "Edit Details" to update their name, phone number, and credit limit. Deactivate/reactivate their account from the same screen. Deactivated customers are hidden by default — tick "Show deactivated customers" to find and reactivate them.</p><p><b>Searching:</b> The search box on Credit / Loans and in Business History's Credit/Loans filter matches by customer name, not just amounts or dates.</p></div>
+    <div class="card"><h2>8. Credit / Loans</h2><p><b>Selling on credit:</b> Tick "Sell on credit" on the Sell Drug screen, enter the customer name (existing names autocomplete) and an optional due date.</p><p><b>Customer pays part now:</b> After ticking "Sell on credit", type what the customer paid in "Amount customer paid now". The full sale is recorded on credit first, then that amount is recorded as a payment on the customer's account, so only the remainder is owed. It shows on the receipt, in Credit / Loans, in Cash Position and in reports. Later payments are recorded from the customer's page with "Record Payment".</p><p><b>Customer ratings:</b> Each customer is automatically rated — <span class="pill ok">★ Settled</span> (fully paid), <span class="pill ok">✓ Good standing</span> (has a balance, nothing overdue), or <span class="pill danger">⚠ Overdue</span> (a due date has passed unpaid). Use the rating filter on the Credit / Loans screen to quickly see who's overdue.</p><p><b>Managing a customer:</b> Open their name to record a payment, or tap "Edit Details" to update their name, phone number, and credit limit. Deactivate/reactivate their account from the same screen. Deactivated customers are hidden by default — tick "Show deactivated customers" to find and reactivate them.</p><p><b>Searching:</b> The search box on Credit / Loans and in Business History's Credit/Loans filter matches by customer name, not just amounts or dates.</p></div>
 
     <div class="card"><h2>9. Suppliers</h2><p>Every supplier you've ever typed on a Purchase appears here automatically — there's no separate "add supplier" step. This screen shows what you currently owe each one from credit purchases (Section 4). Tap a supplier to record a payment or add their phone number. Paying a supplier reduces Real Cash Available at the moment you actually pay — not when the stock arrived, which is what keeps that figure accurate.</p></div>
 
@@ -2880,6 +2882,7 @@ document.getElementById('addToSellCartBtn').addEventListener('click', async () =
 });
 
 function renderSellCart(){
+  try{ updateCreditBalancePreview(); }catch(e){}
   const card = document.getElementById('sellCartCard');
   const container = document.getElementById('sellCartItems');
   if (sellCart.length === 0){
@@ -2930,7 +2933,12 @@ guardedClick('completeSaleBtn', async () => {
   const customerPhone = (document.getElementById('creditCustomerPhone')?.value || '').trim();
   const dueDate = document.getElementById('creditDueDate')?.value || '';
   if (onCredit && !customerName){ alert('Enter the credit customer name.'); return; }
-  if (!confirm(`Complete this ${onCredit ? 'CREDIT ' : ''}sale?\n\n${itemsList}\n\nGrand total: UGX ${grandTotal.toLocaleString()}${onCredit ? `\nCustomer: ${customerName}\nAmount due: UGX ${grandTotal.toLocaleString()}` : ''}`)) return;
+  const paidNowRaw = Number(document.getElementById('creditPaidNow')?.value) || 0;
+  if (onCredit && paidNowRaw < 0){ alert('The amount paid now cannot be negative.'); return; }
+  const paidNow = onCredit ? Math.round(paidNowRaw * 100) / 100 : 0;
+  if (onCredit && paidNow >= grandTotal){ alert(`The customer is paying the full amount (UGX ${grandTotal.toLocaleString()}).\n\nUntick "Sell on credit" to record this as a normal paid sale, or enter a smaller amount.`); return; }
+  const balanceDue = onCredit ? grandTotal - paidNow : 0;
+  if (!confirm(`Complete this ${onCredit ? 'CREDIT ' : ''}sale?\n\n${itemsList}\n\nGrand total: UGX ${grandTotal.toLocaleString()}${onCredit ? `\nCustomer: ${customerName}${paidNow>0?`\nPaid now: UGX ${paidNow.toLocaleString()}`:''}\nBalance on credit: UGX ${balanceDue.toLocaleString()}` : ''}`)) return;
 
   let customerId = null;
   if (onCredit){
@@ -2939,10 +2947,10 @@ guardedClick('completeSaleBtn', async () => {
     if (!c) customerId = await addRecord('credit_accounts',{name:customerName,phone:customerPhone,creditLimit:0,active:true,createdAt:new Date().toISOString()});
     else customerId = c.id;
   }
-  if (onCredit){ const c=await getRecord('credit_accounts',customerId); const currentBal=await customerBalance(customerId); if(c && c.creditLimit>0 && currentBal+grandTotal>c.creditLimit){ if(!confirm(`${customerName} would exceed the credit limit by UGX ${Math.round(currentBal+grandTotal-c.creditLimit).toLocaleString()}. Continue anyway?`)) return; } }
+  if (onCredit){ const c=await getRecord('credit_accounts',customerId); const currentBal=await customerBalance(customerId); if(c && c.creditLimit>0 && currentBal+balanceDue>c.creditLimit){ if(!confirm(`${customerName} would exceed the credit limit by UGX ${Math.round(currentBal+balanceDue-c.creditLimit).toLocaleString()}. Continue anyway?`)) return; } }
   const saleDisplayNo = await nextReceiptDisplayNumber('SALE');
   const saleLabel = `S-${saleDisplayNo}`;
-  const receiptId = await addRecord('receipts', { type:'SALE', displayNumber:saleDisplayNo, date:new Date().toISOString(), cashier:activeUserName, itemCount:sellCart.length, totalAmount:grandTotal, paymentStatus:onCredit?'CREDIT':'PAID', customerId, customerName:onCredit?customerName:'', items:sellCart.map(i=>({drugId:i.drugId,drugName:i.drugName,qty:i.qty,unitLabel:i.unitLabel,level:i.level,price:i.price,total:i.total,baseQty:i.baseQty,baseUnit:i.baseUnit,stockUnit:i.stockUnit,intermediateUnit:i.intermediateUnit,baseUnitsPerStock:i.baseUnitsPerStock,basePerIntermediate:i.basePerIntermediate})) });
+  const receiptId = await addRecord('receipts', { type:'SALE', displayNumber:saleDisplayNo, date:new Date().toISOString(), cashier:activeUserName, itemCount:sellCart.length, totalAmount:grandTotal, paymentStatus:onCredit?'CREDIT':'PAID', customerId, customerName:onCredit?customerName:'', amountPaid:onCredit?paidNow:undefined, balanceDue:onCredit?balanceDue:undefined, items:sellCart.map(i=>({drugId:i.drugId,drugName:i.drugName,qty:i.qty,unitLabel:i.unitLabel,level:i.level,price:i.price,total:i.total,baseQty:i.baseQty,baseUnit:i.baseUnit,stockUnit:i.stockUnit,intermediateUnit:i.intermediateUnit,baseUnitsPerStock:i.baseUnitsPerStock,basePerIntermediate:i.basePerIntermediate})) });
   for (const item of sellCart){
     const d = await getRecord('drugs', item.drugId); d.currentStockBase -= item.baseQty; await putRecord('drugs',d);
     const costOfGoods = await depleteBatchesFEFO(d.id,item.baseQty,d);
@@ -2951,18 +2959,25 @@ guardedClick('completeSaleBtn', async () => {
   }
   if (onCredit){
     await addRecord('credit_transactions',{customerId,type:'CREDIT_SALE',amount:grandTotal,paidAmount:0,balanceChange:grandTotal,receiptId,date:new Date().toISOString(),description:`Credit sale receipt #${saleLabel}`,dueDate});
+    // Part-payment made at the counter: logged as a normal customer payment so
+    // balances, cash position, income and reports all pick it up automatically.
+    if (paidNow > 0){
+      await addRecord('credit_transactions',{customerId,type:'PAYMENT',amount:paidNow,paidAmount:paidNow,balanceChange:-paidNow,saleReceiptId:receiptId,date:new Date(Date.now()+1).toISOString(),description:`Part-payment at time of sale — receipt #${saleLabel}`});
+    }
   }
-  showToast(`${onCredit?'Credit sale':'Sale'} complete — receipt #${saleLabel}, UGX ${grandTotal.toLocaleString()}`);
+  showToast(onCredit ? `Credit sale complete — receipt #${saleLabel}, UGX ${grandTotal.toLocaleString()}${paidNow>0?` (paid UGX ${paidNow.toLocaleString()}, balance UGX ${balanceDue.toLocaleString()})`:''}` : `Sale complete — receipt #${saleLabel}, UGX ${grandTotal.toLocaleString()}`);
   const lastSaleBar=document.getElementById('lastSaleReceiptBar');
   if(lastSaleBar){
     lastSaleBar.style.display='block';
-    document.getElementById('lastSaleReceiptText').textContent=`Receipt #${saleLabel} — UGX ${grandTotal.toLocaleString()}`;
+    document.getElementById('lastSaleReceiptText').textContent=`Receipt #${saleLabel} — UGX ${grandTotal.toLocaleString()}${onCredit&&paidNow>0?` · paid ${paidNow.toLocaleString()} · balance ${balanceDue.toLocaleString()}`:''}`;
     document.getElementById('shareLastSaleReceiptBtn').onclick=()=>shareReceiptById(receiptId);
     document.getElementById('saveLastSaleReceiptBtn').onclick=()=>saveReceiptById(receiptId);
   }
   sellCart=[]; renderSellCart(); renderRecentSales();
   if (document.getElementById('sellOnCredit')) document.getElementById('sellOnCredit').checked=false;
   if (document.getElementById('creditFields')) document.getElementById('creditFields').style.display='none';
+  if (document.getElementById('creditPaidNow')) document.getElementById('creditPaidNow').value='';
+  try{ updateCreditBalancePreview(); }catch(e){}
   refreshDashboard();
 });
 
@@ -4053,9 +4068,9 @@ async function renderReports(){
   const cashMovement = cashSales + creditPayments + cashInAdjustments - purchaseCash - supplierPaymentsPeriod - expensesTotal - cashOutAdjustments;
   { const nCash = periodSales.filter(x=>x.paymentStatus!=='CREDIT').length, nCredit = periodSales.filter(x=>x.paymentStatus==='CREDIT').length;
     document.getElementById('cashSalesDetail').innerHTML =
-      `Total sales (all): UGX ${Math.round(revenue).toLocaleString()} <span style="color:var(--ink-soft)">(${periodSales.length} line${periodSales.length===1?'':'s'})</span><br>` +
-      `Less credit sales (not yet paid): −UGX ${Math.round(creditSales).toLocaleString()} <span style="color:var(--ink-soft)">(${nCredit})</span><br>` +
-      `<b>Cash sales: UGX ${Math.round(cashSales).toLocaleString()}</b> <span style="color:var(--ink-soft)">(${nCash})</span><br>` +
+      `Total sales (all): UGX ${Math.round(revenue).toLocaleString()}<br>` +
+      `Less credit sales (not yet paid): −UGX ${Math.round(creditSales).toLocaleString()}<br>` +
+      `<b>Cash sales: UGX ${Math.round(cashSales).toLocaleString()}</b><br>` +
       `<span style="color:var(--ink-soft)">Old credit payments collected in this period (${money(creditPayments)}) are counted separately under Cash &amp; Inventory Movement.</span>`; }
   document.getElementById('cashMovement').innerHTML = `Sales collected: <b>${money(cashSales)}</b><br>Credit payments collected: <b>${money(creditPayments)}</b><br>Stock purchases paid: <b>−${money(purchaseCash)}</b>${supplierPaymentsPeriod?`<br>Supplier credit paid off: <b>−${money(supplierPaymentsPeriod)}</b>`:''}${cashInAdjustments?`<br>Owner deposits / other income / surplus: <b>+${money(cashInAdjustments)}</b>`:''}${cashOutAdjustments?`<br>Owner withdrawals / shortages: <b>−${money(cashOutAdjustments)}</b>`:''}<br>Operating expenses: <b>−${money(expensesTotal)}</b><br><b>Net cash movement: ${money(cashMovement)}</b><br><span class="meta">Drug purchases are inventory purchases, not ordinary operating expenses.</span>`;
 
@@ -5839,7 +5854,7 @@ async function renderHistory(){
  if(type==='SALE'||type==='PURCHASE'){
   const rs=(await getAllRecords('receipts')).filter(x=>x.type===type).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   const drugCacheForHistory=type==='SALE'?await getAllRecords('drugs'):null;
-  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}${x.paymentStatus==='CREDIT'?' · <b>CREDIT</b>':''}</span></summary><div style="margin-top:8px">${lines.length?receiptTableHtml(lines,type,drugCacheForHistory):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div><div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button>${type==='SALE'?`<button class="btn secondary small" type="button" onclick="correctSalePaymentType(${x.id})">${x.paymentStatus==='CREDIT'?'Reclassify as Cash':'Reclassify as Credit'}</button><button class="btn secondary small" type="button" onclick="openExchangeFlow(${x.id})">Return / Exchange Item</button>`:''}</div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
+  html=rs.length?rs.map(x=>{const lines=Array.isArray(x.items)?x.items:[];return `<details class="history-receipt"><summary><b>Receipt #${formatReceiptLabel(x)}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${x.itemCount||lines.length} item(s) · ${money(x.totalAmount||0)}${x.cashier?' · '+escapeHtml(x.cashier):''}${x.paymentStatus==='CREDIT'?' · <b>CREDIT</b>':''}</span></summary><div style="margin-top:8px">${lines.length?receiptTableHtml(lines,type,drugCacheForHistory):'<div class="meta">This older receipt has no saved line-item snapshot.</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.totalAmount||0)}</b></div>${x.paymentStatus==='CREDIT'&&Number(x.amountPaid)>0?`<div class="meta" style="text-align:right">Paid at sale: ${money(x.amountPaid)} · Balance on credit: ${money(x.balanceDue!=null?x.balanceDue:(x.totalAmount||0)-x.amountPaid)}</div>`:''}<div class="btn-row" style="margin-top:8px;"><button class="btn secondary small" type="button" onclick="shareReceiptById(${x.id})">Share</button><button class="btn secondary small" type="button" onclick="saveReceiptById(${x.id})">Save to Phone</button>${type==='SALE'?`<button class="btn secondary small" type="button" onclick="correctSalePaymentType(${x.id})">${x.paymentStatus==='CREDIT'?'Reclassify as Cash':'Reclassify as Credit'}</button><button class="btn secondary small" type="button" onclick="openExchangeFlow(${x.id})">Return / Exchange Item</button>`:''}</div></div></details>`;}).join(''):'<div class="empty">No records in this period.</div>';
  } else if(type==='EXPENSE'){
   const rows=(await getAllRecords('expenses')).filter(x=>{const d=new Date(x.date);return d>=r.from&&d<=r.to&&(!q||JSON.stringify(x).toLowerCase().includes(q));}).sort((a,b)=>new Date(b.date)-new Date(a.date));
   html=rows.length?rows.map(x=>`<details class="history-receipt"><summary><b>${escapeHtml(x.category||'Expense')}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)}${x.note?' · '+escapeHtml(x.note):''}</span></summary><div style="margin-top:8px">${Array.isArray(x.items)&&x.items.length?x.items.map(i=>`<div class="line"><span>${escapeHtml(i.item||'Item')}<br>${i.qty??''} ${escapeHtml(i.unit||'unit')}(s)</span><strong>${money(i.amount||0)}</strong></div>`).join(''):'<div class="meta">Single-line expense</div>'}<div style="text-align:right;margin-top:7px"><b>Total: ${money(x.amount||0)}</b></div></div></details>`).join(''):'<div class="empty">No records in this period.</div>';
@@ -5862,7 +5877,7 @@ async function renderHistory(){
     if(x.type==='CREDIT_SALE'){
       const lines=Array.isArray(receipt?.items)?receipt.items:[];
       const lineHtml=lines.length?receiptTableHtml(lines,'SALE',drugCacheForCredit):'<div class="meta">The credit transaction has no saved item snapshot. The linked sales records may still contain the individual items.</div>';
-      return `<details class="history-receipt"><summary><b>Credit Sale — Receipt #${receipt ? formatReceiptLabel(receipt) : '—'}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Due date: ${x.dueDate?escapeHtml(x.dueDate):'Not set'}<br>Payment status: CREDIT</div>${receipt?`<div style="margin-top:8px"><b>Items</b>${lineHtml}<div style="text-align:right;margin-top:7px"><b>Total: ${money(receipt.totalAmount||x.amount||0)}</b></div></div>`:''}<div class="meta" style="margin-top:8px">${escapeHtml(x.description||'Credit sale')}</div></div></details>`;
+      return `<details class="history-receipt"><summary><b>Credit Sale — Receipt #${receipt ? formatReceiptLabel(receipt) : '—'}</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Due date: ${x.dueDate?escapeHtml(x.dueDate):'Not set'}<br>Payment status: CREDIT${receipt&&Number(receipt.amountPaid)>0?` · part-paid ${money(receipt.amountPaid)} at sale`:''}</div>${receipt?`<div style="margin-top:8px"><b>Items</b>${lineHtml}<div style="text-align:right;margin-top:7px"><b>Total: ${money(receipt.totalAmount||x.amount||0)}</b></div></div>`:''}<div class="meta" style="margin-top:8px">${escapeHtml(x.description||'Credit sale')}</div></div></details>`;
     }
     return `<details class="history-receipt"><summary><b>Credit Payment</b><br><span class="meta">${new Date(x.date).toLocaleString()} · ${money(x.amount||0)} · ${escapeHtml(customerName)}</span></summary><div style="margin-top:8px"><div class="meta">Customer: <b>${escapeHtml(customerName)}</b>${customerPhone?' · '+escapeHtml(customerPhone):''}<br>Payment amount: <b>${money(x.amount||0)}</b><br>Transaction type: PAYMENT<br>Recorded: ${new Date(x.date).toLocaleString()}</div><div style="margin-top:8px">${escapeHtml(x.description||'Customer credit payment')}</div></div></details>`;
   }).join(''):'<div class="empty">No records in this period.</div>';
@@ -6152,7 +6167,17 @@ async function showCreditCustomerMatch(){
 }
 document.getElementById('creditCustomerName')?.addEventListener('input',()=>{refreshCreditCustomerSuggestions();showCreditCustomerMatch();});
 // Credit toggle.
-document.getElementById('sellOnCredit')?.addEventListener('change',e=>{document.getElementById('creditFields').style.display=e.target.checked?'block':'none';});
+document.getElementById('sellOnCredit')?.addEventListener('change',e=>{document.getElementById('creditFields').style.display=e.target.checked?'block':'none';updateCreditBalancePreview();});
+// Live "paid now / goes on credit" line under the part-payment field.
+function updateCreditBalancePreview(){
+  const el=document.getElementById('creditBalancePreview'); if(!el) return;
+  const total=(typeof sellCart!=='undefined'&&Array.isArray(sellCart))?sellCart.reduce((a,i)=>a+(i.total||0),0):0;
+  const paid=Math.max(0,Number(document.getElementById('creditPaidNow')?.value)||0);
+  if(total<=0){ el.textContent='Add items to the receipt to see the balance.'; return; }
+  if(paid>=total){ el.innerHTML=`<b style="color:var(--danger,#b3261e)">Paid amount covers the whole sale — untick "Sell on credit" instead.</b>`; return; }
+  el.innerHTML=`Total: UGX ${Math.round(total).toLocaleString()}${paid>0?` · Paid now: UGX ${Math.round(paid).toLocaleString()}`:''}<br><b>Goes on credit: UGX ${Math.round(total-paid).toLocaleString()}</b>`;
+}
+document.getElementById('creditPaidNow')?.addEventListener('input',updateCreditBalancePreview);
 document.getElementById('p_onCredit')?.addEventListener('change',e=>{document.getElementById('purchaseCreditFields').style.display=e.target.checked?'block':'none';});
 
 // Full backup export now lives solely on Settings > Share/Save Backup (see shareBackup() below).
@@ -6213,6 +6238,10 @@ async function buildReceiptText(receiptId){
   lines.push(`TOTAL: UGX ${Math.round(r.totalAmount||0).toLocaleString()}`);
   if (r.type==='SALE'){
     lines.push(`Payment: ${r.paymentStatus==='CREDIT' ? 'ON CREDIT'+(r.customerName?' - '+r.customerName:'') : 'PAID (CASH)'}`);
+    if (r.paymentStatus==='CREDIT' && Number(r.amountPaid) > 0){
+      lines.push(`Paid now: UGX ${Math.round(r.amountPaid).toLocaleString()}`);
+      lines.push(`Balance on credit: UGX ${Math.round(r.balanceDue != null ? r.balanceDue : (r.totalAmount||0)-r.amountPaid).toLocaleString()}`);
+    }
   }
   lines.push('--------------------------------');
   lines.push('Thank you for your business!');
@@ -6267,10 +6296,14 @@ async function correctSalePaymentType(receiptId){
     r.paymentStatus = 'PAID';
     r.customerName = '';
     r.customerId = null;
+    r.amountPaid = undefined; r.balanceDue = undefined;
     await putRecord('receipts', r);
     for (const s of relatedSales){ s.paymentStatus='PAID'; s.customerId=null; await putRecord('sales', s); }
     if (custId){
       await addRecord('credit_transactions',{customerId:custId,type:'CORRECTION',amount:r.totalAmount,paidAmount:0,balanceChange:-(r.totalAmount||0),receiptId,date:new Date().toISOString(),description:`Correction: receipt #${label} was recorded on credit by mistake — reclassified as cash`});
+      // A part-payment taken at the sale is now part of the full cash sale — cancel it so it isn't counted twice.
+      const deposits = (await getRecordsByIndex('credit_transactions','customerId',custId)).filter(t=>t.type==='PAYMENT' && t.saleReceiptId===receiptId);
+      for (const t of deposits){ t.type='CORRECTION'; t.balanceChange=0; t.description=(t.description||'')+' — cancelled: sale reclassified as cash'; await putRecord('credit_transactions', t); }
     }
     showToast('Sale reclassified as cash');
   } else {
@@ -6856,7 +6889,7 @@ document.getElementById('set_receiptFormat')?.addEventListener('change', async (
    ========================================================================= */
 const ACTIVITY_KEY = 'msp_activity_v1';
 const ACTIVITY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const ACT_SELL_CREDIT = ['sellOnCredit','creditCustomerName','creditCustomerPhone','creditDueDate'];
+const ACT_SELL_CREDIT = ['sellOnCredit','creditCustomerName','creditCustomerPhone','creditDueDate','creditPaidNow'];
 const ACT_PURCHASE = ['p_qtyStock','p_qtyInter','p_qtyBase','p_cost','p_supplier','p_batch','p_expiry','p_onCredit','p_creditDueDate'];
 const ACT_DRUG = ['f_name','f_generic','f_class','f_form','f_supplier','f_stockUnit','f_baseUnit','f_hasIntermediate','f_intermediateUnit','f_intermediatePerStock','f_basePerIntermediate','f_basePerStockDirect','f_wholesale','f_retailStock','f_retailIntermediate','f_retailBase','f_reorderLevel','f_targetStock','f_openStock','f_openIntermediate','f_openBase','f_pinnedQuickSell'];
 const ACT_EXPENSE = ['e_category','e_item','e_qty','e_unit','e_amount','e_date','e_note'];
@@ -6920,6 +6953,7 @@ async function restoreActivity(){
         sellCart = kept; renderSellCart();
         actSet(a.sell.credit);
         const cf = document.getElementById('creditFields'); if (cf) cf.style.display = a.sell.credit && a.sell.credit.sellOnCredit ? 'block' : 'none';
+        try{ updateCreditBalancePreview(); }catch(e){}
         if (kept.length) notes.push('sale receipt');
         if (dropped) notes.push(`${dropped} receipt item(s) removed — no longer enough stock`);
         const dr = a.sell.draft;
