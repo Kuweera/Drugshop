@@ -583,7 +583,7 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
       <div class="grid2" style="margin-top:10px;">
         <div>
           <label>Quantity</label>
-          <input type="number" id="s_qty" min="1" inputmode="numeric" placeholder="0">
+          <input type="number" id="s_qty" min="1" inputmode="decimal" placeholder="0">
         </div>
         <div>
           <label id="s_priceLabel">Unit price (UGX)</label>
@@ -2127,7 +2127,16 @@ function cancelSellSelection(){
   setTimeout(()=>document.getElementById('sellSearchBox').focus({preventScroll:true}),300);
 }
 
+// Open the number keyboard on Quantity as soon as the form appears (no extra tap needed).
+function focusSellQty(){
+  const q = document.getElementById('s_qty'); if (!q) return;
+  try { q.focus({preventScroll:true}); } catch(e){ q.focus(); }
+  setTimeout(() => scrollSellStart('search'), 350);   // re-align once the keyboard has finished opening
+}
+
 function scrollSellStart(mode){
+  // 'top' = we are done with the form: close the keyboard by itself
+  if (mode === 'top'){ const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }
   requestAnimationFrame(() => setTimeout(() => {
     const search = document.getElementById('sellSearchBox')?.closest('.card');
     const freq = document.getElementById('sellFreqCard');
@@ -2795,6 +2804,7 @@ async function selectSellDrug(id){
   document.getElementById('sellSearchResults').innerHTML = '';
   document.getElementById('sellFormCard').style.display = 'block';
   scrollSellStart('search');
+  focusSellQty();
   document.getElementById('sellDrugTitle').textContent = d.name;
 
   const alreadyInCartBase = sellCart.filter(x => x.drugId === d.id).reduce((s,x) => s + x.baseQty, 0);
@@ -2875,6 +2885,11 @@ function updateSaleTotal(){
 
 document.getElementById('s_unitLevel').addEventListener('change', updateSellUnitPrice);
 document.getElementById('s_qty').addEventListener('input', updateSaleTotal);
+['s_qty','s_price'].forEach(id => document.getElementById(id).addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  document.getElementById('addToSellCartBtn').click();
+}));
 document.getElementById('s_price').addEventListener('input', updateSaleTotal);
 
 async function depleteBatchesFEFO(drugId, baseQtyToDeplete, drug){
