@@ -369,6 +369,38 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
   .cart-actions{display:flex;gap:5px;align-items:center;flex:0 0 auto}.cart-actions .btn{width:auto!important;min-width:44px;padding:6px 8px!important;font-size:11px!important}
   .cart-line{display:flex;justify-content:space-between;gap:8px;align-items:center}
 
+
+  /* ===== Checkout bar (like MediStock Cloud): fixed at the bottom while the receipt has items ===== */
+  #view-sell{padding-bottom:96px;}
+  .checkout-bar{position:fixed; left:0; right:0; bottom:0; z-index:45; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); background:var(--card); border-top:2px solid var(--teal); box-shadow:0 -4px 14px rgba(0,0,0,.14);}
+  .checkout-bar .cb-count{font-size:15px; font-weight:700;}
+  .checkout-bar .cb-total{font-size:21px; font-weight:800; color:var(--teal-dark);}
+  .checkout-bar .btn{width:auto; padding:12px 24px;}
+  /* ===== Sell screen top: Frequently sold card, then search card ===== */
+  #sellFreqCard{padding:12px 14px 8px;}
+  #sellFreqCard .sell-label{font-size:13px; color:var(--ink-soft); margin:0 0 8px;}
+  #frequentSellShortcuts{gap:7px; padding:0; margin:0;}
+  #frequentSellShortcuts .freq-chip{font-size:14px; padding:6px 13px; border-radius:20px; color:var(--ink); border:1.5px solid var(--line);}
+  #sellSearchCard{padding:12px 14px;}
+  #sellSearchCard input{margin:0;}
+  /* ===== Sell form — same compact size as MediStock Cloud ===== */
+  #sellFormCard{border:1.5px solid var(--teal); padding:12px 14px;}
+  .sell-head{display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:2px;}
+  .sell-head h2{margin:0; font-size:19px; line-height:1.25; color:var(--teal-dark);}
+  .sell-head .change-btn{flex:0 0 auto; width:auto; padding:6px 12px; font-size:14px; border-radius:12px;}
+  #sellCurrentStock{font-family:inherit; font-size:13px; color:var(--ink-soft); background:none; border:none; padding:0; margin:0 0 8px; line-height:1.4;}
+  #sellFormCard .pill-row{margin:0 0 6px; gap:8px;}
+  #sellFormCard .pill-btn{padding:5px 13px; font-size:14px;}
+  #sellFormCard .grid2{margin-top:2px; gap:10px;}
+  #view-sell #sellFormCard label{font-size:13px; color:var(--ink-soft); font-weight:500; margin:4px 0 3px;}
+  #sellFormCard input{height:38px; padding:6px 12px;}
+  .credit-wrap{margin-top:8px;}
+  #view-sell #sellFormCard label.credit-row{display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:var(--ink); margin:6px 0 0; cursor:pointer;}
+  #sellFormCard input[type=checkbox]{width:22px; height:22px; padding:0; margin:0; flex:0 0 auto;}
+  #sellFormCard #creditFields{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px !important;}
+  .sell-addrow{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;}
+  #saleTotalPreview{font-family:inherit; font-size:18px; font-weight:700; color:var(--ink); background:none; border:none; padding:0; margin:0;}
+  .sell-addrow .btn{width:auto; flex:0 0 auto; padding:10px 20px;}
 </style>
 <script>
 (function(){
@@ -528,40 +560,39 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
 
   <!-- ===================== SELL DRUG VIEW ===================== -->
   <section id="view-sell" class="view">
-    <div class="card">
-      <h2>Sell Drug</h2>
-      <p class="meta" style="font-size:11px; line-height:1.3; margin:2px 0 8px;">Search, choose how it's sold — stock deducts automatically, capped at what's in stock.</p>
-
-      <input type="text" id="sellSearchBox" placeholder="Type a drug name...">
+    <div class="card" id="sellFreqCard" style="display:none;">
+      <p class="sell-label">Frequently sold</p>
       <div id="frequentSellShortcuts" class="frequent-strip"></div>
+    </div>
+
+    <div class="card" id="sellSearchCard">
+      <input type="text" id="sellSearchBox" placeholder="Search drug to sell…" autocomplete="off">
       <div id="sellSearchResults"></div>
     </div>
 
     <div class="card" id="sellFormCard" style="display:none;">
-      <div class="btn-row">
-        <button class="btn secondary small" type="button" onclick="cancelSellSelection()">&#8592; Search a different drug</button>
+      <div class="sell-head">
+        <h2 id="sellDrugTitle">—</h2>
+        <button class="btn secondary change-btn" type="button" onclick="cancelSellSelection()">✕ Change</button>
       </div>
-      <h2 id="sellDrugTitle">—</h2>
-      <div class="stock-line" id="sellCurrentStock">Current stock: —</div>
+      <div class="stock-line" id="sellCurrentStock">Available: —</div>
 
-      <label>Sell by</label>
       <select id="s_unitLevel" style="display:none;"></select>
       <div id="s_unitLevelPills" class="pill-row"></div>
 
-      <div class="grid2">
+      <div class="grid2" style="margin-top:10px;">
         <div>
           <label>Quantity</label>
-          <input type="number" id="s_qty" min="1" value="1">
+          <input type="number" id="s_qty" min="1" inputmode="numeric" placeholder="0">
         </div>
         <div>
           <label id="s_priceLabel">Unit price (UGX)</label>
-          <input type="number" id="s_price" min="0">
+          <input type="number" id="s_price" min="0" inputmode="decimal">
         </div>
       </div>
 
-      <div class="stock-line" id="saleTotalPreview" style="margin-top:12px;">Line total: UGX 0</div>
-      <div class="card" style="margin-top:12px; background:var(--paper);">
-        <label><input type="checkbox" id="sellOnCredit"> Sell on credit / loan</label>
+      <div class="credit-wrap">
+        <label class="credit-row"><input type="checkbox" id="sellOnCredit"> Sell on credit / loan</label>
         <div id="creditFields" style="display:none; margin-top:10px;">
           <label>Customer name</label><input id="creditCustomerName" type="text" list="creditCustomerSuggestions" placeholder="Customer name"><datalist id="creditCustomerSuggestions"></datalist><div id="creditSuggestionInfo" class="meta" style="margin-top:4px"></div>
           <label>Phone (optional)</label><input id="creditCustomerPhone" type="tel" placeholder="Phone number">
@@ -571,7 +602,8 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
         </div>
       </div>
 
-      <div class="btn-row" style="margin-top:14px;">
+      <div class="sell-addrow">
+        <div id="saleTotalPreview">Line total: UGX 0</div>
         <button class="btn" id="addToSellCartBtn">Add to Receipt</button>
       </div>
     </div>
@@ -599,6 +631,10 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
     <div class="card">
       <h2>Recent Receipts</h2>
       <div id="recentSales"></div>
+    </div>
+    <div class="checkout-bar" id="sellCheckoutBar" style="display:none;">
+      <div><div class="cb-count" id="cbCount">0 items</div><div class="cb-total" id="cbTotal">0</div></div>
+      <button class="btn" type="button" onclick="scrollSellCheckout()">Checkout ›</button>
     </div>
   </section>
 
@@ -1053,7 +1089,7 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
       <p class="meta" id="saveBackupToPhoneStatus" style="margin-top:6px;"></p>
       <p class="meta" style="margin-top:8px;">📁 <b>Saving to Google Drive:</b> tap "Share / Save Backup" — if your phone offers a Share sheet, choose Google Drive directly from it. If no Share sheet appears, the file saves to your phone's <b>Downloads</b> folder instead; open the Google Drive app, tap the <b>+</b> button, choose <b>Upload</b>, then pick the backup file from Downloads.</p>
       <label style="margin-top:16px;">Restore from file</label>
-      <input type="file" id="restoreFileInput" accept="application/json,.json">
+      <input type="file" id="restoreFileInput" accept="*/*">
       <div class="btn-row" style="margin-top:10px;">
         <button class="btn danger" id="restoreBackupBtn">Restore Backup (replaces everything)</button>
       </div>
@@ -1446,14 +1482,14 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
       <h2>Bulk Import Drugs</h2>
       <p class="meta">Paste a JSON list below (works for shorter lists), <b>or</b> use "Choose File" to load a .json file directly — this avoids Android's clipboard limit on large pastes. Every drug runs through the same packaging validation as the manual form — nothing gets created with broken packaging.</p>
       <label style="margin-top:0;">Load from file (recommended for long lists)</label>
-      <input type="file" id="importFileInput" accept="application/json,.json,.txt">
+      <input type="file" id="importFileInput" accept="*/*">
       <label>Or paste JSON directly</label>
       <textarea id="importJsonBox" rows="8" placeholder='[{"name":"Paracetamol 500mg tabs", "stockUnit":"Packet", "hasIntermediate":true, "intermediateUnit":"Strip", "intermediatePerStock":10, "baseUnit":"Tablet", "basePerIntermediate":10, "wholesale":1500, "retailStock":2000, "openStock":10, "openIntermediate":0, "openBase":0, "drugClass":"Analgesics", "dosageForm":"Tablet"}]' style="font-family:var(--mono); font-size:12px;"></textarea>
       <div class="btn-row" style="margin-top:12px;">
         <button class="btn" id="runImportBtn">Import</button>
         <button class="btn secondary" id="exportDrugListBtn">Export Drug List</button>
       </div>
-      <p class="meta" style="margin-top:8px;">Bulk Import covers the <b>drug list only</b> (including batches/expiry, active status and quick-sell pin). Drugs whose name already exists are skipped so nothing is duplicated. To move <b>everything</b> (sales, credit, expenses, users, settings) use Settings › Backup &amp; Restore.</p>
+      <p class="meta" style="margin-top:8px;">Bulk Import covers the <b>drug list only</b> (including batches/expiry, stock, active status and quick-sell pin). You can also pick a <b>full backup file</b> here (any file name) — only its drugs, stock and batches are loaded; sales, credit and the rest stay out. Drugs whose name already exists are skipped so nothing is duplicated. To move <b>everything</b> (sales, credit, expenses, users, settings) use Settings › Backup &amp; Restore.</p>
       <div id="importResults" style="margin-top:14px;"></div>
     </div>
   </section>
@@ -1762,6 +1798,25 @@ function openDatabase(){
   });
 }
 
+/* If the database failed to open at startup (some browsers block site storage),
+   try again on demand and explain the real reason instead of a cryptic error. */
+let dbOpenError = null;
+async function ensureDatabase(){
+  if (dbInstance) return true;
+  try { await openDatabase(); dbOpenError = null; return true; }
+  catch(e){ dbOpenError = e; return false; }
+}
+function dbProblemHtml(){
+  const e = dbOpenError;
+  const msg = e ? `${e.name || 'Error'}: ${e.message || e}` : 'unknown reason';
+  return `<div class="badge low">The app's database could not be opened in this browser, so nothing was changed.<br><b>Reason:</b> ${escapeHtml(msg)}</div>` +
+    `<div class="meta" style="margin-top:8px;line-height:1.6">Try, in order:<br>` +
+    `1. Use a normal tab (not Private or Tor).<br>` +
+    `2. In Brave tap the lion icon and turn <b>Shields off</b> for this page, then reload — Shields can block the storage the app needs.<br>` +
+    `3. Close every other tab of this app, then reload.<br>` +
+    `4. If the reason mentions "version", this browser already holds a different copy of the database — send me the exact text above.</div>`;
+}
+
 function tx(storeName, mode='readonly'){
   return dbInstance.transaction(storeName, mode).objectStore(storeName);
 }
@@ -2068,8 +2123,25 @@ function cancelSellSelection(){
   document.getElementById('addToSellCartBtn').textContent='Add to Receipt';
   selectedSellDrug=null;
   document.getElementById('sellFormCard').style.display='none';
-  document.getElementById('sellSearchBox').scrollIntoView({behavior:'smooth', block:'start'});
-  setTimeout(()=>document.getElementById('sellSearchBox').focus(),300);
+  scrollSellStart('top');
+  setTimeout(()=>document.getElementById('sellSearchBox').focus({preventScroll:true}),300);
+}
+
+function scrollSellStart(mode){
+  requestAnimationFrame(() => setTimeout(() => {
+    const search = document.getElementById('sellSearchBox')?.closest('.card');
+    const freq = document.getElementById('sellFreqCard');
+    // 'top' = Frequently sold card (if shown) so chips + search are both visible; otherwise the search card
+    const target = (mode === 'top' && freq && freq.style.display !== 'none') ? freq : search;
+    if (!target) return;
+    let off = 0;
+    document.querySelectorAll('header.top, .topbar').forEach(x => {
+      const pos = getComputedStyle(x).position;
+      if (pos === 'sticky' || pos === 'fixed') off = Math.max(off, x.getBoundingClientRect().bottom);
+    });
+    target.style.scrollMarginTop = (Math.max(0, off) + 8) + 'px';
+    target.scrollIntoView({behavior:'smooth', block:'start'});
+  }, 60));
 }
 
 function scrollFormIntoView(elId){
@@ -2670,8 +2742,9 @@ document.getElementById('sellSearchBox').addEventListener('focus', (e) => e.targ
 function updateFrequentShortcutsVisibility(){
   const container = document.getElementById('frequentSellShortcuts');
   if (!container) return;
-  const q = document.getElementById('sellSearchBox')?.value.trim() || '';
-  container.style.display = q ? 'none' : 'flex';
+  const wrap = document.getElementById('sellFreqCard');
+  container.style.display = 'flex';
+  if (wrap) wrap.style.display = container.children.length ? 'block' : 'none';
 }
 
 async function renderFrequentSellShortcuts(){
@@ -2706,7 +2779,7 @@ async function renderFrequentSellShortcuts(){
     frequent.push({ drugId: t.drugId, name: d.name });
   }
   const top = [...pinned, ...frequent];
-  if (!top.length){ container.innerHTML=''; return; }
+  if (!top.length){ container.innerHTML=''; updateFrequentShortcutsVisibility(); return; }
   container.innerHTML = top.map(t=>
     `<button type="button" class="freq-chip" onclick="selectSellDrug(${t.drugId})">${escapeHtml(t.name)}</button>`
   ).join('');
@@ -2721,18 +2794,22 @@ async function selectSellDrug(id){
   document.getElementById('sellSearchBox').value = '';
   document.getElementById('sellSearchResults').innerHTML = '';
   document.getElementById('sellFormCard').style.display = 'block';
-  scrollFormIntoView('sellFormCard');
+  scrollSellStart('search');
   document.getElementById('sellDrugTitle').textContent = d.name;
 
   const alreadyInCartBase = sellCart.filter(x => x.drugId === d.id).reduce((s,x) => s + x.baseQty, 0);
   const availableForDisplay = d.currentStockBase - alreadyInCartBase;
   const breakdown = PackagingEngine.baseToBreakdown(Math.max(0,availableForDisplay), d.baseUnitsPerStock, d.basePerIntermediate);
-  const breakdownLine = d.hasIntermediate
-    ? `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.intermediateUnits} ${d.intermediateUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`
-    : `${breakdown.stockUnits} ${d.stockUnit}(s) + ${breakdown.looseBase} ${d.baseUnit}(s)`;
+  const pk = (bd) => {
+    const out = [];
+    if (bd.stockUnits) out.push(`${bd.stockUnits} ${d.stockUnit}(s)`);
+    if (d.hasIntermediate && bd.intermediateUnits) out.push(`${bd.intermediateUnits} ${d.intermediateUnit}(s)`);
+    if (bd.looseBase) out.push(`${bd.looseBase} ${d.baseUnit}(s)`);
+    return out.join(' + ');
+  };
+  const inCartTxt = alreadyInCartBase > 0 ? pk(PackagingEngine.baseToBreakdown(alreadyInCartBase, d.baseUnitsPerStock, d.basePerIntermediate)) : '';
   document.getElementById('sellCurrentStock').textContent =
-    `Available: ${Math.max(0,availableForDisplay).toLocaleString()} ${d.baseUnit}(s) = ${breakdownLine}` +
-    (alreadyInCartBase > 0 ? ` (${alreadyInCartBase.toLocaleString()} ${d.baseUnit}(s) already on this receipt)` : '');
+    `Sellable: ${pk(breakdown) || 'none left'}` + (inCartTxt ? ` — ${inCartTxt} already on this receipt` : '');
 
   // Build the "sell by" options from THIS drug's own packaging — never assumed
   const unitLevelSel = document.getElementById('s_unitLevel');
@@ -2879,6 +2956,7 @@ document.getElementById('addToSellCartBtn').addEventListener('click', async () =
   document.getElementById('sellFormCard').style.display = 'none';
   selectedSellDrug = null;
   renderSellCart();
+  scrollSellStart('top');
 });
 
 function renderSellCart(){
@@ -4737,21 +4815,39 @@ document.getElementById('importFileInput').addEventListener('change', (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
-    document.getElementById('importJsonBox').value = ev.target.result;
-    showToast(`Loaded ${file.name} (${ev.target.result.length.toLocaleString()} characters)`);
+    const txt = String(ev.target.result);
+    const box = document.getElementById('importJsonBox');
+    if (txt.length > 200000){
+      bulkFileText = txt;
+      box.value = '';
+      box.placeholder = `Loaded file: ${file.name} (${Math.round(txt.length/1024).toLocaleString()} KB). Tap Import to continue.`;
+    } else {
+      bulkFileText = null;
+      box.value = txt;
+    }
+    showToast(`Loaded ${file.name} (${Math.round(txt.length/1024).toLocaleString()} KB)`);
   };
   reader.onerror = () => showToast('Could not read that file');
   reader.readAsText(file);
 });
+let bulkFileText = null;
+document.getElementById('importJsonBox').addEventListener('input', () => { bulkFileText = null; });
 
-document.getElementById('runImportBtn').addEventListener('click', async () => {
-  const raw = document.getElementById('importJsonBox').value.trim();
+async function runBulkImportInner(){
+  const raw = (bulkFileText || document.getElementById('importJsonBox').value).trim();
   const resultsBox = document.getElementById('importResults');
-  if (!raw){ showToast('Paste a JSON list first'); return; }
+  if (!raw){ showToast('Choose a file or paste a JSON list first'); return; }
+  if (!(await ensureDatabase())){ resultsBox.innerHTML = dbProblemHtml(); return; }
 
   let list;
   try {
     list = JSON.parse(raw);
+    // A full MediStock Pro backup: take its drugs, with their batches and exact stock.
+    if (list && !Array.isArray(list) && typeof list === 'object' && Array.isArray(list.drugs)){
+      const bByDrug = {};
+      (Array.isArray(list.batches) ? list.batches : []).forEach(b => { if (b && b.drugId != null) (bByDrug[b.drugId] = bByDrug[b.drugId] || []).push(b); });
+      list = list.drugs.filter(d => d && typeof d === 'object').map(d => ({ ...d, batches: bByDrug[d.id] || [], __fromBackup: true }));
+    }
     if (!Array.isArray(list)) throw new Error('JSON must be an array of drug objects');
   } catch (e){
     resultsBox.innerHTML = `<div class="test-row"><div class="name fail">Could not parse JSON: ${escapeHtml(e.message)}</div></div>`;
@@ -4762,7 +4858,13 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
   let created = 0, failed = 0;
   const existingNames = new Set((await getAllRecords('drugs')).map(d => String(d.name||'').trim().toLowerCase()));
 
+  let doneSoFar = 0;
   for (const raw of list){
+    doneSoFar++;
+    if (doneSoFar % 5 === 1){
+      resultsBox.innerHTML = `<div class="badge ok">Importing… ${doneSoFar} of ${list.length}. Please wait, do not tap Import again.</div>`;
+      await new Promise(r => setTimeout(r, 0));
+    }
     if (!raw || typeof raw !== 'object'){ log.push({name:'(invalid entry)', ok:false, msg:'Not a drug object'}); failed++; continue; }
     const name = String(raw.name || '').trim();
     if (!name){ log.push({name:'(missing name)', ok:false, msg:'No name given'}); failed++; continue; }
@@ -4790,6 +4892,8 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
     if (!openStock && !openIntermediate && !openBase && importBatches.length){
       currentStockBase = importBatches.reduce((a,b) => a + (Number(b.remainingBase) || 0), 0);
     }
+    // From a full backup the drug's own stock figure is the exact one.
+    if (raw.__fromBackup && raw.currentStockBase !== undefined) currentStockBase = Math.max(0, Number(raw.currentStockBase) || 0);
 
     const record = {
       name,
@@ -4866,6 +4970,16 @@ document.getElementById('runImportBtn').addEventListener('click', async () => {
     `).join('');
 
   if (created > 0) showToast(`Imported ${created} drugs`);
+}
+// One import at a time: a second tap while a big file is still loading used to start a
+// second, parallel import and create every drug again (duplicates).
+let bulkImportRunning = false;
+document.getElementById('runImportBtn').addEventListener('click', async () => {
+  if (bulkImportRunning){ showToast('Import is already running — please wait'); return; }
+  const btn = document.getElementById('runImportBtn');
+  bulkImportRunning = true; btn.disabled = true; btn.textContent = 'Importing…';
+  try { await runBulkImportInner(); }
+  finally { bulkImportRunning = false; btn.disabled = false; btn.textContent = 'Import'; }
 });
 
 /* =========================================================================
@@ -5193,11 +5307,34 @@ document.getElementById('restoreFileInput').addEventListener('change', (e) => {
   if (restoreCache.promise) restoreCache.promise.catch(() => {});   // failure is reported when Restore is tapped
 });
 
+/* Re-draw everything from the freshly restored database without reloading the page. */
+async function softRefreshAfterRestore(){
+  try { sellCart = []; } catch(e){}
+  try { purchaseCart = []; } catch(e){}
+  try { expenseCart = []; } catch(e){}
+  const steps = [
+    () => loadReceiptFormat(),
+    () => { const sel = document.getElementById('set_receiptFormat'); if (sel) sel.value = receiptFormat; renderReceiptFormatPreview(); },
+    () => seedReferenceData(),
+    () => populateSelects(),
+    () => populateExpenseCategories(),
+    () => populateExpenseItemSuggestions(),
+    () => refreshCreditCustomerSuggestions(),
+    () => renderSellCart(),
+    () => renderDrugList(),
+    () => refreshDashboard(),
+    () => { applyTheme(getThemePreference()); },
+    async () => { const pin = await getRecord('settings','security_pin_hash'); if (pin && pin.value) lockApp(); }
+  ];
+  for (const f of steps){ try { await f(); } catch(e){ console.error(e); } }
+}
+
 document.getElementById('restoreBackupBtn').addEventListener('click', async () => {
   const fileInput = document.getElementById('restoreFileInput');
   const statusBox = document.getElementById('restoreStatus');
   const file = fileInput.files[0];
   if (!file){ showToast('Choose a backup file first'); return; }
+  if (!(await ensureDatabase())){ statusBox.innerHTML = dbProblemHtml(); return; }
 
   // Read the file BEFORE asking anything, so a read problem is caught early.
   let text = null;
@@ -5272,8 +5409,13 @@ document.getElementById('restoreBackupBtn').addEventListener('click', async () =
     if (notInFile.length) html += `<div class="meta" style="margin-top:6px;">Not in this backup file (older backup), so left exactly as they were: ${escapeHtml(notInFile.join(', '))}.</div>`;
     if (result.skipped.length) html += `<div class="meta" style="margin-top:6px;color:var(--red);">${result.skipped.length} malformed record(s) in the file were skipped: ${escapeHtml(result.skipped.slice(0,3).join('; '))}${result.skipped.length>3?' …':''}</div>`;
     statusBox.innerHTML = html;
-    showToast('Backup restored — reloading...');
-    setTimeout(() => location.reload(), result.skipped.length || notInFile.length ? 4000 : 1200);
+    // No page reload (a browser opened from a Downloads link can't reload the page and shows
+    // "file couldn't be accessed"). Refresh the screens in place instead.
+    statusBox.innerHTML = html + `<div class="meta" style="margin-top:6px;">Refreshing screens…</div>`;
+    await softRefreshAfterRestore();
+    statusBox.innerHTML = html + `<div class="meta" style="margin-top:6px;">Everything has been refreshed — no reload needed. Check Home to confirm your numbers.</div>`;
+    showToast('Backup restored');
+    try { goView('home'); } catch(e){}
   } catch (err){
     statusBox.innerHTML = `<div class="badge low">Restore failed: ${escapeHtml(err.message)}</div>`;
   }
@@ -5588,16 +5730,27 @@ document.getElementById('addToSellCartBtn').addEventListener('click',async(e)=>{
   const unitLabel=level==='stock'?d.stockUnit:level==='intermediate'?d.intermediateUnit:d.baseUnit;
   if(price<=0&&!confirm(`Price is UGX 0 per ${unitLabel}. Save anyway?`))return;
   sellCart[editingSellIndex]={...sellCart[editingSellIndex],drugId:d.id,drugName:d.name,drugClass:d.drugClass,level,unitLabel,qty,price,baseQty,total:qty*price,baseUnit:d.baseUnit,stockUnit:d.stockUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate};
-  editingSellIndex=null; document.getElementById('addToSellCartBtn').textContent='Add to Receipt';selectedSellDrug=null;document.getElementById('sellFormCard').style.display='none';renderSellCart();showToast('Sale item updated');
+  editingSellIndex=null; document.getElementById('addToSellCartBtn').textContent='Add to Receipt';selectedSellDrug=null;document.getElementById('sellFormCard').style.display='none';renderSellCart();scrollSellStart('top');showToast('Sale item updated');
 },true);
 
 // Replace cart renderer to include EDIT.
 renderSellCart = function(){
   updateFrequentShortcutsVisibility();
+  try{ updateCreditBalancePreview(); }catch(e){}
   const card=document.getElementById('sellCartCard'), container=document.getElementById('sellCartItems');
-  if(!sellCart.length){card.style.display='none';return;} card.style.display='block';
+  const bar=document.getElementById('sellCheckoutBar');
+  if(!sellCart.length){card.style.display='none'; if(bar) bar.style.display='none'; return;} card.style.display='block';
   container.innerHTML=receiptTableHtml(sellCart,'SALE',null,{edit:'editSellCartItem',remove:'removeSellCartItem'});
   const total=sellCart.reduce((a,i)=>a+i.total,0);document.getElementById('sellCartTotal').textContent=`Grand total: ${money(total)} (${sellCart.length} item(s))`;
+  if(bar){ const n=sellCart.length; bar.style.display='flex'; document.getElementById('cbCount').textContent=`${n} item${n===1?'':'s'}`; document.getElementById('cbTotal').textContent=fmtNum(total); }
+};
+// Checkout: scroll until Complete Sale and Clear receipt sit fully visible just above the bar.
+function scrollSellCheckout(){
+  const clearBtn=document.getElementById('clearSellCartBtn'), bar=document.getElementById('sellCheckoutBar');
+  if(!clearBtn) return;
+  const barH = (bar && bar.style.display!=='none') ? bar.offsetHeight : 0;
+  const delta = clearBtn.getBoundingClientRect().bottom - (window.innerHeight - barH - 14);
+  if (Math.abs(delta) > 2) window.scrollBy({top:delta, behavior:'smooth'});
 }
 
 // Purchase cart editing.
@@ -7061,6 +7214,7 @@ async function boot(){
     renderTestResults();
   } catch (err){
     console.error(err);
+    dbOpenError = err;
     alert('Database error on startup: ' + err.message + '\n\nIMPORTANT: Do NOT clear site data unless you have a backup — that would erase your real drug list. First try closing every other tab with this app open, fully closing Chrome from recent apps, and reopening this file as the only tab.');
   }
 }
