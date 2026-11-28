@@ -395,9 +395,10 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
   #view-sell #sellFormCard label{font-size:13px; color:var(--ink-soft); font-weight:500; margin:4px 0 3px;}
   #sellFormCard input{height:38px; padding:6px 12px;}
   .credit-wrap{margin-top:8px;}
-  #view-sell #sellFormCard label.credit-row{display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:var(--ink); margin:6px 0 0; cursor:pointer;}
-  #sellFormCard input[type=checkbox]{width:22px; height:22px; padding:0; margin:0; flex:0 0 auto;}
-  #sellFormCard #creditFields{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px !important;}
+  #view-sell #sellCartCard label.credit-row{display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; color:var(--ink); margin:6px 0 0; cursor:pointer;}
+  #sellCartCard input[type=checkbox]{width:22px; height:22px; padding:0; margin:0; flex:0 0 auto;}
+  #sellCartCard #creditFields{background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px !important;}
+  #sellCartCard #creditFields label{font-size:13px; color:var(--ink-soft); font-weight:500; margin:6px 0 3px;}
   .sell-addrow{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px;}
   #saleTotalPreview{font-family:inherit; font-size:18px; font-weight:700; color:var(--ink); background:none; border:none; padding:0; margin:0;}
   .sell-addrow .btn{width:auto; flex:0 0 auto; padding:10px 20px;}
@@ -591,6 +592,16 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
         </div>
       </div>
 
+      <div class="sell-addrow">
+        <div id="saleTotalPreview">Line total: UGX 0</div>
+        <button class="btn" id="addToSellCartBtn">Add to Receipt</button>
+      </div>
+    </div>
+
+    <div class="card" id="sellCartCard" style="display:none;">
+      <h2>Current Receipt</h2>
+      <div id="sellCartItems"></div>
+      <div class="stock-line" id="sellCartTotal" style="margin-top:10px;">Grand total: UGX 0</div>
       <div class="credit-wrap">
         <label class="credit-row"><input type="checkbox" id="sellOnCredit"> Sell on credit / loan</label>
         <div id="creditFields" style="display:none; margin-top:10px;">
@@ -602,16 +613,6 @@ input.locked{opacity:.75;background:var(--paper);cursor:not-allowed}
         </div>
       </div>
 
-      <div class="sell-addrow">
-        <div id="saleTotalPreview">Line total: UGX 0</div>
-        <button class="btn" id="addToSellCartBtn">Add to Receipt</button>
-      </div>
-    </div>
-
-    <div class="card" id="sellCartCard" style="display:none;">
-      <h2>Current Receipt</h2>
-      <div id="sellCartItems"></div>
-      <div class="stock-line" id="sellCartTotal" style="margin-top:10px;">Grand total: UGX 0</div>
       <div class="btn-row" style="margin-top:14px;">
         <button class="btn" id="completeSaleBtn">Complete Sale</button>
       </div>
@@ -2127,12 +2128,21 @@ function cancelSellSelection(){
   setTimeout(()=>document.getElementById('sellSearchBox').focus({preventScroll:true}),300);
 }
 
-// Open the number keyboard on Quantity as soon as the form appears (no extra tap needed).
-function focusSellQty(){
-  const q = document.getElementById('s_qty'); if (!q) return;
-  try { q.focus({preventScroll:true}); } catch(e){ q.focus(); }
-  setTimeout(() => scrollSellStart('search'), 350);   // re-align once the keyboard has finished opening
-}
+/* Same helper MediStock Cloud uses (nav.js):
+   save/restore remember where you were on the page; focus opens the keyboard on a field after a short delay. */
+(function () {
+  var m = {};
+  window.mcPos = {
+    save: function (k) { m[k] = window.pageYOffset || document.documentElement.scrollTop || 0; },
+    restore: function (k, delay) {
+      if (m[k] == null) return;
+      var y = m[k]; delete m[k];
+      var go = function () { window.scrollTo({ top: y, behavior: 'auto' }); };
+      setTimeout(go, delay || 60); setTimeout(go, (delay || 60) + 250);   // again after lists finish redrawing
+    },
+    focus: function (id, delay) { setTimeout(function () { var el = document.getElementById(id); if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } } }, delay || 380); }
+  };
+})();
 
 function scrollSellStart(mode){
   // 'top' = we are done with the form: close the keyboard by itself
@@ -2804,7 +2814,7 @@ async function selectSellDrug(id){
   document.getElementById('sellSearchResults').innerHTML = '';
   document.getElementById('sellFormCard').style.display = 'block';
   scrollSellStart('search');
-  focusSellQty();
+  mcPos.focus('s_qty');   // the form is on screen and ready to type
   document.getElementById('sellDrugTitle').textContent = d.name;
 
   const alreadyInCartBase = sellCart.filter(x => x.drugId === d.id).reduce((s,x) => s + x.baseQty, 0);
@@ -5720,6 +5730,7 @@ async function showDashboardStockValue(){goView('list');showToast('Stock value i
 // Sell cart editing — does not bypass existing validation.
 async function editSellCartItem(idx){
   const item=sellCart[idx]; if(!item)return;
+  mcPos.save('cart');   // come back to this place in the receipt afterwards
   editingSellIndex=idx;
   await selectSellDrug(item.drugId);
   document.getElementById('s_unitLevel').value=item.level;
@@ -5745,7 +5756,7 @@ document.getElementById('addToSellCartBtn').addEventListener('click',async(e)=>{
   const unitLabel=level==='stock'?d.stockUnit:level==='intermediate'?d.intermediateUnit:d.baseUnit;
   if(price<=0&&!confirm(`Price is UGX 0 per ${unitLabel}. Save anyway?`))return;
   sellCart[editingSellIndex]={...sellCart[editingSellIndex],drugId:d.id,drugName:d.name,drugClass:d.drugClass,level,unitLabel,qty,price,baseQty,total:qty*price,baseUnit:d.baseUnit,stockUnit:d.stockUnit,intermediateUnit:d.intermediateUnit,baseUnitsPerStock:d.baseUnitsPerStock,basePerIntermediate:d.basePerIntermediate};
-  editingSellIndex=null; document.getElementById('addToSellCartBtn').textContent='Add to Receipt';selectedSellDrug=null;document.getElementById('sellFormCard').style.display='none';renderSellCart();scrollSellStart('top');showToast('Sale item updated');
+  editingSellIndex=null; document.getElementById('addToSellCartBtn').textContent='Add to Receipt';selectedSellDrug=null;document.getElementById('sellFormCard').style.display='none';renderSellCart();mcPos.restore('cart');showToast('Sale item updated');
 },true);
 
 // Replace cart renderer to include EDIT.
